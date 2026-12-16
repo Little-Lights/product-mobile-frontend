@@ -1,0 +1,9 @@
+import { useLocalSearchParams } from 'expo-router';
+
+import { GivePhone } from '@/features/kid/give';
+
+export default function GiveRoute() {
+  const params = useLocalSearchParams<{ childId?: string }>();
+  const childId = Number(params.childId);
+  return <GivePhone childId={Number.isInteger(childId) ? childId : 0} />;
+}

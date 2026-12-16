@@ -1,0 +1,781 @@
+import { z } from 'zod';
+
+import { apiRoles, genders, practiceHelp, pronouns } from '@/api/limits';
+
+const omittedString = z.string().nullable().optional();
+const omittedInt = z.number().int().nullable().optional();
+const omittedDate = z.string().nullable().optional();
+
+export const emptySchema = z.null();
+
+export const messageSchema = z.object({
+  message: z.string().optional(),
+  detail: z.string().optional(),
+});
+
+export const emailStartResultSchema = z.object({
+  message: z.string(),
+  resend_after_seconds: z.number().int(),
+  expires_in_seconds: z.number().int(),
+});
+
+export const meUserSchema = z.object({
+  id: z.number().int(),
+  email: z.string(),
+  is_verified: z.boolean(),
+  is_active: z.boolean().optional(),
+  is_admin: z.boolean().optional(),
+  created_at: z.unknown().optional(),
+});
+
+export const meProfileSchema = z.object({
+  id: z.number().int(),
+  name: z.string().nullable(),
+  role: z.string().nullable().optional(),
+  avatar_url: omittedString,
+  referral_code: omittedString,
+  total_referrals: omittedInt,
+  is_premium: z.boolean().optional(),
+});
+
+export const meSchema = z.object({
+  user: meUserSchema,
+  profile: meProfileSchema,
+});
+
+export const authProfileSchema = z.object({
+  id: z.number().int(),
+  name: z.string().nullable().optional(),
+  role: z.string().nullable().optional(),
+});
+
+export const authResultSchema = z.object({
+  user: meUserSchema.partial({ is_verified: true }).extend({
+    is_verified: z.boolean().optional(),
+  }),
+  profile: authProfileSchema,
+  is_new_user: z.boolean(),
+  message: z.string(),
+});
+
+export const profileUpdateResultSchema = z.object({
+  id: z.number().int(),
+  name: z.string().nullable(),
+  role: z.string().nullable().optional(),
+  avatar_url: omittedString,
+  referral_code: omittedString,
+  is_premium: z.boolean().optional(),
+});
+
+const practiceItemSchema = z.object({
+  skill_id: z.number().int(),
+  help: z.enum(practiceHelp),
+});
+
+export const childReadSchema = z.object({
+  id: z.number().int(),
+  profile_id: omittedInt,
+  name: z.string(),
+  age: omittedInt,
+  points: omittedInt,
+  avatar_url: omittedString,
+  avatar_art_id: omittedString,
+  access: z.string().optional(),
+  birth_date: omittedDate,
+  gender: z.union([z.enum(genders), z.string()]).nullable().optional(),
+  pronouns: z.union([z.enum(pronouns), z.string()]).nullable().optional(),
+  calls_you: omittedString,
+  story: z.array(z.string()).nullable().optional(),
+  story_note: omittedString,
+  loves: z.array(z.string()).nullable().optional(),
+  communication: z.array(z.string()).nullable().optional(),
+  communication_note: omittedString,
+  categories: z.array(z.string()).nullable().optional(),
+  personalization_questions: z.record(z.string(), z.unknown()).nullable().optional(),
+  badges: z.array(z.string()).nullable().optional(),
+  practice: z.array(practiceItemSchema).nullable().optional(),
+});
+
+export const childListSchema = z.object({
+  children: z.array(childReadSchema),
+});
+
+export const childModeSchema = z.object({
+  active: z.boolean(),
+  started_at: z.unknown().nullable().optional(),
+  child: childReadSchema.nullable().optional(),
+});
+
+export const pinResultSchema = z.object({
+  profile_id: z.number().int().optional(),
+  pin_set: z.boolean().optional(),
+  updated_at: z.string().nullable().optional(),
+  locked: z.boolean().optional(),
+  retry_after_seconds: z.number().optional(),
+  locked_until: z.string().nullable().optional(),
+  child_mode_ended: z.boolean().optional(),
+  detail: z.string().optional(),
+  message: z.string().optional(),
+});
+
+export const pinCodeSentSchema = z.object({
+  message: z.string().optional(),
+  email: z.string(),
+  resend_after_seconds: z.number(),
+  expires_in_seconds: z.number().optional(),
+});
+
+export const unknownRecordSchema = z.unknown();
+
+export const skillStepSchema = z.object({
+  id: z.number().int(),
+  skill_id: z.number().int().optional(),
+  title: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  thumbnail_url: omittedString,
+  video_url: omittedString,
+  categories: z.array(z.string()).nullable().optional(),
+});
+
+export const skillReadSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  overview: z.string().nullable().optional(),
+  summary: z.string().nullable().optional(),
+  category_id: z.number().int(),
+  category_ids: z.array(z.number().int()).nullable().optional(),
+  thumbnail_url: omittedString,
+  video_url: omittedString,
+  categories: z.array(z.string()).nullable().optional(),
+  step_count: z.number().int().optional(),
+  game_type: omittedString,
+  question_count: z.number().int().optional(),
+  minutes: omittedInt,
+  age_min: omittedInt,
+  age_max: omittedInt,
+  steps: z.array(skillStepSchema).optional(),
+});
+
+export const librarySchema = z.object({
+  child_id: z.number().int().nullable().optional(),
+  skills: z.array(skillReadSchema),
+});
+
+export const categoryReadSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  thumbnail_url: omittedString,
+  skill_count: z.number().int().optional(),
+});
+
+export const categoryListSchema = z.object({
+  categories: z.array(categoryReadSchema),
+});
+
+export const scheduleReadSchema = z.object({
+  id: z.number().int(),
+  user_id: z.number().int().optional(),
+  child_id: z.number().int().optional(),
+  skill_id: z.number().int(),
+  skill_title: z.string().nullable().optional(),
+  days: z.array(z.string()).nullable().optional(),
+  time_of_day: z.string().nullable().optional(),
+  paused: z.boolean().optional(),
+  position: z.number().int().optional(),
+});
+
+export const scheduleListSchema = z.object({
+  schedule: z.array(scheduleReadSchema),
+});
+
+export const scheduleBulkSchema = z.object({
+  added: z.array(scheduleReadSchema),
+  skipped: z.array(z.object({ skill_id: z.number().int(), reason: z.string() })).optional(),
+});
+
+export const progressLessonSchema = z.object({
+  schedule_id: z.number().int().optional(),
+  skill_id: z.number().int(),
+  title: z.string().nullable().optional(),
+  plays: z.number().int().optional(),
+  done: z.boolean().optional(),
+  last_score: z.number().nullable().optional(),
+  hints_used: z.number().int().optional(),
+  correct_answers: z.number().int().optional(),
+  questions_answered: z.number().int().optional(),
+});
+
+export const progressSchema = z.object({
+  child_id: z.number().int(),
+  lessons_total: z.number().int().optional(),
+  lessons_done: z.number().int().optional(),
+  hints_used: z.number().int().optional(),
+  lessons: z.array(progressLessonSchema),
+});
+
+export const gameQuestionSchema = z.object({
+  id: z.number().int(),
+  text: z.string().optional(),
+  image_url: omittedString,
+  has_hint: z.boolean().optional(),
+  options: z.array(z.object({ id: z.number().int(), text: z.string() })).optional(),
+  letters: z.array(z.string()).nullable().optional(),
+});
+
+export const gameReadSchema = z.object({
+  id: z.number().int(),
+  skill_id: z.number().int(),
+  game_type: z.string(),
+  questions: z.array(gameQuestionSchema).optional(),
+});
+
+export const gameHintSchema = z.object({
+  question_id: z.number().int(),
+  hint: z.string(),
+  show_option_id: omittedInt,
+  hint_cost: z.number().int().optional(),
+  recorded: z.boolean().optional(),
+});
+
+export const answerCheckSchema = z.object({
+  question_id: z.number().int(),
+  correct: z.boolean(),
+});
+
+export const miniPlaySchema = z.object({
+  won: z.boolean().optional(),
+  coins_earned: z.number().int().optional(),
+  spent: z.number().int().optional(),
+  jar: z
+    .object({
+      coins: z.number().int(),
+      goal_reward_id: omittedInt,
+    })
+    .optional(),
+});
+
+export const gameSubmitResultSchema = z.object({
+  game_id: z.number().int().optional(),
+  child_id: z.number().int().optional(),
+  message: z.string().optional(),
+  total_questions: z.number().int().optional(),
+  correct_answers: z.number().int().optional(),
+  hints_used: z.number().int().optional(),
+  question_points: z.number().int().optional(),
+  hint_cost: z.number().int().optional(),
+  completion_bonus: z.number().int().optional(),
+  points_earned: z.number().int().optional(),
+  child_points: z.number().int().optional(),
+  coins_earned: z.number().int().optional(),
+  won: z.boolean().optional(),
+  jar: z
+    .object({
+      coins: z.number().int(),
+      goal_reward_id: omittedInt,
+    })
+    .optional(),
+  score: z.number().int().optional(),
+  results: z
+    .array(
+      z.object({
+        question_id: z.number().int(),
+        correct: z.boolean(),
+        points: z.number().int().optional(),
+      }),
+    )
+    .optional(),
+});
+
+export const feedbackResultSchema = z.object({
+  id: z.number().int(),
+  category: z.string(),
+  skill_id: omittedInt,
+  step_id: omittedInt,
+  feedback: z.string(),
+  media_url: omittedString,
+});
+
+export const invitePreviewSchema = z.object({
+  state: z.string(),
+  inviter_name: z.string().nullable().optional(),
+  child_name: z.string().nullable().optional(),
+  child_first_name: z.string().nullable().optional(),
+  role: z.string().nullable().optional(),
+  label: z.string().nullable().optional(),
+  email_hint: z.string().nullable().optional(),
+  invited_email_masked: z.string().nullable().optional(),
+  can_day: z.boolean().optional(),
+  can_notes: z.boolean().optional(),
+  can_calm_plan: z.boolean().optional(),
+  can_passport: z.boolean().optional(),
+  can_documents: z.boolean().optional(),
+});
+
+export const invitationAcceptedSchema = z.object({
+  id: z.number().int(),
+  child_id: z.number().int().nullable().optional(),
+  label: z.string().nullable().optional(),
+  role: z.string().nullable().optional(),
+  is_accepted: z.boolean().optional(),
+  state: z.string().optional(),
+});
+
+export const memberLabelSchema = z.object({
+  member_id: z.number().int().optional(),
+  label: z.string().nullable().optional(),
+});
+
+export const inviteRequestResultSchema = z.object({
+  detail: z.string().optional(),
+});
+
+export const dayItemSchema = z.object({
+  id: z.number().int(),
+  child_id: z.number().int(),
+  kind: z.string(),
+  title: z.string(),
+  icon: omittedString,
+  detail: omittedString,
+  routine_id: omittedInt,
+  skill_id: omittedInt,
+  days: z.array(z.string()).nullable().optional(),
+  on_date: omittedDate,
+  time_local: z.string(),
+  timezone: z.string().optional(),
+  remind: z.boolean().optional(),
+  remind_before_min: omittedInt,
+  location: omittedString,
+  with_name: omittedString,
+  notes: omittedString,
+  who: z.array(z.number().int()).nullable().optional(),
+  paused: z.boolean().optional(),
+});
+
+export const occurrenceSchema = z.object({
+  id: z.number().int(),
+  day_item_id: z.number().int(),
+  child_id: z.number().int(),
+  routine_id: omittedInt,
+  on_date: z.string(),
+  state: z.string(),
+  help: omittedString,
+  note: omittedString,
+  win: z.boolean().optional(),
+});
+
+export const coinRequestSchema = z.object({
+  id: z.string(),
+  child_id: z.number().int(),
+  routine_id: omittedInt,
+  day_item_id: omittedInt,
+  on_date: omittedDate,
+  help_choice: z.string(),
+  coins: z.number().int(),
+  bonus: z.number().int(),
+  earns: z.number().int(),
+  status: z.string(),
+  requested_at: omittedString,
+});
+
+export const jarSchema = z.object({
+  coins: z.number().int(),
+  goal_reward_id: omittedInt,
+});
+
+export const daySchema = z.object({
+  date: z.string(),
+  child_id: z.number().int().optional(),
+  items: z.array(dayItemSchema),
+  occurrences: z.array(occurrenceSchema),
+  up_next_id: z.number().int().nullable(),
+  pending: z.array(coinRequestSchema).optional(),
+  jar: jarSchema.optional(),
+});
+
+export const weekSchema = z.object({
+  child_id: z.number().int(),
+  start: z.string(),
+  days: z.array(daySchema),
+  empty: z.boolean(),
+});
+
+export const historyNoteSchema = z.object({
+  id: z.number().int(),
+  body: z.string(),
+  kind: z.string().optional(),
+  happened_on: omittedDate,
+});
+
+export const historySchema = z.object({
+  item: dayItemSchema,
+  occurrences: z.array(occurrenceSchema),
+  notes: z.array(historyNoteSchema),
+  last_done: occurrenceSchema.nullable(),
+});
+
+export const routineStepSchema = z.object({
+  id: z.number().int(),
+  position: z.number().int(),
+  text: z.string(),
+  say: omittedString,
+  pic: omittedString,
+  photo_url: omittedString,
+});
+
+export const routineSchema = z.object({
+  id: z.number().int(),
+  child_id: z.number().int(),
+  name: z.string(),
+  pic: omittedString,
+  coins: z.number().int().optional(),
+  bonus: z.number().int().optional(),
+  help_level: omittedString,
+  steps: z.array(routineStepSchema),
+});
+
+export const routineListSchema = z.object({
+  child_id: z.number().int(),
+  routines: z.array(routineSchema),
+});
+
+export const summaryRoutineSchema = z.object({
+  routine_id: z.number().int(),
+  name: z.string(),
+  pic: omittedString,
+  times_done: z.number().int(),
+  days_lit: z.array(z.string()),
+  on_his_own: z.number().int(),
+  first_time_on_his_own: z.boolean(),
+  first_time_on_his_own_date: omittedDate,
+});
+
+export const summaryMomentSchema = z.object({
+  type: z.string(),
+  date: z.string(),
+  text: omittedString,
+  note_id: omittedInt,
+  day_item_id: omittedInt,
+});
+
+export const summarySchema = z.object({
+  child_id: z.number().int(),
+  range_kind: z.string(),
+  start: z.string(),
+  end: z.string(),
+  totals: z.object({
+    done: z.number().int(),
+    on_his_own: z.number().int(),
+    little_help: z.number().int(),
+    together: z.number().int(),
+  }),
+  on_his_own_before: z.number().int(),
+  more_on_his_own: z.boolean(),
+  routines: z.array(summaryRoutineSchema),
+  coins_earned: z.number().int(),
+  moments: z.array(summaryMomentSchema),
+});
+
+export const coinRequestListSchema = z.object({
+  child_id: z.number().int(),
+  requests: z.array(coinRequestSchema),
+  pending_coins: z.number().int(),
+});
+
+export const decideResultSchema = z.object({
+  request: coinRequestSchema,
+  jar: jarSchema,
+});
+
+export const approveAllResultSchema = z.object({
+  requests: z.array(coinRequestSchema),
+  jar: jarSchema,
+});
+
+export const prefsSchema = z.object({
+  child_id: z.number().int(),
+  coins: z.number().int(),
+  goal_reward_id: omittedInt,
+  auto_approve: z.boolean(),
+  wear: omittedString,
+});
+
+export const rewardSchema = z.object({
+  id: z.number().int(),
+  child_id: omittedInt,
+  name: z.string(),
+  pic: omittedString,
+  cost: z.number().int(),
+  giver_label: omittedString,
+  active: z.boolean().optional(),
+});
+
+export const rewardListSchema = z.object({
+  child_id: z.number().int(),
+  rewards: z.array(rewardSchema),
+  jar: z
+    .object({
+      coins: z.number().int().optional(),
+      goal_reward_id: omittedInt,
+    })
+    .optional(),
+});
+
+export const jarReadSchema = z.object({
+  child_id: z.number().int(),
+  coins: z.number().int(),
+  goal_reward_id: omittedInt,
+  auto_approve: z.boolean(),
+  wear: omittedString,
+  goal: rewardSchema.nullable().optional(),
+});
+
+export const shopItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  cost: z.number().int(),
+  for: z.string(),
+});
+
+export const shopSchema = z.object({
+  items: z.array(shopItemSchema),
+});
+
+export const ownedItemSchema = z.object({
+  item_id: z.string(),
+  bought_at: omittedString,
+});
+
+export const itemsSchema = z.object({
+  child_id: z.number().int(),
+  owned: z.array(ownedItemSchema),
+  wear: omittedString,
+  jar: jarSchema,
+});
+
+export const buyResultSchema = z.object({
+  jar: jarSchema,
+  owned: z.array(ownedItemSchema),
+});
+
+export const treatSchema = z.object({
+  id: z.string(),
+  child_id: z.number().int(),
+  reward_id: z.number().int(),
+  status: z.string(),
+  reward: rewardSchema.nullable().optional(),
+  asked_at: omittedString,
+});
+
+export const treatListSchema = z.object({
+  child_id: z.number().int(),
+  treats: z.array(treatSchema),
+});
+
+export const cheerFromSchema = z.object({
+  user_id: omittedInt,
+  name: omittedString,
+  avatar_url: omittedString,
+  avatar_art_id: omittedString,
+});
+
+export const cheerSchema = z.object({
+  id: z.number().int(),
+  child_id: z.number().int(),
+  text: omittedString,
+  media_url: omittedString,
+  media_kind: omittedString,
+  media_type: omittedString,
+  from: cheerFromSchema.optional(),
+  created_at: omittedString,
+  seen_at: omittedString,
+});
+
+export const cheerListSchema = z.object({
+  child_id: z.number().int(),
+  cheers: z.array(cheerSchema),
+});
+
+export const personSchema = z.object({
+  user_id: omittedInt,
+  name: omittedString,
+  avatar_url: omittedString,
+  role: omittedString,
+  access: z.string().optional(),
+});
+
+export const peopleSchema = z.object({
+  people: z.array(personSchema),
+});
+
+export const noteAuthorSchema = z.object({
+  user_id: omittedInt,
+  name: omittedString,
+  avatar_url: omittedString,
+  avatar_art_id: omittedString,
+});
+
+export const noteReadSchema = z.object({
+  id: z.number().int(),
+  child_id: z.number().int().optional(),
+  kind: z.string(),
+  body: z.string(),
+  tag: omittedString,
+  skill_id: omittedInt,
+  skill_title: omittedString,
+  day_item_id: omittedInt,
+  happened_on: omittedDate,
+  photo_url: omittedString,
+  visible_to_family: z.boolean().optional(),
+  author: noteAuthorSchema.nullable().optional(),
+  created_at: omittedString,
+  updated_at: omittedString,
+});
+
+export const noteListSchema = z.object({
+  child_id: z.number().int(),
+  notes: z.array(noteReadSchema),
+});
+
+export const dayItemListSchema = z.object({
+  child_id: z.number().int(),
+  items: z.array(dayItemSchema),
+});
+
+export const invitationSchema = z.object({
+  id: z.number().int(),
+  profile_id: z.number().int().optional(),
+  child_id: omittedInt,
+  email: omittedString,
+  role: omittedString,
+  label: omittedString,
+  is_accepted: z.boolean().optional(),
+  created_at: omittedString,
+  expires_at: omittedString,
+  state: omittedString,
+  code: omittedString,
+  detail: omittedString,
+});
+
+export const familyMemberSchema = z.object({
+  member_id: omittedInt,
+  user_id: omittedInt,
+  name: omittedString,
+  email: omittedString,
+  role: omittedString,
+  label: omittedString,
+  access: omittedString,
+  child_id: omittedInt,
+  is_owner: z.boolean().optional(),
+  avatar_url: omittedString,
+  avatar_art_id: omittedString,
+  joined_at: omittedString,
+});
+
+export const familyChildSchema = z.object({
+  id: z.number().int(),
+  name: omittedString,
+  avatar_url: omittedString,
+  avatar_art_id: omittedString,
+});
+
+export const exportSchema = z.record(z.string(), z.unknown());
+
+export const accountDeletionSchema = z.object({
+  pending: z.boolean(),
+  grace_days: z.number().int(),
+  requested_at: omittedString,
+  delete_after: omittedString,
+  days_left: omittedInt,
+  will_remove: z
+    .object({
+      children: z.number().int(),
+      other_members: z.array(
+        z.object({
+          email: omittedString,
+          role: omittedString,
+          label: omittedString,
+        }),
+      ),
+    })
+    .optional(),
+});
+
+export const familySchema = z.object({
+  profile_id: z.number().int(),
+  my_role: omittedString,
+  can_manage: z.boolean().optional(),
+  members: z.array(familyMemberSchema),
+  children: z.array(familyChildSchema).optional(),
+  pending_invites: z.array(invitationSchema).optional(),
+});
+
+export const inviteRequestSchema = z.object({
+  id: z.number().int(),
+  requester_name: omittedString,
+  requester_email: omittedString,
+  created_at: omittedString,
+  handled_at: omittedString,
+  outcome: omittedString,
+});
+
+export const inviteRequestListSchema = z.object({
+  requests: z.array(inviteRequestSchema),
+});
+
+export const inviteApproveSchema = z.object({
+  request: inviteRequestSchema.optional(),
+  invitation: invitationSchema,
+  detail: omittedString,
+});
+
+export const memberRemovedSchema = z.object({
+  detail: omittedString,
+  member_id: omittedInt,
+});
+
+export type Me = z.infer<typeof meSchema>;
+export type AuthResult = z.infer<typeof authResultSchema>;
+export type ChildRead = z.infer<typeof childReadSchema>;
+export type PinResult = z.infer<typeof pinResultSchema>;
+export type PinCodeSent = z.infer<typeof pinCodeSentSchema>;
+export type EmailStartResult = z.infer<typeof emailStartResultSchema>;
+export type SkillRead = z.infer<typeof skillReadSchema>;
+export type SkillStep = z.infer<typeof skillStepSchema>;
+export type CategoryRead = z.infer<typeof categoryReadSchema>;
+export type ScheduleRead = z.infer<typeof scheduleReadSchema>;
+export type ProgressLesson = z.infer<typeof progressLessonSchema>;
+export type ProgressRead = z.infer<typeof progressSchema>;
+export type GameRead = z.infer<typeof gameReadSchema>;
+export type GameQuestion = z.infer<typeof gameQuestionSchema>;
+export type GameHint = z.infer<typeof gameHintSchema>;
+export type GameSubmitResult = z.infer<typeof gameSubmitResultSchema>;
+export type InvitePreviewRaw = z.infer<typeof invitePreviewSchema>;
+export type InvitationAccepted = z.infer<typeof invitationAcceptedSchema>;
+export type DayItem = z.infer<typeof dayItemSchema>;
+export type Occurrence = z.infer<typeof occurrenceSchema>;
+export type DayPlan = z.infer<typeof daySchema>;
+export type WeekPlan = z.infer<typeof weekSchema>;
+export type ItemHistory = z.infer<typeof historySchema>;
+export type RoutineStep = z.infer<typeof routineStepSchema>;
+export type Routine = z.infer<typeof routineSchema>;
+export type Person = z.infer<typeof personSchema>;
+export type CoinRequest = z.infer<typeof coinRequestSchema>;
+export type Summary = z.infer<typeof summarySchema>;
+export type SummaryRoutine = z.infer<typeof summaryRoutineSchema>;
+export type TreatRead = z.infer<typeof treatSchema>;
+export type CoinPrefs = z.infer<typeof prefsSchema>;
+export type JarRead = z.infer<typeof jarReadSchema>;
+export type RewardRead = z.infer<typeof rewardSchema>;
+export type ShopItem = z.infer<typeof shopItemSchema>;
+export type OwnedItem = z.infer<typeof ownedItemSchema>;
+export type ChildItems = z.infer<typeof itemsSchema>;
+export type NoteRead = z.infer<typeof noteReadSchema>;
+export type NoteList = z.infer<typeof noteListSchema>;
+export type InvitationRead = z.infer<typeof invitationSchema>;
+export type FamilyMember = z.infer<typeof familyMemberSchema>;
+export type FamilyRead = z.infer<typeof familySchema>;
+export type InviteRequestRead = z.infer<typeof inviteRequestSchema>;
+export type DayItemList = z.infer<typeof dayItemListSchema>;
+
+void apiRoles;
