@@ -28,6 +28,8 @@ import {
   kidInk,
   usePx,
 } from '@/features/kid/kit';
+import { helpArt } from '@/features/care/calm-plan-art';
+import { pipHelps, useCalmPlan } from '@/features/care/calm-plan-store';
 import { sprite, type SpriteName } from '@/features/kid/sprites';
 import { photo } from '@/features/kid/sprites';
 import { itemArt } from '@/features/today/art';
@@ -144,6 +146,8 @@ export function CalmDown() {
 function CalmBody({ label, art }: { label: string; art: SpriteName }) {
   const px = usePx();
   const router = useRouter();
+  const plan = useCalmPlan();
+  const helps = pipHelps(plan.data);
   return (
     <>
       <View style={{ width: px(110), height: px(110), borderRadius: px(55), backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
@@ -151,19 +155,43 @@ function CalmBody({ label, art }: { label: string; art: SpriteName }) {
       </View>
       <KidDisplay size={30}>{`You feel ${label.toLowerCase()}.`}</KidDisplay>
       <KidBody>That's okay. Let's try this.</KidBody>
-      <KidCard style={{ marginTop: px(16), overflow: 'hidden' }}>
-        <PressableBreathe />
-      </KidCard>
-      <View style={{ width: '100%', flexDirection: 'row', gap: px(12), marginTop: px(12) }}>
-        <KidTile label="Ear muffs" onPress={() => router.replace('/child/day')} style={{ flex: 1, height: px(78), flexDirection: 'row', gap: 6 }}>
-          <Image source={sprite.muffs} style={{ width: px(42), height: px(42) }} contentFit="contain" />
-          <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(15), color: kidInk }}>Ear muffs</Text>
-        </KidTile>
-        <KidTile label="Quiet spot" onPress={() => router.replace('/child/day')} style={{ flex: 1, height: px(78), flexDirection: 'row', gap: 6 }}>
-          <Image source={sprite.break} style={{ width: px(42), height: px(42) }} contentFit="contain" />
-          <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(15), color: kidInk }}>Quiet spot</Text>
-        </KidTile>
-      </View>
+      {helps.length ? (
+        <View style={{ width: '100%', marginTop: px(16), gap: px(10) }}>
+          {helps.map((item) => (
+            <KidTile
+              key={item.id}
+              label={item.title}
+              onPress={() =>
+                item.icon === 'breathe' || /breath/i.test(item.title)
+                  ? router.push('/child/breathe' as Href)
+                  : router.replace('/child/day')
+              }
+              style={{ width: '100%', minHeight: px(78), flexDirection: 'row', gap: 10, paddingHorizontal: px(12) }}>
+              <Image source={helpArt(item.icon, item.title)} style={{ width: px(42), height: px(42) }} contentFit="contain" />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(16), color: kidInk }}>{item.title}</Text>
+                <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '700', fontSize: px(13), color: '#867B70' }}>{item.childCaption}</Text>
+              </View>
+            </KidTile>
+          ))}
+        </View>
+      ) : (
+        <>
+          <KidCard style={{ marginTop: px(16), overflow: 'hidden' }}>
+            <PressableBreathe />
+          </KidCard>
+          <View style={{ width: '100%', flexDirection: 'row', gap: px(12), marginTop: px(12) }}>
+            <KidTile label="Ear muffs" onPress={() => router.replace('/child/day')} style={{ flex: 1, height: px(78), flexDirection: 'row', gap: 6 }}>
+              <Image source={sprite.muffs} style={{ width: px(42), height: px(42) }} contentFit="contain" />
+              <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(15), color: kidInk }}>Ear muffs</Text>
+            </KidTile>
+            <KidTile label="Quiet spot" onPress={() => router.replace('/child/day')} style={{ flex: 1, height: px(78), flexDirection: 'row', gap: 6 }}>
+              <Image source={sprite.break} style={{ width: px(42), height: px(42) }} contentFit="contain" />
+              <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(15), color: kidInk }}>Quiet spot</Text>
+            </KidTile>
+          </View>
+        </>
+      )}
       <View style={{ width: '100%', marginTop: px(12) }}>
         <KidButton2 label="Picture timer" onPress={() => router.push('/child/timer' as Href)} />
       </View>

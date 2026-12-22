@@ -60,11 +60,17 @@ export function lessonsLine(count: number | null | undefined) {
   return `${count} lessons`;
 }
 
-export function minutesGamesLine(minutes: number | null | undefined, games: number | null | undefined) {
+export function minutesGamesLine(minutes: number | null | undefined, questions: number | null | undefined) {
   const parts: string[] = [];
   if (minutes != null && minutes > 0) parts.push(`${minutes} min`);
-  if (games != null && games > 0) parts.push(games === 1 ? '1 game' : `${games} games`);
+  if (questions != null && questions > 0) parts.push(questions === 1 ? '1 question' : `${questions} questions`);
   return parts.join(' · ');
+}
+
+export function questionsLine(count: number | null | undefined) {
+  if (count == null || count <= 0) return '';
+  if (count === 1) return '1 question';
+  return `${count} questions`;
 }
 
 export function practiseHeading(words: ChildWords) {
@@ -80,29 +86,6 @@ export function weekTitle(words: ChildWords) {
 
 export function weekBody(words: ChildWords) {
   return `What ${words.subject} did, and what helped`;
-}
-
-export function gameLabel(type: string | null | undefined) {
-  const key = (type ?? '').toUpperCase();
-  if (key === 'QUIZ') return 'Quiz';
-  if (key === 'IMAGE_GUESS') return 'Picture guess';
-  if (key === 'SPELLING') return 'Spelling';
-  if (key === 'DRAWING') return 'Tracing';
-  if (!type) return 'Game';
-  return type
-    .toLowerCase()
-    .split('_')
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
-export function gameSub(type: string | null | undefined, count: number) {
-  const key = (type ?? '').toUpperCase();
-  if (key === 'QUIZ') return count === 1 ? '1 question' : `${count} questions`;
-  if (key === 'IMAGE_GUESS') return count === 1 ? '1 picture' : `${count} pictures`;
-  if (key === 'SPELLING') return count === 1 ? '1 word' : `${count} words`;
-  if (key === 'DRAWING') return count > 0 ? `${count} traces` : 'Tracing';
-  return count === 1 ? '1 item' : `${count} items`;
 }
 
 export type LessonGroup = {

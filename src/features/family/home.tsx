@@ -9,6 +9,7 @@ import type { FamilyMember, InvitationRead, InviteRequestRead } from '@/api/sche
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { SettingsAvatar } from '@/components/ll/settings-avatar';
 import { IconButton } from '@/components/ui/top-bar';
 import { OfflineBanner } from '@/components/ui/banner';
 import { Screen } from '@/components/ui/screen';
@@ -112,7 +113,10 @@ export function FamilyHome() {
     <Screen tabs>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="display">Family</Text>
-        <IconButton name="history-last-time" label="Activity" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconButton name="history-last-time" label="Activity" />
+          <SettingsAvatar />
+        </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
         <Art source={art.family} size={76} />

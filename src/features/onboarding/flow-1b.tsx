@@ -27,7 +27,6 @@ import {
   TIMES,
   WEEK,
   exactStoryMatch,
-  gamesLine,
   listLine,
   loveTiles,
   scheduleTitle,
@@ -42,6 +41,7 @@ import {
   type ChildWords,
   type TimeId,
 } from '@/features/onboarding/profile-catalog';
+import { questionsLine } from '@/features/learn/catalog';
 import { categoryArt, LessonMark } from '@/features/learn/lesson-art';
 import { keys } from '@/queries/keys';
 import { useOnline } from '@/queries/use-online';
@@ -110,6 +110,17 @@ async function persistDetails(
   body: ChildDetailsPatch,
 ) {
   const saved = await patchChildDetails(childId, body);
+  if (
+    (body.story !== undefined && saved.story === undefined) ||
+    (body.loves !== undefined && saved.loves === undefined) ||
+    (body.communication !== undefined && saved.communication === undefined)
+  ) {
+    throw new ApiError({
+      status: 502,
+      code: 'bad_response',
+      message: 'The server accepted the change but did not return the saved profile fields.',
+    });
+  }
   client.setQueryData(keys.child(saved.id), saved);
   await session.refreshChildren().catch(() => undefined);
 }
@@ -1074,7 +1085,7 @@ function PracticeBody({ child }: { child: ChildRead }) {
                     const on = picked.includes(skill.id);
                     const color = TILES[tile % TILES.length] ?? parent.tile.butter;
                     tile += 1;
-                    const games = gamesLine(skill.question_count);
+                    const games = questionsLine(skill.question_count);
                     return (
                       <Pressable
                         key={skill.id}

@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { getChildPin } from '@/api/endpoints/auth';
 import { listCategories, listLibrary } from '@/api/endpoints/learning';
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState, SkeletonRows } from '@/components/ui/states';
+import { SettingsAvatar } from '@/components/ll/settings-avatar';
 import { IconButton } from '@/components/ui/top-bar';
 import { useToast } from '@/components/ui/toast';
 import { linesFor } from '@/features/child-lines';
@@ -25,6 +27,7 @@ import {
   weekTitle,
 } from '@/features/learn/catalog';
 import { LessonMark } from '@/features/learn/lesson-art';
+import { LearnEnter, LearnPress } from '@/features/learn/motion';
 import { useSchedule } from '@/queries/use-kid';
 import { keys } from '@/queries/keys';
 import { useOnline } from '@/queries/use-online';
@@ -32,6 +35,7 @@ import { useSession } from '@/session/SessionProvider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
+import { mediaUrl } from '@/utils/media';
 import { firstWord } from '@/utils/name';
 
 export function LearnHome() {
@@ -67,7 +71,17 @@ export function LearnHome() {
   );
 
   const cats = categories.data?.categories ?? [];
-  const skills = useMemo(() => library.data?.skills ?? [], [library.data?.skills]);
+  const skills = useMemo(() => {
+    const titles = new Map<number, string>();
+    for (const row of schedule.data?.schedule ?? []) {
+      const title = row.skill_title?.trim();
+      if (title) titles.set(row.skill_id, title);
+    }
+    return (library.data?.skills ?? []).map((skill) => ({
+      ...skill,
+      title: titles.get(skill.id) || skill.title,
+    }));
+  }, [library.data?.skills, schedule.data]);
   const skillById = useMemo(() => new Map(skills.map((row) => [row.id, row])), [skills]);
   const upcoming = byPosition(schedule.data?.schedule ?? []);
   const totalLessons = cats.reduce((sum, row) => sum + (row.skill_count ?? 0), 0) || skills.length;
@@ -140,12 +154,15 @@ export function LearnHome() {
         <Text accessibilityRole="header" variant="display">
           Learn
         </Text>
-        <IconButton name="settings-sliders" label="Filters" onPress={() => openBrowse()} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconButton name="settings-sliders" label="Filters" onPress={() => openBrowse()} />
+          <SettingsAvatar />
+        </View>
       </View>
 
       {!online ? <OfflineBanner onRetry={retry} /> : null}
 
-      <Pressable
+      <LearnPress
         accessibilityRole="search"
         accessibilityLabel="Search lessons"
         onPress={() => openBrowse()}
@@ -164,7 +181,7 @@ export function LearnHome() {
         }}>
         <Icon name="search" size={19} color={parent.color.ink3} />
         <Text style={{ ...geist('400'), fontSize: 15.5, color: parent.color.ink3 }}>Search lessons</Text>
-      </Pressable>
+      </LearnPress>
 
       {loading ? (
         <View style={{ marginTop: 14 }}>
@@ -174,6 +191,7 @@ export function LearnHome() {
 
       {!loading ? (
         <>
+          <LearnEnter>
           <View
             style={{
               marginTop: 14,
@@ -183,7 +201,7 @@ export function LearnHome() {
               backgroundColor: '#F4DFC2',
               ...shadow('e2'),
             }}>
-            <Image source={learnArt.hero} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" contentPosition="right" />
+            <HeroArt />
             <View
               pointerEvents="none"
               style={{
@@ -240,7 +258,9 @@ export function LearnHome() {
               />
             </View>
           </View>
+          </LearnEnter>
 
+          <LearnEnter delay={50}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginHorizontal: 2, marginBottom: 10 }}>
             <Text style={{ ...geist('600'), fontSize: 18, lineHeight: 24, letterSpacing: -0.4, color: parent.color.ink }}>
               {name ? `${name}'s lessons` : 'Lessons'}
@@ -251,7 +271,7 @@ export function LearnHome() {
           </View>
 
           {first ? (
-            <Pressable
+            <LearnPress
               accessibilityRole="button"
               accessibilityLabel={name ? `${name}'s lessons` : 'Lessons'}
               onPress={() => router.push('/learn/child-lessons' as Href)}
@@ -269,7 +289,7 @@ export function LearnHome() {
               }}>
               <StackedDiscs
                 titles={upcoming.slice(0, 3).map((row) => row.skill_title || skillById.get(row.skill_id)?.title || '')}
-                thumbs={upcoming.slice(0, 3).map((row) => skillById.get(row.skill_id)?.thumbnail_url)}
+                thumbs={upcoming.slice(0, 3).map((row) => mediaUrl(skillById.get(row.skill_id)?.thumbnail_url))}
                 categories={upcoming.slice(0, 3).map((row) => {
                   const skill = skillById.get(row.skill_id);
                   return cats.find((category) => category.id === skill?.category_id)?.name ?? '';
@@ -290,7 +310,7 @@ export function LearnHome() {
                 )}
               </View>
               <Icon name="chevron-right" size={16} color={parent.color.ink3} />
-            </Pressable>
+            </LearnPress>
           ) : (
             <View
               style={{
@@ -310,8 +330,10 @@ export function LearnHome() {
               </Text>
             </View>
           )}
+          </LearnEnter>
 
-          <Pressable
+          <LearnEnter delay={90}>
+          <LearnPress
             accessibilityRole="button"
             accessibilityLabel={weekTitle(words)}
             onPress={() => router.push('/learn/progress' as Href)}
@@ -338,8 +360,10 @@ export function LearnHome() {
             </View>
             <WeekSpark />
             <Icon name="chevron-right" size={16} color={parent.color.ink3} />
-          </Pressable>
+          </LearnPress>
+          </LearnEnter>
 
+          <LearnEnter delay={130}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginHorizontal: 2, marginBottom: 10 }}>
             <Text style={{ ...geist('600'), fontSize: 18, lineHeight: 24, letterSpacing: -0.4, color: parent.color.ink }}>
               Library
@@ -350,6 +374,7 @@ export function LearnHome() {
               </Text>
             </Pressable>
           </View>
+          </LearnEnter>
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 8 }}>
             {cats.map((category, index) => {
@@ -358,13 +383,13 @@ export function LearnHome() {
               const local = categoryArt(category.name);
               const count = category.skill_count ?? skills.filter((skill) => skill.category_id === category.id).length;
               return (
-                <Pressable
-                  key={category.id}
+                <LearnEnter key={category.id} delay={160 + Math.min(index, 8) * 35} style={{ width }}>
+                <LearnPress
                   accessibilityRole="button"
                   accessibilityLabel={category.name}
                   onPress={() => openBrowse(category.id)}
                   style={{
-                    width,
+                    width: '100%',
                     height: 140,
                     borderRadius: 22,
                     backgroundColor: color,
@@ -375,7 +400,7 @@ export function LearnHome() {
                   }}>
                   {category.thumbnail_url || local ? (
                     <Image
-                      source={category.thumbnail_url ? { uri: category.thumbnail_url } : local!}
+                      source={mediaUrl(category.thumbnail_url) ? { uri: mediaUrl(category.thumbnail_url)! } : local!}
                       style={{ position: 'absolute', right: 6, top: 6, width: 58, height: 58 }}
                       contentFit="contain"
                     />
@@ -398,13 +423,30 @@ export function LearnHome() {
                   <Text style={{ position: 'absolute', left: 12, bottom: 11, ...geist('400'), fontSize: 12, color: parent.color.ink3 }}>
                     {lessonsLine(count)}
                   </Text>
-                </Pressable>
+                </LearnPress>
+                </LearnEnter>
               );
             })}
           </View>
         </>
       ) : null}
     </Screen>
+  );
+}
+
+function HeroArt() {
+  const reduced = useReducedMotion();
+  const settle = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    settle.value = reduced ? 1 : withTiming(1, { duration: 640, easing: Easing.out(Easing.cubic) });
+  }, [reduced, settle]);
+  const anim = useAnimatedStyle(() => ({
+    transform: [{ scale: 1.045 - settle.value * 0.045 }],
+  }));
+  return (
+    <Animated.View style={[{ position: 'absolute', width: '100%', height: '100%' }, anim]}>
+      <Image source={learnArt.hero} style={{ width: '100%', height: '100%' }} contentFit="cover" contentPosition="right" />
+    </Animated.View>
   );
 }
 
@@ -450,23 +492,37 @@ function StackedDiscs({
   );
 }
 
+function SparkDot({ x, index }: { x: number; index: number }) {
+  const reduced = useReducedMotion();
+  const glow = useSharedValue(reduced ? 1 : 0.25);
+  useEffect(() => {
+    glow.value = reduced ? 1 : withDelay(index * 70, withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) }));
+  }, [glow, index, reduced]);
+  const anim = useAnimatedStyle(() => ({ opacity: glow.value, transform: [{ scale: 0.7 + glow.value * 0.3 }] }));
+  return (
+    <Animated.View
+      style={[
+        {
+          position: 'absolute',
+          left: x - 3,
+          top: 9 + Math.abs(2 - index) * 1.5,
+          width: 6,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: '#F2B544',
+        },
+        anim,
+      ]}
+    />
+  );
+}
+
 function WeekSpark() {
   return (
     <View style={{ width: 74, height: 30, justifyContent: 'center' }}>
       <View style={{ position: 'absolute', left: 2, right: 2, top: 14, height: 1.2, backgroundColor: '#B9AD9B', opacity: 0.7 }} />
       {[8, 18, 37, 56, 66].map((x, index) => (
-        <View
-          key={x}
-          style={{
-            position: 'absolute',
-            left: x - 3,
-            top: 9 + Math.abs(2 - index) * 1.5,
-            width: 6,
-            height: 6,
-            borderRadius: 3,
-            backgroundColor: '#F2B544',
-          }}
-        />
+        <SparkDot key={x} x={x} index={index} />
       ))}
     </View>
   );

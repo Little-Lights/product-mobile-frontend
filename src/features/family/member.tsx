@@ -68,11 +68,6 @@ export function MemberScreen() {
   const words = wordsFor(activeChild?.pronouns, childName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [override, setOverride] = useState<{
-    id: number;
-    role: string | null | undefined;
-    flags: AccessFlags;
-  } | null>(null);
   const childId = activeChild?.id ?? 0;
   const userId = member?.user_id ?? 0;
   const plan = useQuery({
@@ -81,11 +76,7 @@ export function MemberScreen() {
     enabled: childId > 0 && userId > 0,
   });
 
-  const memberId = member?.member_id ?? 0;
-  const memberRole = member?.role;
-  const baseFlags = flagsForRole(memberRole);
-  const shown =
-    override && override.id === memberId && override.role === memberRole ? override.flags : baseFlags;
+  const shown = flagsForRole(member?.role);
 
   const loading = family.isPending && !family.data;
   const name = member?.name?.trim() || member?.label?.trim() || member?.email?.trim() || '';
@@ -99,13 +90,6 @@ export function MemberScreen() {
   const mine = member?.user_id != null && member.user_id === me?.user.id;
   const canRemove = family.data?.can_manage !== false && member?.is_owner !== true && !mine;
   const reminder = userId > 0 && plan.data ? nextFor(plan.data.items, userId) : null;
-
-  const flip = (key: keyof AccessFlags) => {
-    setOverride((current) => {
-      const start = current && current.id === memberId && current.role === memberRole ? current.flags : baseFlags;
-      return { id: memberId, role: memberRole, flags: { ...start, [key]: !start[key] } };
-    });
-  };
 
   const remove = async () => {
     if (busy || id < 1) return;
@@ -157,6 +141,9 @@ export function MemberScreen() {
           <Text variant="label" style={{ marginTop: 16, marginBottom: 8 }}>
             She can see
           </Text>
+          <Text variant="small" style={{ marginBottom: 8, color: parent.color.ink2 }}>
+            Access follows this person&apos;s role. These switches cannot be changed here.
+          </Text>
           <List>
             {rows.map((row, index) => (
               <View
@@ -176,7 +163,7 @@ export function MemberScreen() {
                   <Text style={{ ...geist('600'), fontSize: 15, lineHeight: 20, color: parent.color.ink }}>{row.title}</Text>
                   <Text variant="t2">{row.detail}</Text>
                 </View>
-                <Toggle on={shown[row.key]} label={row.title} onPress={() => flip(row.key)} />
+                <Toggle on={shown[row.key]} label={row.title} onPress={() => undefined} />
               </View>
             ))}
           </List>

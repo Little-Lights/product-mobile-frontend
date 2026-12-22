@@ -303,9 +303,9 @@ function ChoiceGame({
           {choices.map((choice) => {
             const right = rightId === choice.id;
             const wrong = wrongId === choice.id;
-            const wide = kind === 'guess';
+            const pictured = Boolean(choice.art);
             return (
-              <GameShake key={choice.id} token={wrong ? shake : 0} style={{ width: wide ? '47%' : '100%', flexGrow: wide ? 1 : 0 }}>
+              <GameShake key={choice.id} token={wrong ? shake : 0} style={{ width: pictured ? '47%' : '100%', flexGrow: pictured ? 1 : 0 }}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={choice.label}
@@ -313,31 +313,45 @@ function ChoiceGame({
                   onPress={() => pick(choice.id)}
                   style={({ pressed }) => ({
                     width: '100%',
-                    minHeight: wide ? px(96) : px(104),
+                    minHeight: pictured ? px(168) : px(96),
                     borderRadius: px(28),
                     backgroundColor: right ? '#E7F8F1' : wrong ? '#F7F3FF' : '#FFFFFF',
                     borderWidth: 3,
                     borderColor: right ? gameMint : wrong ? gamePurple : '#F3EEFF',
-                    flexDirection: 'row',
+                    flexDirection: pictured ? 'column' : 'row',
                     alignItems: 'center',
-                    justifyContent: wide ? 'center' : 'flex-start',
-                    paddingHorizontal: px(14),
-                    gap: px(12),
+                    justifyContent: 'center',
+                    paddingHorizontal: px(12),
+                    paddingVertical: px(12),
+                    gap: px(8),
                     opacity: rightId && !right ? 0.55 : 1,
                     transform: [{ scale: pressed && !rightId ? 0.98 : 1 }],
                     boxShadow: right
                       ? '0px 0px 0px 6px rgba(138,223,192,0.35), 0px 14px 28px -18px rgba(42,111,77,0.35)'
                       : '0px 14px 28px -20px rgba(89,70,184,0.4)',
                   })}>
-                  {choice.art ? <Image source={choice.art} style={{ width: px(72), height: px(72) }} contentFit="contain" /> : null}
+                  {choice.art ? (
+                    <View
+                      style={{
+                        width: '100%',
+                        height: px(108),
+                        borderRadius: px(20),
+                        backgroundColor: '#F7F3FF',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: px(8),
+                      }}>
+                      <Image source={choice.art} style={{ width: '100%', height: '100%' }} contentFit="contain" />
+                    </View>
+                  ) : null}
                   <Text
                     style={{
-                      flex: wide ? 0 : 1,
+                      flex: pictured ? 0 : 1,
                       fontFamily: fontFamily.nunito,
                       fontWeight: '800',
-                      fontSize: px(22),
+                      fontSize: px(pictured ? 18 : 22),
                       color: gameInk,
-                      textAlign: wide ? 'center' : 'left',
+                      textAlign: 'center',
                     }}>
                     {choice.label}
                   </Text>

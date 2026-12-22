@@ -1,14 +1,15 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getChildPin } from '@/api/endpoints/auth';
+import { getGame } from '@/api/endpoints/games';
 import {
   createSchedule,
-  getGame,
   getSkill,
+  listLibrary,
   scheduleLessonsBulk,
   type TimeOfDay,
 } from '@/api/endpoints/learning';
@@ -22,8 +23,10 @@ import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { IconButton } from '@/components/ui/top-bar';
 import { useToast } from '@/components/ui/toast';
 import { linesFor } from '@/features/child-lines';
-import { gameLabel, gameSub, practiseHeading, TILES } from '@/features/learn/catalog';
+import { practiseHeading, TILES } from '@/features/learn/catalog';
+import { lessonArt } from '@/features/learn/lesson-art';
 import { LessonVideo } from '@/features/learn/lesson-video';
+import { LearnEnter, LearnPress } from '@/features/learn/motion';
 import { ALL_DAYS, TIMES, WEEK, type TimeId } from '@/features/onboarding/profile-catalog';
 import { keys } from '@/queries/keys';
 import { useSchedule } from '@/queries/use-kid';
@@ -71,7 +74,10 @@ function LessonBody({ skillId }: { skillId: number }) {
   const game = useQuery({
     queryKey: keys.game(skillId),
     queryFn: ({ signal }) => getGame(skillId, signal),
-    retry: false,
+  });
+  const library = useQuery({
+    queryKey: keys.library,
+    queryFn: ({ signal }) => listLibrary(signal),
   });
   const schedule = useSchedule(childId);
 
@@ -82,7 +88,10 @@ function LessonBody({ skillId }: { skillId: number }) {
   const [handing, setHanding] = useState(false);
 
   const saved = (schedule.data?.schedule ?? []).find((row) => row.skill_id === skillId);
-  const lesson = skill.data;
+  const lesson = useMemo(() => {
+    if (!skill.data) return skill.data;
+    return { ...skill.data, title: saved?.skill_title?.trim() || skill.data.title };
+  }, [saved?.skill_title, skill.data]);
   const categoryName = lesson?.categories?.[0] ?? '';
   const practise = useMemo(() => {
     const steps = lesson?.steps ?? [];
@@ -94,17 +103,21 @@ function LessonBody({ skillId }: { skillId: number }) {
     return [];
   }, [lesson]);
 
-  const games = useMemo(() => {
-    const rows: { type: string; count: number }[] = [];
-    if (game.data?.game_type) {
-      rows.push({ type: game.data.game_type, count: game.data.questions?.length ?? 0 });
-    } else if (lesson?.game_type) {
-      rows.push({ type: lesson.game_type, count: lesson.question_count ?? 0 });
-    }
-    return rows;
-  }, [game.data, lesson]);
+  const stepCount = lesson?.steps?.length ?? 0;
+  const gameCount = game.data?.questions?.length ?? 0;
+  const listedCount =
+    lesson?.question_count ||
+    library.data?.skills.find((row) => row.id === skillId)?.question_count ||
+    0;
+  const quizCount = gameCount || listedCount;
+  const hasQuiz = Boolean(lesson?.has_game) || gameCount > 0 || listedCount > 0 || stepCount > 0;
 
-  const lessonVideo = mediaUrl(lesson?.video_url);
+  const lessonVideo =
+    mediaUrl(lesson?.video_url) ?? mediaUrl(lesson?.steps?.find((step) => step.video_url)?.video_url);
+  const lessonPoster =
+    mediaUrl(lesson?.thumbnail_url) ??
+    mediaUrl(lesson?.steps?.find((step) => step.thumbnail_url)?.thumbnail_url);
+  const lessonStill = lessonArt(lesson?.title ?? '', categoryName);
 
   const ageLine =
     lesson?.age_min != null && lesson?.age_max != null
@@ -226,6 +239,7 @@ function LessonBody({ skillId }: { skillId: number }) {
   return (
     <Screen
       padded={false}
+      safeTop={false}
       footer={
         <View
           style={{
@@ -253,37 +267,21 @@ function LessonBody({ skillId }: { skillId: number }) {
           </View>
         </View>
       }>
-      <View style={{ height: 302, backgroundColor: '#F4DFC2', overflow: 'hidden' }}>
+      <View style={{ height: 302 + layout.insets.top, backgroundColor: '#F4DFC2', overflow: 'hidden' }}>
         {lessonVideo ? (
-          <View
-            style={{
-              position: 'absolute',
-              left: 16,
-              right: 16,
-              top: layout.insets.top + 72,
-              bottom: 52,
-              borderRadius: 24,
-              overflow: 'hidden',
-            }}>
-            <LessonVideo uri={lessonVideo} />
-          </View>
-        ) : lesson.thumbnail_url ? (
-          <Image source={{ uri: lesson.thumbnail_url }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+          <LessonVideo
+            uri={lessonVideo}
+            poster={lessonPoster}
+            autoPlay={false}
+            fit="cover"
+            controlsBottom={52}
+          />
+        ) : lessonPoster ? (
+          <Image source={{ uri: lessonPoster }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+        ) : lessonStill ? (
+          <Image source={lessonStill} style={{ width: '100%', height: '100%' }} contentFit="cover" />
         ) : (
           <View style={{ flex: 1, backgroundColor: TILES[0] }} />
-        )}
-        {lessonVideo ? null : (
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 0,
-              height: 96,
-              backgroundColor: 'rgba(250,238,220,0.85)',
-            }}
-          />
         )}
         <View
           style={{
@@ -304,6 +302,7 @@ function LessonBody({ skillId }: { skillId: number }) {
         </View>
       </View>
 
+      <LearnEnter>
       <View
         style={{
           marginTop: -40,
@@ -347,16 +346,18 @@ function LessonBody({ skillId }: { skillId: number }) {
               }}>
               {practiseHeading(words)}
             </Text>
-            {practise.map((line) => (
-              <View key={line} style={{ flexDirection: 'row', gap: 10, paddingVertical: 5, alignItems: 'flex-start' }}>
+            {practise.map((line, index) => (
+              <LearnEnter key={line} delay={80 + Math.min(index, 6) * 40}>
+              <View style={{ flexDirection: 'row', gap: 10, paddingVertical: 5, alignItems: 'flex-start' }}>
                 <Icon name="tick-circle-green-2" size={19} color={parent.color.success} />
                 <Text style={{ flex: 1, ...geist('400'), fontSize: 15, lineHeight: 20, color: parent.color.ink }}>{line}</Text>
               </View>
+              </LearnEnter>
             ))}
           </>
         ) : null}
 
-        {games.length ? (
+        {hasQuiz ? (
           <>
             <Text
               style={{
@@ -369,61 +370,51 @@ function LessonBody({ skillId }: { skillId: number }) {
                 textTransform: 'uppercase',
                 color: parent.color.ink3,
               }}>
-              {games.length === 1 ? '1 game inside' : `${games.length} games inside`}
+              1 game inside
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {games.map((row) => {
-                const quiz = (row.type ?? '').toUpperCase() === 'QUIZ';
-                return (
-                <Pressable
-                  key={row.type}
-                  accessibilityRole={quiz ? 'button' : undefined}
-                  accessibilityLabel={quiz ? `Play ${gameLabel(row.type)}` : undefined}
-                  disabled={!quiz}
-                  onPress={quiz ? () => router.push(`/learn/quiz/${skillId}` as Href) : undefined}
-                  style={{
-                    width: '48%',
-                    flexGrow: 1,
-                    height: 62,
-                    borderRadius: 18,
-                    backgroundColor: parent.color.surface,
-                    borderWidth: 1,
-                    borderColor: parent.color.border,
-                    paddingLeft: 8,
-                    paddingRight: 12,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                    ...shadow('e1'),
-                  }}>
-                  <View
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 14,
-                      backgroundColor: parent.tile.butter,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}>
-                    <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink2 }}>
-                      {gameLabel(row.type).slice(0, 1)}
-                    </Text>
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ ...geist('600'), fontSize: 14.5, letterSpacing: -0.2 }} numberOfLines={1}>
-                      {gameLabel(row.type)}
-                    </Text>
-                    <Text style={{ marginTop: 1, ...geist('400'), fontSize: 12.5, color: parent.color.ink3 }}>
-                      {gameSub(row.type, row.count)}
-                    </Text>
-                  </View>
-                </Pressable>
-                );
-              })}
-            </View>
+            <LearnPress
+              accessibilityRole="button"
+              accessibilityLabel="Play quiz"
+              onPress={() => router.push(`/learn/quiz/${skillId}` as Href)}
+              style={{
+                width: '48%',
+                flexGrow: 1,
+                height: 62,
+                borderRadius: 18,
+                backgroundColor: parent.color.surface,
+                borderWidth: 1,
+                borderColor: parent.color.border,
+                paddingLeft: 8,
+                paddingRight: 12,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                ...shadow('e1'),
+              }}>
+              <View
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 14,
+                  backgroundColor: parent.tile.butter,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink2 }}>Q</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ ...geist('600'), fontSize: 14.5, letterSpacing: -0.2 }} numberOfLines={1}>
+                  Quiz
+                </Text>
+                <Text style={{ marginTop: 1, ...geist('400'), fontSize: 12.5, color: parent.color.ink3 }}>
+                  {quizCount === 1 ? '1 question' : quizCount > 1 ? `${quizCount} questions` : 'Mixed questions'}
+                </Text>
+              </View>
+            </LearnPress>
           </>
         ) : null}
       </View>
+      </LearnEnter>
 
       <BottomSheet visible={sheet} onClose={() => setSheet(false)}>
         <Text style={{ ...geist('600'), fontSize: 24, lineHeight: 29, letterSpacing: -0.7, color: parent.color.ink }}>
@@ -441,7 +432,7 @@ function LessonBody({ skillId }: { skillId: number }) {
           {WEEK.map((day) => {
             const on = days.includes(day.api);
             return (
-              <Pressable
+              <LearnPress
                 key={day.api}
                 accessibilityRole="button"
                 accessibilityLabel={day.name}
@@ -458,7 +449,7 @@ function LessonBody({ skillId }: { skillId: number }) {
                   borderColor: on ? parent.color.ink : parent.color.border2,
                 }}>
                 <Text style={{ ...geist('600'), fontSize: 14, color: on ? '#FFFFFF' : parent.color.ink2 }}>{day.letter}</Text>
-              </Pressable>
+              </LearnPress>
             );
           })}
         </View>
@@ -470,7 +461,7 @@ function LessonBody({ skillId }: { skillId: number }) {
           {TIMES.map((item) => {
             const on = time === item.id;
             return (
-              <Pressable
+              <LearnPress
                 key={item.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
@@ -486,7 +477,7 @@ function LessonBody({ skillId }: { skillId: number }) {
                   justifyContent: 'center',
                 }}>
                 <Text style={{ ...geist('500'), fontSize: 13.5, color: on ? '#FFFFFF' : parent.color.ink }}>{item.label}</Text>
-              </Pressable>
+              </LearnPress>
             );
           })}
         </View>

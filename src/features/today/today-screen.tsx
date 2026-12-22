@@ -9,6 +9,7 @@ import { SwitchChildSheet } from '@/features/child/switch-sheet';
 
 import { Avatar } from '@/components/ui/avatar';
 import { Icon } from '@/components/ui/icon';
+import { SettingsAvatar } from '@/components/ll/settings-avatar';
 import { IconButton } from '@/components/ui/top-bar';
 import { Screen } from '@/components/ui/screen';
 import { useToast } from '@/components/ui/toast';
@@ -90,6 +91,7 @@ export function TodayScreen() {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconButton name="calendar" label="Calendar" onPress={() => router.push('/(tabs)/today/week' as Href)} />
           <IconButton name="bell-reminder" label="Notifications" />
+          <SettingsAvatar />
         </View>
       </View>
 

@@ -17,7 +17,6 @@ import { useToast } from '@/components/ui/toast';
 import { TopBar } from '@/components/ui/top-bar';
 import { pictureLine, treatsLine, linesFor } from '@/features/child-lines';
 import { useProfileExit } from '@/features/profile/return-home';
-import { Toggle } from '@/features/family/parts';
 import { CoinMark } from '@/features/today/coins-ui';
 import { useFamily } from '@/queries/use-family';
 import { useRewards } from '@/queries/use-coins';
@@ -52,7 +51,6 @@ export function RewardsScreen() {
   const childId = activeChild?.id ?? 0;
   const rewards = useRewards(childId);
   const words = linesFor(activeChild?.pronouns, firstWord(activeChild?.name));
-  const [shopOpen, setShopOpen] = useState(true);
   const rows = (rewards.data?.rewards ?? []).filter((row) => row.active !== false);
   const coins = rewards.data?.jar?.coins ?? 0;
   const goalId = rewards.data?.jar?.goal_reward_id ?? null;
@@ -177,9 +175,8 @@ export function RewardsScreen() {
           }}>
           <View style={{ flex: 1 }}>
             <Text variant="t1">Shop is open</Text>
-            <Text variant="t2">Outfits and room things, 2 to 4 coins</Text>
+            <Text variant="t2">This setting is not saved yet. The shop stays available.</Text>
           </View>
-          <Toggle on={shopOpen} onPress={() => setShopOpen((open) => !open)} label="Shop is open" />
         </View>
         <View style={{ paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1 }}>

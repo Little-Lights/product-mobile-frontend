@@ -13,8 +13,8 @@ const tabs: { href: string; label: string; icon: IconName; iconOn: IconName }[] 
   { href: '/(tabs)/today', label: 'Today', icon: 'sun-morning-outline', iconOn: 'sun-afternoon-orange' },
   { href: '/(tabs)/learn', label: 'Learn', icon: 'lessons-book', iconOn: 'lessons-book-active' },
   { href: '/add', label: 'Add', icon: 'plus', iconOn: 'plus' },
+  { href: '/(tabs)/care', label: 'Care', icon: 'help-hand-heart', iconOn: 'help-hand-heart' },
   { href: '/(tabs)/family', label: 'Family', icon: 'family-group', iconOn: 'family-group-active' },
-  { href: '/(tabs)/profile', label: 'Profile', icon: 'account-profile', iconOn: 'account-profile-active' },
 ];
 
 export function TabBar() {
@@ -25,10 +25,12 @@ export function TabBar() {
   const show =
     pathname === '/today' ||
     pathname === '/learn' ||
+    pathname === '/care' ||
     pathname === '/family' ||
     pathname === '/profile' ||
     pathname.startsWith('/today/') ||
     pathname.startsWith('/learn/') ||
+    pathname.startsWith('/care/') ||
     pathname.startsWith('/family/') ||
     pathname.startsWith('/profile/');
   const bare =
@@ -40,7 +42,8 @@ export function TabBar() {
     pathname.startsWith('/learn/together') ||
     pathname === '/learn/child-lessons' ||
     pathname === '/learn/progress' ||
-    pathname.startsWith('/learn/progress/');
+    pathname.startsWith('/learn/progress/') ||
+    pathname.startsWith('/care/');
   if (!show || keyboard || bare) return null;
   const bottom = Math.max(layout.insets.bottom - 10, 14);
   const width = layout.device === 'tablet' ? Math.min(520, layout.width - 28) : layout.width - 28;
@@ -74,6 +77,7 @@ export function TabBar() {
         }}>
         {tabs.map((tab) => {
           const on = active(tab.href);
+          const careOn = on && tab.label === 'Care';
           if (tab.label === 'Add') {
             return (
               <Pressable
@@ -134,13 +138,13 @@ export function TabBar() {
                 <Icon
                   name={on ? tab.iconOn : tab.icon}
                   size={24}
-                  color={on ? parent.color.ink : parent.color.tabInactive}
+                  color={careOn ? parent.color.accent : on ? parent.color.ink : parent.color.tabInactive}
                 />
               </View>
               <Text
                 variant="tabLabel"
                 style={{
-                  color: on ? parent.color.ink : parent.color.tabInactive,
+                  color: careOn ? parent.color.accent : on ? parent.color.ink : parent.color.tabInactive,
                   fontFamily: on ? 'Geist-Bold' : 'Geist-Medium',
                   letterSpacing: -0.05,
                 }}>

@@ -67,6 +67,11 @@ export const profileUpdateResultSchema = z.object({
   is_premium: z.boolean().optional(),
 });
 
+export const profilePhotoResultSchema = z.object({
+  avatar_url: omittedString,
+  avatar_art_id: omittedString,
+});
+
 const practiceItemSchema = z.object({
   skill_id: z.number().int(),
   help: z.enum(practiceHelp),
@@ -142,13 +147,13 @@ export const skillReadSchema = z.object({
   title: z.string(),
   overview: z.string().nullable().optional(),
   summary: z.string().nullable().optional(),
-  category_id: z.number().int(),
+  category_id: z.number().int().optional().default(0),
   category_ids: z.array(z.number().int()).nullable().optional(),
   thumbnail_url: omittedString,
   video_url: omittedString,
   categories: z.array(z.string()).nullable().optional(),
   step_count: z.number().int().optional(),
-  game_type: omittedString,
+  has_game: z.boolean().optional(),
   question_count: z.number().int().optional(),
   minutes: omittedInt,
   age_min: omittedInt,
@@ -214,8 +219,11 @@ export const progressSchema = z.object({
   lessons: z.array(progressLessonSchema),
 });
 
+export const questionTypeSchema = z.union([z.string(), z.number()]).nullable().optional();
+
 export const gameQuestionSchema = z.object({
   id: z.number().int(),
+  question_type: questionTypeSchema,
   text: z.string().optional(),
   image_url: omittedString,
   has_hint: z.boolean().optional(),
@@ -226,8 +234,32 @@ export const gameQuestionSchema = z.object({
 export const gameReadSchema = z.object({
   id: z.number().int(),
   skill_id: z.number().int(),
-  game_type: z.string(),
   questions: z.array(gameQuestionSchema).optional(),
+});
+
+export const playScoreSchema = z
+  .union([
+    z.number(),
+    z.object({
+      points_earned: z.number().optional(),
+      score: z.number().optional(),
+      points: z.number().optional(),
+      correct_answers: z.number().int().optional(),
+      total_questions: z.number().int().optional(),
+      hints_used: z.number().int().optional(),
+      coins_earned: z.number().int().optional(),
+      won: z.boolean().optional(),
+    }),
+  ])
+  .nullable()
+  .optional();
+
+export const gamePlaySchema = z.object({
+  child_id: z.number().int(),
+  done: z.boolean(),
+  score: playScoreSchema,
+  hinted_question_ids: z.array(z.number().int()).optional().default([]),
+  game: gameReadSchema.nullable().optional(),
 });
 
 export const gameHintSchema = z.object({
@@ -748,6 +780,8 @@ export type ProgressLesson = z.infer<typeof progressLessonSchema>;
 export type ProgressRead = z.infer<typeof progressSchema>;
 export type GameRead = z.infer<typeof gameReadSchema>;
 export type GameQuestion = z.infer<typeof gameQuestionSchema>;
+export type GamePlay = z.infer<typeof gamePlaySchema>;
+export type PlayScore = z.infer<typeof playScoreSchema>;
 export type GameHint = z.infer<typeof gameHintSchema>;
 export type GameSubmitResult = z.infer<typeof gameSubmitResultSchema>;
 export type InvitePreviewRaw = z.infer<typeof invitePreviewSchema>;

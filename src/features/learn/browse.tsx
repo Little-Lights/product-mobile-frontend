@@ -22,9 +22,10 @@ import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { IconButton } from '@/components/ui/top-bar';
 import { useToast } from '@/components/ui/toast';
 import { linesFor } from '@/features/child-lines';
-import { categoryArt, categoryTileColor, minutesGamesLine, TILES } from '@/features/learn/catalog';
+import { categoryArt, categoryTileColor, minutesGamesLine, questionsLine, TILES } from '@/features/learn/catalog';
 import { LessonMark } from '@/features/learn/lesson-art';
-import { ALL_DAYS, TIMES, WEEK, gamesLine, type TimeId } from '@/features/onboarding/profile-catalog';
+import { LearnDock, LearnEnter, LearnPop, LearnPress, useLearnPresence } from '@/features/learn/motion';
+import { ALL_DAYS, TIMES, WEEK, type TimeId } from '@/features/onboarding/profile-catalog';
 import { keys } from '@/queries/keys';
 import { useSchedule } from '@/queries/use-kid';
 import { useOnline } from '@/queries/use-online';
@@ -32,6 +33,7 @@ import { useSession } from '@/session/SessionProvider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
+import { mediaUrl } from '@/utils/media';
 import { firstWord } from '@/utils/name';
 
 function paramOne(value: string | string[] | undefined) {
@@ -78,7 +80,22 @@ export function LearnBrowse() {
   const schedule = useSchedule(childId);
 
   const cats = categories.data?.categories ?? [];
-  const skills = useMemo(() => library.data?.skills ?? [], [library.data?.skills]);
+  const scheduledTitles = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const row of schedule.data?.schedule ?? []) {
+      const title = row.skill_title?.trim();
+      if (title) map.set(row.skill_id, title);
+    }
+    return map;
+  }, [schedule.data]);
+  const skills = useMemo(
+    () =>
+      (library.data?.skills ?? []).map((skill) => ({
+        ...skill,
+        title: scheduledTitles.get(skill.id) || skill.title,
+      })),
+    [library.data?.skills, scheduledTitles],
+  );
   const addedIds = useMemo(
     () => new Set((schedule.data?.schedule ?? []).map((row) => row.skill_id)),
     [schedule.data],
@@ -181,11 +198,13 @@ export function LearnBrowse() {
 
   const pickedSkills = picked.map((id) => skillMap.get(id)).filter(Boolean) as SkillRead[];
   const countLabel = picked.length === 1 ? 'Add 1 lesson' : `Add ${picked.length} lessons`;
+  const dockMounted = useLearnPresence(picking);
 
   return (
     <Screen
       footer={
-        picking ? (
+        dockMounted ? (
+          <LearnDock show={picking}>
           <View
             style={{
               flexDirection: 'row',
@@ -220,7 +239,7 @@ export function LearnBrowse() {
                   <LessonMark
                     title={skill.title}
                     categoryName={cats.find((row) => row.id === skill.category_id)?.name ?? ''}
-                    uri={skill.thumbnail_url}
+                    uri={mediaUrl(skill.thumbnail_url)}
                     size={30}
                     letter={<Text style={{ ...geist('600'), fontSize: 14, color: '#FFFFFF' }}>{skill.title.slice(0, 1)}</Text>}
                   />
@@ -246,6 +265,7 @@ export function LearnBrowse() {
               style={{ alignSelf: 'center' }}
             />
           </View>
+          </LearnDock>
         ) : null
       }>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -309,7 +329,7 @@ export function LearnBrowse() {
               left={
                 category.thumbnail_url || local ? (
                   <Image
-                    source={category.thumbnail_url ? { uri: category.thumbnail_url } : local!}
+                    source={mediaUrl(category.thumbnail_url) ? { uri: mediaUrl(category.thumbnail_url)! } : local!}
                     style={{ width: 24, height: 24 }}
                     contentFit="contain"
                   />
@@ -378,10 +398,10 @@ export function LearnBrowse() {
               const on = picked.includes(skill.id);
               const categoryName = cats.find((row) => row.id === skill.category_id)?.name ?? '';
               const color = categoryTileColor(categoryName, index);
-              const meta = minutesGamesLine(skill.minutes, skill.question_count) || gamesLine(skill.question_count);
+              const meta = minutesGamesLine(skill.minutes, skill.question_count) || questionsLine(skill.question_count);
               return (
-                <Pressable
-                  key={skill.id}
+                <LearnEnter key={skill.id} delay={Math.min(index, 8) * 30}>
+                <LearnPress
                   accessibilityRole="button"
                   accessibilityLabel={skill.title}
                   onPress={() =>
@@ -398,7 +418,7 @@ export function LearnBrowse() {
                     borderTopWidth: index === 0 ? 0 : 1,
                     borderTopColor: parent.color.border,
                   }}>
-                  <LessonDisc title={skill.title} categoryName={categoryName} uri={skill.thumbnail_url} color={color} />
+                  <LessonDisc title={skill.title} categoryName={categoryName} uri={mediaUrl(skill.thumbnail_url)} color={color} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ ...geist('600'), fontSize: 15.5, lineHeight: 20, letterSpacing: -0.2 }} numberOfLines={1}>
                       {skill.title}
@@ -440,10 +460,13 @@ export function LearnBrowse() {
                         borderWidth: on ? 0 : 1.5,
                         borderColor: parent.color.border2,
                       }}>
-                      {on ? <Icon name="tick" size={14} color="#FFFFFF" /> : null}
+                      <LearnPop show={on}>
+                        <Icon name="tick" size={14} color="#FFFFFF" />
+                      </LearnPop>
                     </Pressable>
                   )}
-                </Pressable>
+                </LearnPress>
+                </LearnEnter>
               );
             })
           )}
@@ -471,7 +494,7 @@ export function LearnBrowse() {
                 <LessonMark
                   title={skill.title}
                   categoryName={cats.find((row) => row.id === skill.category_id)?.name ?? ''}
-                  uri={skill.thumbnail_url}
+                  uri={mediaUrl(skill.thumbnail_url)}
                   size={37}
                   letter={<Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink2 }}>{skill.title.slice(0, 1)}</Text>}
                 />
@@ -511,7 +534,7 @@ export function LearnBrowse() {
           {WEEK.map((day) => {
             const on = days.includes(day.api);
             return (
-              <Pressable
+              <LearnPress
                 key={day.api}
                 accessibilityRole="button"
                 accessibilityLabel={day.name}
@@ -528,7 +551,7 @@ export function LearnBrowse() {
                   borderColor: on ? parent.color.ink : parent.color.border2,
                 }}>
                 <Text style={{ ...geist('600'), fontSize: 14, color: on ? '#FFFFFF' : parent.color.ink2 }}>{day.letter}</Text>
-              </Pressable>
+              </LearnPress>
             );
           })}
         </View>
@@ -540,7 +563,7 @@ export function LearnBrowse() {
           {TIMES.map((item) => {
             const on = time === item.id;
             return (
-              <Pressable
+              <LearnPress
                 key={item.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
@@ -556,7 +579,7 @@ export function LearnBrowse() {
                   justifyContent: 'center',
                 }}>
                 <Text style={{ ...geist('500'), fontSize: 13.5, color: on ? '#FFFFFF' : parent.color.ink }}>{item.label}</Text>
-              </Pressable>
+              </LearnPress>
             );
           })}
         </View>
@@ -584,7 +607,7 @@ function Chip({
   onPress?: () => void;
 }) {
   return (
-    <Pressable
+    <LearnPress
       accessibilityRole="button"
       accessibilityState={{ selected: !!on }}
       accessibilityLabel={label}
@@ -605,7 +628,7 @@ function Chip({
       <Text style={{ ...geist('500'), fontSize: 13.5, color: on ? '#FFFFFF' : parent.color.ink }} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </LearnPress>
   );
 }
 

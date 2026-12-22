@@ -31,7 +31,6 @@ export function PrivacyScreen() {
   const family = useFamily();
   const words = linesFor(activeChild?.pronouns, firstWord(activeChild?.name));
   const childName = firstWord(activeChild?.name) || activeChild?.name?.trim() || 'this child';
-  const [shareUse, setShareUse] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [confirmChild, setConfirmChild] = useState(false);
   const [deletingChild, setDeletingChild] = useState(false);
@@ -157,9 +156,10 @@ export function PrivacyScreen() {
       <List>
         <ToggleRow
           title="Share how the app is used"
-          detail={`Which screens get used. Never ${words.possessive} notes, names or photos.`}
-          on={shareUse}
-          onPress={() => setShareUse((value) => !value)}
+          detail="This setting is not saved yet. Nothing is sent when you tap it."
+          on={false}
+          disabled
+          onPress={() => undefined}
           last
         />
       </List>

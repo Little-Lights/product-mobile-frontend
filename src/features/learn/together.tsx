@@ -4,9 +4,10 @@ import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
 
+import { getStep } from '@/api/endpoints/games';
 import { createNote } from '@/api/endpoints/notes';
 import { getSkill } from '@/api/endpoints/learning';
 import { ApiError, isOffline, messageFor } from '@/api/errors';
@@ -17,7 +18,9 @@ import { IconButton } from '@/components/ui/top-bar';
 import { ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
+import { LessonQuiz } from '@/features/learn/lesson-quiz';
 import { LessonVideo } from '@/features/learn/lesson-video';
+import { LearnEnter, LearnPop, useLearnPresence, useLearnSheetMotion } from '@/features/learn/motion';
 import { helpChoiceArt } from '@/features/today/art';
 import { himselfLabel, localIsoDate } from '@/features/today/format';
 import { Toggle } from '@/features/together/toggle';
@@ -32,12 +35,41 @@ import { mediaUrl } from '@/utils/media';
 
 const HELP_ART = [helpChoiceArt.self, helpChoiceArt.little, helpChoiceArt.together, helpChoiceArt.notToday] as const;
 
-function stepLine(step: SkillStep): string {
-  return step.description?.trim() || step.title?.trim() || '';
-}
-
 function stepName(step: SkillStep): string {
   return step.title?.trim() || step.description?.trim() || 'this step';
+}
+
+function stepSay(step: SkillStep): string {
+  const title = step.title?.trim() || '';
+  const description = step.description?.trim() || '';
+  if (description && description !== title) return description;
+  return title || description;
+}
+
+function orderedSteps(steps: SkillStep[]): SkillStep[] {
+  return [...steps].sort((a, b) => a.id - b.id);
+}
+
+function StepDot({ on, idle, active }: { on: boolean; idle: number; active: number }) {
+  const reduced = useReducedMotion();
+  const width = useSharedValue(on ? active : idle);
+  useEffect(() => {
+    const next = on ? active : idle;
+    width.value = reduced ? next : withTiming(next, { duration: 220, easing: Easing.out(Easing.cubic) });
+  }, [active, idle, on, reduced, width]);
+  const style = useAnimatedStyle(() => ({ width: width.value }));
+  return (
+    <Animated.View
+      style={[
+        {
+          height: idle,
+          borderRadius: 4,
+          backgroundColor: on ? parent.color.ink : '#DCD3C5',
+        },
+        style,
+      ]}
+    />
+  );
 }
 
 function Dots({ count, index, maxWidth }: { count: number; index: number; maxWidth: number }) {
@@ -51,20 +83,9 @@ function Dots({ count, index, maxWidth }: { count: number; index: number; maxWid
       accessibilityRole="text"
       accessibilityLabel={`Step ${index + 1} of ${count}`}
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: gap * scale, maxWidth }}>
-      {Array.from({ length: count }, (_, dot) => {
-        const on = dot === index;
-        return (
-          <View
-            key={dot}
-            style={{
-              height: idle * scale,
-              width: (on ? active : idle) * scale,
-              borderRadius: 4,
-              backgroundColor: on ? parent.color.ink : '#DCD3C5',
-            }}
-          />
-        );
-      })}
+      {Array.from({ length: count }, (_, dot) => (
+        <StepDot key={dot} on={dot === index} idle={idle * scale} active={active * scale} />
+      ))}
     </View>
   );
 }
@@ -149,17 +170,27 @@ export function LessonTogether({ skillId }: { skillId: number }) {
     enabled: skillId > 0,
   });
   const [index, setIndex] = useState(0);
-  const [view, setView] = useState<'step' | 'break' | 'finish' | 'how'>('step');
+  const [view, setView] = useState<'step' | 'break' | 'quiz' | 'finish' | 'how'>('step');
   const [helpIndex, setHelpIndex] = useState(1);
   const [win, setWin] = useState(true);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [talking, setTalking] = useState(false);
   const posted = useRef({ note: false, win: false });
+  const howOpen = view === 'how';
+  const howMounted = useLearnPresence(howOpen);
+  const howMotion = useLearnSheetMotion(howOpen);
 
   const lesson = skill.data;
-  const steps = lesson?.steps ?? [];
+  const steps = orderedSteps(lesson?.steps ?? []);
   const safeIndex = steps.length === 0 ? 0 : Math.min(index, steps.length - 1);
-  const step = steps[safeIndex];
+  const listed = steps[safeIndex];
+  const detail = useQuery({
+    queryKey: keys.step(listed?.id ?? 0),
+    queryFn: ({ signal }) => getStep(listed?.id ?? 0, signal),
+    enabled: (listed?.id ?? 0) > 0,
+  });
+  const step = detail.data ?? listed;
   const last = steps.length > 0 && safeIndex === steps.length - 1;
   const blocked = skillId < 1;
   const waiting = !lesson && !skill.isError && skill.isPending;
@@ -174,6 +205,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
 
   const leave = () => {
     Speech.stop();
+    setTalking(false);
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)/learn' as Href);
   };
@@ -185,9 +217,9 @@ export function LessonTogether({ skillId }: { skillId: number }) {
   }, []);
 
   useEffect(() => {
-    if (view !== 'how') return;
+    if (view !== 'how' && view !== 'quiz') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setView('finish');
+      setView(view === 'how' ? 'finish' : 'step');
       return true;
     });
     return () => sub.remove();
@@ -387,6 +419,16 @@ export function LessonTogether({ skillId }: { skillId: number }) {
     );
   }
 
+  if (view === 'quiz') {
+    return (
+      <LessonQuiz
+        skillId={skillId}
+        onBack={() => setView('step')}
+        onComplete={() => setView('finish')}
+      />
+    );
+  }
+
   if (view === 'break' && step) {
     const name = stepName(step);
     return frame(
@@ -394,6 +436,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
         <View style={{ height: 56, justifyContent: 'center' }}>
           <IconButton name="close-x" label="Close" onPress={leave} />
         </View>
+        <LearnEnter style={{ flex: 1 }}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 12 }}>
           <View style={{ width: 230, height: 230, alignItems: 'center', justifyContent: 'center' }}>
             <View
@@ -430,6 +473,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
             <Text style={{ ...geist('600'), fontSize: 16, lineHeight: 23, color: parent.color.ink }}>{name}</Text>.
           </Text>
         </View>
+        </LearnEnter>
       </>,
       <>
         <Button label="Carry on" onPress={() => setView('step')} />
@@ -453,6 +497,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
 
   const picture = mediaUrl(lesson.thumbnail_url);
   const finish = frame(
+    <LearnEnter style={{ flex: 1 }}>
     <View style={{ flex: 1 }}>
       <View style={{ height: 56, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', zIndex: 2 }}>
         <IconButton name="close-x" label="Close" onPress={leave} />
@@ -501,7 +546,8 @@ export function LessonTogether({ skillId }: { skillId: number }) {
           Take a moment together first. There&apos;s no rush.
         </Text>
       </ScrollView>
-    </View>,
+    </View>
+    </LearnEnter>,
     <>
       <Button label="How did it go?" onPress={() => setView('how')} />
       <Button label="Not now" variant="ghost" onPress={leave} />
@@ -517,32 +563,37 @@ export function LessonTogether({ skillId }: { skillId: number }) {
     return (
       <View style={{ flex: 1 }}>
         {finish}
-        {view === 'how' ? (
-          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={() => setView('finish')}
-              style={[StyleSheet.absoluteFill, { backgroundColor: parent.color.overlay }]}
-            />
+        {howMounted ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents={howOpen ? 'box-none' : 'none'}>
+            <Animated.View style={[StyleSheet.absoluteFill, howMotion.overlay]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                onPress={() => setView('finish')}
+                style={[StyleSheet.absoluteFill, { backgroundColor: parent.color.overlay }]}
+              />
+            </Animated.View>
             <KeyboardStickyView
               accessibilityViewIsModal
               offset={{ closed: 0, opened: 0 }}
               style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }}>
-              <View
-                style={{
-                  width: layout.device === 'tablet' ? Math.min(540, layout.width - 48) : '100%',
-                  maxHeight: sheetMax,
-                  backgroundColor: parent.color.bg,
-                  borderTopLeftRadius: 32,
-                  borderTopRightRadius: 32,
-                  borderBottomLeftRadius: layout.device === 'tablet' ? 32 : 0,
-                  borderBottomRightRadius: layout.device === 'tablet' ? 32 : 0,
-                  paddingHorizontal: 20,
-                  paddingTop: 10,
-                  paddingBottom: keyboardHeight > 0 ? 12 : Math.max(layout.insets.bottom, 16) + 8,
-                  ...shadow('e3'),
-                }}>
+              <Animated.View
+                style={[
+                  {
+                    width: layout.device === 'tablet' ? Math.min(540, layout.width - 48) : '100%',
+                    maxHeight: sheetMax,
+                    backgroundColor: parent.color.bg,
+                    borderTopLeftRadius: 32,
+                    borderTopRightRadius: 32,
+                    borderBottomLeftRadius: layout.device === 'tablet' ? 32 : 0,
+                    borderBottomRightRadius: layout.device === 'tablet' ? 32 : 0,
+                    paddingHorizontal: 20,
+                    paddingTop: 10,
+                    paddingBottom: keyboardHeight > 0 ? 12 : Math.max(layout.insets.bottom, 16) + 8,
+                    ...shadow('e3'),
+                  },
+                  howMotion.sheet,
+                ]}>
                 <View
                   style={{
                     width: 40,
@@ -598,12 +649,9 @@ export function LessonTogether({ skillId }: { skillId: number }) {
                           <Text style={{ ...geist('600'), fontSize: 14.5, lineHeight: 18, letterSpacing: -0.2, color: parent.color.ink }}>
                             {label}
                           </Text>
-                          {on ? (
+                          <LearnPop show={on} style={{ position: 'absolute', right: 10, top: 10 }}>
                             <View
                               style={{
-                                position: 'absolute',
-                                right: 10,
-                                top: 10,
                                 width: 22,
                                 height: 22,
                                 borderRadius: 11,
@@ -613,7 +661,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
                               }}>
                               <Icon name="tick" size={12} color="#FFFFFF" />
                             </View>
-                          ) : null}
+                          </LearnPop>
                         </Pressable>
                       );
                     })}
@@ -662,7 +710,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
                 <View style={{ marginTop: 14 }}>
                   <Button label="Save" loading={saving} onPress={() => void save()} />
                 </View>
-              </View>
+              </Animated.View>
             </KeyboardStickyView>
           </View>
         ) : null}
@@ -671,13 +719,20 @@ export function LessonTogether({ skillId }: { skillId: number }) {
   }
 
   if (!step) return null;
-  const line = stepLine(step);
-  const clip = mediaUrl(step.video_url) ?? mediaUrl(lesson.video_url);
-  const photo = mediaUrl(step.thumbnail_url) ?? picture;
+  const line = stepName(step);
+  const spoken = stepSay(step);
+  const photo = mediaUrl(step.thumbnail_url);
+  const still = photo ?? picture;
+  const clip = still ? null : mediaUrl(step.video_url);
   const say = () => {
-    if (!line) return;
+    if (!spoken) return;
     Speech.stop();
-    Speech.speak(line);
+    setTalking(true);
+    Speech.speak(spoken, {
+      onDone: () => setTalking(false),
+      onStopped: () => setTalking(false),
+      onError: () => setTalking(false),
+    });
   };
 
   return frame(
@@ -693,6 +748,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
         {!online ? <OfflineLine /> : null}
+        <LearnEnter key={step.id} style={{ width: '100%', alignItems: 'center' }}>
         <View
           style={{
             marginTop: !online ? 0 : 12,
@@ -703,10 +759,15 @@ export function LessonTogether({ skillId }: { skillId: number }) {
             backgroundColor: '#E7F0F8',
             ...shadow('e2'),
           }}>
-          {clip ? (
-            <LessonVideo uri={clip} />
-          ) : photo ? (
-            <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} contentFit="cover" accessibilityLabel={line || lesson.title} />
+          {still ? (
+            <Image
+              source={{ uri: still }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="contain"
+              accessibilityLabel={line || lesson.title}
+            />
+          ) : clip ? (
+            <LessonVideo key={clip} uri={clip} autoPlay controls={false} loop fit="contain" paused={talking} />
           ) : null}
         </View>
         <Text
@@ -723,19 +784,45 @@ export function LessonTogether({ skillId }: { skillId: number }) {
           }}>
           {line}
         </Text>
+        {spoken ? (
+          <Text
+            style={{
+              marginTop: 10,
+              width: '100%',
+              textAlign: 'center',
+              fontFamily: fontFamily.serifItalic,
+              fontSize: layout.s(23),
+              lineHeight: layout.s(28),
+              color: parent.color.ink2,
+            }}>
+            {`Say \u201C${spoken}\u201D`}
+          </Text>
+        ) : null}
+        </LearnEnter>
       </ScrollView>
     </>,
     <>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         {safeIndex > 0 ? (
-          <IconButton name="back-chevron-left" label="Back a step" size={56} iconSize={22} onPress={() => setIndex(safeIndex - 1)} />
+          <IconButton
+            name="back-chevron-left"
+            label="Back a step"
+            size={56}
+            iconSize={22}
+            onPress={() => {
+              Speech.stop();
+              setTalking(false);
+              setIndex(safeIndex - 1);
+            }}
+          />
         ) : null}
         <Button
           label={last ? 'All done' : 'Next'}
           iconEnd={last ? 'tick' : 'chevron-right'}
           onPress={() => {
             Speech.stop();
-            if (last) setView('finish');
+            setTalking(false);
+            if (last) setView('quiz');
             else setIndex(safeIndex + 1);
           }}
           style={{ flex: 1 }}
@@ -746,6 +833,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
         accessibilityLabel="We need a break"
         onPress={() => {
           Speech.stop();
+          setTalking(false);
           setView('break');
         }}
         style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

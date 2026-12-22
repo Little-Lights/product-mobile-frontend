@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { getAccountDeletion } from '@/api/endpoints/account';
-import { updateProfileName } from '@/api/endpoints/me';
+import { updateProfileName, uploadProfileAvatar } from '@/api/endpoints/me';
 import { ApiError, messageFor } from '@/api/errors';
 import { Avatar } from '@/components/ui/avatar';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -17,6 +18,8 @@ import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { TopBar } from '@/components/ui/top-bar';
 import { roleLabel } from '@/features/family/format';
+import { FitPhoto } from '@/features/photo/fit-photo';
+import { PhotoPickSheet } from '@/features/photo/pick-sheet';
 import { DeleteAccountSheet, useKeepAccount } from '@/features/profile/delete-sheet';
 import { InfoRow, SectionLabel } from '@/features/profile/parts';
 import { keys } from '@/queries/keys';
@@ -25,6 +28,7 @@ import { useOnline } from '@/queries/use-online';
 import { useSession } from '@/session/SessionProvider';
 import { Text } from '@/theme/text';
 import { parent } from '@/theme/tokens';
+import { mediaUrl } from '@/utils/media';
 import { firstWord } from '@/utils/name';
 
 function roleLine(
@@ -56,6 +60,9 @@ export function AccountScreen() {
   const [deleting, setDeleting] = useState(false);
   const [draft, setDraft] = useState(me?.profile.name?.trim() ?? '');
   const [saving, setSaving] = useState(false);
+  const [photoSheet, setPhotoSheet] = useState(false);
+  const [cropUri, setCropUri] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const name = me?.profile.name?.trim() || '';
   const child = firstWord(activeChild?.name);
   const pending = deletion.data?.pending === true;
@@ -64,6 +71,43 @@ export function AccountScreen() {
     setDraft(name);
     setSheet(true);
   };
+
+  async function pickPhoto(source: 'camera' | 'library') {
+    const permission =
+      source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      toast.show({ title: 'Please allow photo access to continue.' });
+      return;
+    }
+    const result =
+      source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+    setPhotoSheet(false);
+    if (!result.canceled && result.assets[0]?.uri) setCropUri(result.assets[0].uri);
+  }
+
+  async function savePhoto(uri: string) {
+    if (!me || photoBusy) return;
+    setPhotoBusy(true);
+    try {
+      const photo = await uploadProfileAvatar(uri);
+      applyMe({
+        ...me,
+        profile: { ...me.profile, avatar_url: photo.avatar_url ?? me.profile.avatar_url },
+      });
+      setCropUri(null);
+    } catch (error) {
+      toast.show({
+        title: error instanceof ApiError ? error.message : messageFor('bad_response'),
+        dock: 'screen',
+      });
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
 
   const saveName = async () => {
     const next = draft.trim();
@@ -86,13 +130,30 @@ export function AccountScreen() {
     }
   };
 
+  if (cropUri) {
+    return (
+      <FitPhoto
+        uri={cropUri}
+        onRetake={() => setCropUri(null)}
+        onUse={(next) => {
+          void savePhoto(next);
+        }}
+      />
+    );
+  }
+
   return (
     <Screen>
       <TopBar title="Your account" onBack={() => router.back()} />
       {!online ? <OfflineBanner onRetry={() => void deletion.refetch()} /> : null}
-      <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 18 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Change photo"
+        disabled={photoBusy}
+        onPress={() => setPhotoSheet(true)}
+        style={{ alignItems: 'center', marginTop: 8, marginBottom: 18 }}>
         <View>
-          <Avatar name={name} size={84} />
+          <Avatar uri={mediaUrl(me?.profile.avatar_url)} name={name} size={84} />
           <View
             style={{
               position: 'absolute',
@@ -111,9 +172,9 @@ export function AccountScreen() {
           </View>
         </View>
         <Text variant="t2" style={{ marginTop: 8 }}>
-          Change photo
+          {photoBusy ? 'Saving photo…' : 'Change photo'}
         </Text>
-      </View>
+      </Pressable>
       <List>
         <InfoRow title="Name" detail={name || undefined} onPress={openName} />
         <InfoRow
@@ -158,6 +219,13 @@ export function AccountScreen() {
         </View>
       </BottomSheet>
       <DeleteAccountSheet visible={deleting} onClose={() => setDeleting(false)} />
+      <PhotoPickSheet
+        visible={photoSheet}
+        title="Change photo"
+        onClose={() => setPhotoSheet(false)}
+        onTake={() => void pickPhoto('camera')}
+        onLibrary={() => void pickPhoto('library')}
+      />
     </Screen>
   );
 }

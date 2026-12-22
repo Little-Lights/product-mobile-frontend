@@ -7,6 +7,7 @@ export class ApiError extends Error {
   readonly requestId?: string;
   readonly retryAfterMs?: number;
   readonly resendAfterSeconds?: number;
+  readonly payload?: Record<string, unknown>;
 
   constructor(input: {
     status: number;
@@ -16,6 +17,7 @@ export class ApiError extends Error {
     requestId?: string;
     retryAfterMs?: number;
     resendAfterSeconds?: number;
+    payload?: Record<string, unknown>;
   }) {
     super(input.message);
     this.name = 'ApiError';
@@ -25,6 +27,7 @@ export class ApiError extends Error {
     this.requestId = input.requestId;
     this.retryAfterMs = input.retryAfterMs;
     this.resendAfterSeconds = input.resendAfterSeconds;
+    this.payload = input.payload;
   }
 }
 

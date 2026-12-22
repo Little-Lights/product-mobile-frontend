@@ -3,20 +3,19 @@ import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Svg, { Circle, Path } from 'react-native-svg';
 
-import { checkAnswer, getGame, getStep, recordHint, spendHint, submitPlay, type WireAnswer } from '@/api/endpoints/games';
+import { checkAnswer, getPlay, recordHint, spendHint, submitPlay, type WireAnswer } from '@/api/endpoints/games';
 import { getSkill } from '@/api/endpoints/learning';
 import { ApiError, messageFor } from '@/api/errors';
 import type { GameQuestion, SkillStep } from '@/api/schemas';
-import { LessonDone, PictureGuess, SpellingBoard, TraceCanvas } from '@/features/kid/game-scenes';
+import { LessonDone } from '@/features/kid/game-scenes';
 import { HintButton, ScorePill, ShakeBox, mixOrder, useAnswerPoints } from '@/features/kid/play-games';
+import { QuizScene } from '@/features/kid/quiz-scene';
+import { hintedMap, isChoiceQuestion, questionKind, readPlayScore } from '@/features/learn/question-kind';
 import {
   KidBack,
   KidBody,
   KidButton,
-  KidButton2,
-  KidCard,
   KidDisplay,
   KidLock,
   KidScreen,
@@ -41,7 +40,15 @@ function one(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-type Phase = 'steps' | 'order' | 'quiz' | 'done' | 'error';
+function orderedSteps(steps: SkillStep[]): SkillStep[] {
+  return [...steps].sort((a, b) => a.id - b.id);
+}
+
+function stepTitle(step: SkillStep): string {
+  return step.title?.trim() || step.description?.trim() || 'Step';
+}
+
+type Phase = 'watch' | 'order' | 'quiz' | 'done' | 'error';
 
 export function SkillPlay() {
   const params = useLocalSearchParams<{ skillId?: string; title?: string }>();
@@ -59,72 +66,72 @@ export function SkillPlay() {
     queryFn: ({ signal }) => getSkill(skillId, signal),
     enabled: skillId > 0,
   });
-  const game = useQuery({
-    queryKey: keys.game(skillId),
-    queryFn: ({ signal }) => getGame(skillId, signal),
-    enabled: skillId > 0,
+  const play = useQuery({
+    queryKey: keys.play(skillId, childId),
+    queryFn: ({ signal }) => getPlay(skillId, childId, signal),
+    enabled: skillId > 0 && childId > 0,
   });
 
-  const steps = skill.data?.steps ?? [];
-  const questions = game.data?.questions ?? [];
-  const title = skill.data?.title?.trim() || fallbackTitle;
+  const steps = useMemo(() => orderedSteps(skill.data?.steps ?? []), [skill.data?.steps]);
+  const questions = play.data?.game?.questions ?? [];
+  const title = one(params.title)?.trim() || skill.data?.title?.trim() || fallbackTitle;
   const ready = skill.isSuccess;
-  const gamePending = skillId > 0 && game.isPending && !game.data;
+  const gamePending = skillId > 0 && childId > 0 && play.isPending && !play.data;
+  const alreadyDone = Boolean(play.data?.done);
+  const lessonVideo = mediaUrl(skill.data?.video_url) ?? mediaUrl(steps.find((step) => step.video_url)?.video_url);
+  const lessonPoster = mediaUrl(skill.data?.thumbnail_url) ?? mediaUrl(steps[0]?.thumbnail_url);
 
-  const [phase, setPhase] = useState<Phase>('steps');
-  const [stepIndex, setStepIndex] = useState(0);
+  const [phase, setPhase] = useState<Phase>('watch');
+  const [sawVideo, setSawVideo] = useState(false);
   const [placed, setPlaced] = useState<number[]>([]);
   const [orderWrong, setOrderWrong] = useState(0);
-  const [orderMiss, setOrderMiss] = useState<number | null>(null);
   const [orderHint, setOrderHint] = useState<string | null>(null);
+  const [orderDone, setOrderDone] = useState(false);
+  const [quizDone, setQuizDone] = useState(false);
+  const [quizScore, setQuizScore] = useState<number | null>(null);
   const [qIndex, setQIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, WireAnswer>>({});
   const [hintText, setHintText] = useState<string | null>(null);
   const [hinted, setHinted] = useState<Record<number, boolean>>({});
   const [glowOption, setGlowOption] = useState<number | null>(null);
   const [wrongOption, setWrongOption] = useState<number | null>(null);
+  const [rightOption, setRightOption] = useState<number | null>(null);
+  const [wrongTick, setWrongTick] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [earned, setEarned] = useState(0);
   const [jarTotal, setJarTotal] = useState<number | null>(null);
   const lock = useRef(false);
   const points = useAnswerPoints('quiz');
 
-  const view: Phase =
-    phase === 'steps' && ready && steps.length === 0 && questions.length > 0 ? 'quiz' : phase;
-
-  const currentStep = steps[stepIndex];
   const currentQ = questions[qIndex];
+  const needsOrder = steps.length >= 2;
+  const needsQuiz = questions.length > 0 || gamePending || alreadyDone || Boolean(skill.data?.has_game);
+  const watched = sawVideo || (ready && !lessonVideo);
+  const hintedNow = { ...hintedMap(play.data?.hinted_question_ids), ...hinted };
+  const quizFinished = quizDone || alreadyDone;
+  const shownScore = quizScore ?? readPlayScore(play.data?.score);
 
-  useEffect(() => {
-    if (!currentStep?.id || childId <= 0) return;
-    void getStep(currentStep.id).catch(() => undefined);
-  }, [currentStep?.id, childId]);
-
-  function afterSteps() {
-    if (gamePending) return;
-    if (steps.length >= 2) {
-      setPlaced([]);
-      setOrderHint(null);
-      setOrderMiss(null);
-      setPhase('order');
+  async function finishQuiz(nextAnswers: Record<number, WireAnswer>) {
+    if (lock.current || childId <= 0) return;
+    if (alreadyDone) {
+      setQuizDone(true);
+      setQuizScore(readPlayScore(play.data?.score));
+      if (needsOrder && !orderDone) setPhase('watch');
+      else setPhase('done');
       return;
     }
-    if (questions.length > 0) {
-      setPhase('quiz');
-      setQIndex(0);
-      return;
-    }
-    setPhase('done');
-  }
-
-  async function finish(nextAnswers: Record<number, WireAnswer>) {
-    if (lock.current || childId <= 0 || !game.data) return;
+    if (!play.data?.game) return;
     const list = questions.map((question) => {
       const saved = nextAnswers[question.id];
       if (saved) return saved;
-      return { question_id: question.id, used_hint: Boolean(hinted[question.id]) };
+      return { question_id: question.id, used_hint: Boolean(hintedNow[question.id]) };
     });
-    if (list.some((row) => row.option_id == null && !row.text)) {
+    const incomplete = list.some((row, index) => {
+      const kind = questionKind(questions[index]);
+      if (isChoiceQuestion(kind)) return row.option_id == null;
+      return !row.text?.trim();
+    });
+    if (incomplete) {
       setError(messageFor('bad_response'));
       setPhase('error');
       return;
@@ -136,8 +143,12 @@ export function SkillPlay() {
       const gained = result.coins_earned ?? 0;
       setEarned(gained);
       setJarTotal(result.jar?.coins ?? (jar.data?.coins ?? 0) + gained);
+      setQuizScore(result.points_earned ?? result.score ?? null);
       void client.invalidateQueries({ queryKey: keys.coinJar(childId) });
-      setPhase('done');
+      void client.invalidateQueries({ queryKey: keys.play(skillId, childId) });
+      setQuizDone(true);
+      if (needsOrder && !orderDone) setPhase('watch');
+      else setPhase('done');
     } catch (caught) {
       setError(caught instanceof ApiError ? messageFor(caught.code, caught.message) : messageFor('offline'));
       setPhase('error');
@@ -147,13 +158,13 @@ export function SkillPlay() {
   }
 
   async function accept(question: GameQuestion, answer: { option_id?: number; text?: string }) {
-    if (lock.current || childId <= 0) return;
+    if (lock.current || childId <= 0 || rightOption != null) return;
     lock.current = true;
-    let handed = false;
     try {
       const check = await checkAnswer(question.id, { child_id: childId, ...answer });
       if (!check.correct) {
         setWrongOption(answer.option_id ?? -1);
+        setWrongTick((value) => value + 1);
         speak('Try again');
         return;
       }
@@ -162,58 +173,82 @@ export function SkillPlay() {
         [question.id]: {
           question_id: question.id,
           ...answer,
-          used_hint: Boolean(hinted[question.id]),
+          used_hint: Boolean(hintedNow[question.id]),
         },
       };
       setAnswers(next);
       setWrongOption(null);
+      setWrongTick(0);
       setHintText(null);
       setGlowOption(null);
+      setRightOption(answer.option_id ?? 0);
       void points.award(`q-${question.id}`);
-      speak('Yes! One point.');
-      if (qIndex >= questions.length - 1) {
-        lock.current = false;
-        handed = true;
-        await finish(next);
-        return;
-      }
-      setQIndex((value) => value + 1);
+      speak('Yes! Great job!');
     } catch (caught) {
       setError(caught instanceof ApiError ? messageFor(caught.code, caught.message) : messageFor('offline'));
     } finally {
-      if (!handed) lock.current = false;
+      lock.current = false;
     }
   }
 
-  function nextStep() {
-    if (stepIndex < steps.length - 1) {
-      setStepIndex((value) => value + 1);
+  function nextQuestion() {
+    if (rightOption == null) return;
+    setRightOption(null);
+    setWrongOption(null);
+    setHintText(null);
+    setGlowOption(null);
+    if (qIndex >= questions.length - 1) {
+      void finishQuiz(answers);
       return;
     }
-    afterSteps();
+    setQIndex((value) => value + 1);
   }
 
-  function tapOrder(index: number) {
-    if (index < placed.length) return;
-    if (index !== placed.length) {
-      setOrderMiss(index);
+  function startQuiz() {
+    if (!watched || gamePending) return;
+    if (quizFinished) {
+      setPhase('done');
+      return;
+    }
+    setQIndex(0);
+    setRightOption(null);
+    setWrongOption(null);
+    setHintText(null);
+    setGlowOption(null);
+    setPhase('quiz');
+  }
+
+  function startOrder() {
+    if (!watched) return;
+    setPlaced([]);
+    setOrderHint(null);
+    setPhase('order');
+  }
+
+  function placeStep(index: number) {
+    if (placed.includes(index) || placed.length >= steps.length) return;
+    setPlaced((current) => [...current, index]);
+    setOrderHint(null);
+  }
+
+  function liftStep(slot: number) {
+    setPlaced((current) => current.slice(0, slot));
+    setOrderHint(null);
+  }
+
+  function checkOrder() {
+    if (placed.length !== steps.length) return;
+    const right = placed.every((stepIndex, slot) => stepIndex === slot);
+    if (!right) {
       setOrderWrong((value) => value + 1);
       speak('Try again');
       return;
     }
-    const next = [...placed, index];
-    setPlaced(next);
-    setOrderMiss(null);
-    setOrderHint(null);
-    void points.award(`step-${index}`);
-    speak('Yes! One point.');
-    if (next.length < steps.length) return;
-    if (questions.length > 0) {
-      setPhase('quiz');
-      setQIndex(0);
-      return;
-    }
-    setPhase('done');
+    void points.award(`order-${skillId}`);
+    speak('Yes! Great job!');
+    setOrderDone(true);
+    if (needsQuiz && !quizDone) setPhase('watch');
+    else setPhase('done');
   }
 
   async function payHint(ref: string) {
@@ -233,18 +268,17 @@ export function SkillPlay() {
     if (!next || lock.current) return;
     const paid = await payHint(`o${childId}s${skillId}n${placed.length}`);
     if (!paid) return;
-    const line = next.title?.trim() || 'the next step';
+    const line = stepTitle(next);
     setOrderHint(line);
     speak(line);
   }
 
   async function showHint(question: GameQuestion) {
-    if (!question.has_hint || childId <= 0 || hinted[question.id]) return;
-    const paid = await payHint(`h${childId}q${question.id}`);
-    if (!paid) return;
+    if (!question.has_hint || childId <= 0) return;
+    const alreadyHinted = Boolean(hintedNow[question.id]);
     try {
       const result = await recordHint(question.id, childId);
-      setHinted((current) => ({ ...current, [question.id]: true }));
+      if (!alreadyHinted) setHinted((current) => ({ ...current, [question.id]: true }));
       setHintText(result.hint);
       if (result.show_option_id) setGlowOption(result.show_option_id);
       speak(result.hint);
@@ -261,11 +295,26 @@ export function SkillPlay() {
     );
   }
 
-  if ((skill.isPending && !skill.data) || (gamePending && (steps.length === 0 || view === 'quiz'))) {
+  if ((skill.isPending && !skill.data) || (gamePending && phase === 'quiz')) {
     return (
       <KidScreen left={<KidBack to="/child/games" />} center={<KidTitle>{title}</KidTitle>} right={<KidLock />}>
         {!online ? <OfflineLine /> : null}
         <KidBody>Loading.</KidBody>
+      </KidScreen>
+    );
+  }
+
+  if (play.isError && !play.data && phase === 'quiz') {
+    return (
+      <KidScreen
+        left={<KidBack to="/child/games" />}
+        center={<KidTitle>{title}</KidTitle>}
+        right={<KidLock />}
+        foot={<KidButton label="Try again" onPress={() => void play.refetch()} />}>
+        {!online ? <OfflineLine /> : null}
+        <KidBody>
+          {play.error instanceof ApiError ? messageFor(play.error.code, play.error.message) : messageFor('offline')}
+        </KidBody>
       </KidScreen>
     );
   }
@@ -285,7 +334,7 @@ export function SkillPlay() {
     );
   }
 
-  if (view === 'error') {
+  if (phase === 'error') {
     return (
       <KidScreen
         left={<KidBack to="/child/games" />}
@@ -296,107 +345,85 @@ export function SkillPlay() {
     );
   }
 
-  if (view === 'done') {
-    const played = questions.length > 0 ? questions.length : steps.length;
+  if (phase === 'done') {
+    const played = (needsQuiz ? questions.length : 0) + (needsOrder ? 1 : 0);
     return (
       <LessonDone
         earned={earned}
-        games={played}
+        games={Math.max(played, 1)}
         coins={jarTotal ?? jar.data?.coins ?? 0}
+        score={shownScore}
         online={online}
       />
     );
   }
 
-  if (view === 'steps' && currentStep) {
+  if (phase === 'order' && needsOrder) {
     return (
-      <KidScreen
-        bg="warm"
-        right={<KidLock />}
-        foot={
-          <KidButton
-            label={stepIndex >= steps.length - 1 && (steps.length >= 2 || questions.length > 0) ? 'Play' : 'Next'}
-            loading={stepIndex >= steps.length - 1 && gamePending}
-            onPress={nextStep}
-          />
-        }
-        scroll
-        start>
-        {!online ? <OfflineLine /> : null}
-        <StepScene
-          step={currentStep}
-          title={title}
-          videoUrl={mediaUrl(currentStep.video_url) ?? mediaUrl(skill.data?.video_url)}
-        />
-      </KidScreen>
-    );
-  }
-
-  if (view === 'order' && steps.length >= 2) {
-    return (
-      <OrderRound
+      <SequenceRound
         title={title}
         steps={steps}
         placed={placed}
-        miss={orderMiss}
         shake={orderWrong}
         hint={orderHint}
         score={points.score}
         burst={points.burst}
-        onTap={tapOrder}
+        onBack={() => setPhase('watch')}
+        onPlace={placeStep}
+        onLift={liftStep}
+        onCheck={checkOrder}
         onHint={() => void showOrderHint()}
       />
     );
   }
 
-  if (view === 'quiz' && currentQ) {
-    const kind = (game.data?.game_type ?? '').toUpperCase();
-    if (kind === 'IMAGE_GUESS') {
-      return (
-        <PictureGuess
-          key={currentQ.id}
-          question={currentQ}
-          glowOption={glowOption}
-          online={online}
-          onPick={(optionId) => void accept(currentQ, { option_id: optionId })}
-        />
-      );
-    }
-    if (kind === 'SPELLING') {
-      return (
-        <SpellingBoard
-          key={currentQ.id}
-          question={currentQ}
-          online={online}
-          onSubmit={(text) => void accept(currentQ, { text })}
-        />
-      );
-    }
-    if (kind === 'DRAWING' || kind === 'TRACING') {
-      return (
-        <TraceCanvas
-          key={currentQ.id}
-          question={currentQ}
-          online={online}
-          onDone={(text) => void accept(currentQ, { text })}
-        />
-      );
-    }
-    const choice = (currentQ.options?.length ?? 0) > 0;
+  if (phase === 'quiz' && alreadyDone) {
     return (
-      <KidScreen bg="warm" right={<KidLock />} scroll start>
+      <LessonDone
+        earned={0}
+        games={1}
+        coins={jar.data?.coins ?? 0}
+        score={shownScore}
+        online={online}
+      />
+    );
+  }
+
+  if (phase === 'quiz' && currentQ) {
+    const kind = questionKind(currentQ);
+    const choice = isChoiceQuestion(kind);
+    const last = qIndex >= questions.length - 1;
+    return (
+      <KidScreen
+        bg="warm"
+        left={<KidBack onPress={() => setPhase('watch')} />}
+        right={<KidLock />}
+        scroll
+        start
+        foot={
+          rightOption != null ? (
+            <KidButton label={last ? 'Finish' : 'Next'} onPress={nextQuestion} />
+          ) : currentQ.has_hint ? (
+            <HintButton
+              used={Boolean(hintText)}
+              coins={false}
+              onPress={() => void showHint(currentQ)}
+            />
+          ) : undefined
+        }>
         {!online ? <OfflineLine /> : null}
-        <View style={{ width: '100%', alignItems: 'flex-end' }}>
-          <ScorePill score={points.score} burst={points.burst} />
-        </View>
         <QuizScene
           key={currentQ.id}
           question={currentQ}
+          index={qIndex}
+          total={questions.length}
           hintText={hintText}
           glowOption={glowOption}
           wrongOption={wrongOption}
-          onSpeak={() => speak(currentQ.text || '')}
-          onHint={currentQ.has_hint ? () => void showHint(currentQ) : undefined}
+          rightOption={rightOption}
+          wrongTick={wrongTick}
+          score={points.score}
+          burst={points.burst}
           onPick={choice ? (optionId) => void accept(currentQ, { option_id: optionId }) : undefined}
           onText={choice ? undefined : (text) => void accept(currentQ, { text })}
         />
@@ -404,43 +431,140 @@ export function SkillPlay() {
     );
   }
 
-  if (view === 'steps' && steps.length === 0 && questions.length === 0 && ready) {
+  if (ready && !lessonVideo && steps.length === 0 && questions.length === 0) {
     return (
       <KidScreen left={<KidBack to="/child/games" />} right={<KidLock />} foot={<BackGames />}>
         <KidDisplay size={34}>{title}</KidDisplay>
-        <KidBody>This lesson has no steps yet.</KidBody>
+        <KidBody>This lesson has no video or quiz yet.</KidBody>
       </KidScreen>
     );
   }
 
   return (
-    <KidScreen left={<KidBack to="/child/games" />} right={<KidLock />} foot={<BackGames />}>
-      <KidBody>Loading.</KidBody>
+    <WatchLesson
+      title={title}
+      videoUrl={lessonVideo}
+      poster={lessonPoster}
+      watched={watched}
+      quizDone={quizFinished}
+      orderDone={orderDone}
+      hasQuiz={needsQuiz}
+      hasOrder={needsOrder}
+      quizLoading={gamePending}
+      online={online}
+      onWatched={() => setSawVideo(true)}
+      onQuiz={startQuiz}
+      onOrder={startOrder}
+      onDone={() => setPhase('done')}
+    />
+  );
+}
+
+function WatchLesson({
+  title,
+  videoUrl,
+  poster,
+  watched,
+  quizDone,
+  orderDone,
+  hasQuiz,
+  hasOrder,
+  quizLoading,
+  online,
+  onWatched,
+  onQuiz,
+  onOrder,
+  onDone,
+}: {
+  title: string;
+  videoUrl: string | null;
+  poster: string | null;
+  watched: boolean;
+  quizDone: boolean;
+  orderDone: boolean;
+  hasQuiz: boolean;
+  hasOrder: boolean;
+  quizLoading: boolean;
+  online: boolean;
+  onWatched: () => void;
+  onQuiz: () => void;
+  onOrder: () => void;
+  onDone: () => void;
+}) {
+  const px = usePx();
+  return (
+    <KidScreen bg="warm" left={<KidBack to="/child/games" />} right={<KidLock />} scroll start>
+      {!online ? <OfflineLine /> : null}
+      <View style={{ width: '100%', gap: px(14), paddingTop: px(4) }}>
+        <KidTitle size={28}>{title}</KidTitle>
+        <View
+          style={{
+            width: '100%',
+            height: px(280),
+            borderRadius: px(28),
+            overflow: 'hidden',
+            backgroundColor: '#1B1815',
+          }}>
+          {videoUrl ? (
+            <LessonVideo uri={videoUrl} poster={poster} autoPlay fit="contain" onEnded={onWatched} />
+          ) : poster ? (
+            <Image source={{ uri: poster }} style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          ) : (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <Image source={sprite.jump} style={{ width: px(120), height: px(120) }} contentFit="contain" />
+            </View>
+          )}
+        </View>
+        <KidBody size={17}>{watched ? 'Now play the quiz or put the steps in order.' : 'Watch the video first.'}</KidBody>
+        {hasQuiz ? (
+          <KidButton
+            label={quizDone ? 'Quiz done' : 'Quiz'}
+            disabled={!watched || quizDone}
+            loading={quizLoading}
+            onPress={onQuiz}
+          />
+        ) : null}
+        {hasOrder ? (
+          <KidButton
+            label={orderDone ? 'Order done' : 'Put in order'}
+            tone="gold"
+            disabled={!watched || orderDone}
+            onPress={onOrder}
+          />
+        ) : null}
+        {!hasQuiz && !hasOrder ? (
+          <KidButton label="Done" disabled={!watched} onPress={onDone} />
+        ) : null}
+      </View>
     </KidScreen>
   );
 }
 
-function OrderRound({
+function SequenceRound({
   title,
   steps,
   placed,
-  miss,
   shake,
   hint,
   score,
   burst,
-  onTap,
+  onBack,
+  onPlace,
+  onLift,
+  onCheck,
   onHint,
 }: {
   title: string;
   steps: SkillStep[];
   placed: number[];
-  miss: number | null;
   shake: number;
   hint: string | null;
   score: number;
   burst: number;
-  onTap: (index: number) => void;
+  onBack: () => void;
+  onPlace: (index: number) => void;
+  onLift: (slot: number) => void;
+  onCheck: () => void;
   onHint: () => void;
 }) {
   const px = usePx();
@@ -448,45 +572,144 @@ function OrderRound({
     () => mixOrder(steps.map((step, index) => ({ step, index })), steps.length + (steps[0]?.id ?? 1)),
     [steps],
   );
+  const left = cards.filter((card) => !placed.includes(card.index));
+  const filled = placed.length >= steps.length;
+  const prompt = filled ? 'Check your order' : placed.length === 0 ? 'What comes first?' : 'What comes next?';
+  useEffect(() => {
+    speak(prompt);
+  }, [prompt]);
   return (
-      <KidScreen bg="warm" right={<KidLock />} scroll start>
-      <View style={{ width: '100%', gap: px(12), paddingTop: px(8) }}>
-        <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <KidTitle size={28}>{title}</KidTitle>
+    <KidScreen
+      bg="warm"
+      left={<KidBack onPress={onBack} />}
+      center={<KidTitle size={20}>{title}</KidTitle>}
+      right={<KidLock />}
+      scroll
+      start
+      foot={
+        filled ? (
+          <KidButton label="Check" onPress={onCheck} />
+        ) : (
+          <HintButton used={Boolean(hint)} onPress={onHint} />
+        )
+      }>
+      <View style={{ width: '100%', gap: px(12), paddingTop: px(2) }}>
+        <View style={{ width: '100%', alignItems: 'flex-end' }}>
           <ScorePill score={score} burst={burst} />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Read aloud" onPress={() => speak('What comes next?')}>
-          <KidDisplay size={32}>What comes next?</KidDisplay>
+        <Pressable accessibilityRole="button" accessibilityLabel="Read aloud" onPress={() => speak(prompt)}>
+          <KidDisplay size={32}>{prompt}</KidDisplay>
         </Pressable>
-        <KidBody size={16}>{`${placed.length} of ${steps.length}`}</KidBody>
-        {cards.map(({ step, index }) => {
-          const done = placed.includes(index);
-          const wrong = miss === index;
-          return (
-            <ShakeBox key={step.id ?? index} token={wrong ? shake : 0}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={step.title?.trim() || 'Step'}
-                disabled={done}
-                onPress={() => onTap(index)}
-                style={{
-                  minHeight: px(64),
-                  borderRadius: px(22),
-                  backgroundColor: done ? '#E7F6EF' : '#FFFDF8',
-                  paddingHorizontal: px(16),
-                  paddingVertical: px(14),
-                  justifyContent: 'center',
-                  opacity: done ? 0.7 : 1,
-                }}>
-                <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(18), color: kidInk }}>
-                  {step.title?.trim() || step.description?.trim() || 'Step'}
-                </Text>
-              </Pressable>
-            </ShakeBox>
-          );
-        })}
-        {hint ? <KidBody size={16}>{hint}</KidBody> : null}
-        <HintButton used={Boolean(hint) || placed.length >= steps.length} onPress={onHint} />
+        {hint ? <KidBody size={17}>{hint}</KidBody> : null}
+        <ShakeBox token={shake} style={{ width: '100%' }}>
+          <View style={{ width: '100%', flexDirection: 'row', gap: px(8) }}>
+            {steps.map((_, slot) => {
+              const stepIndex = placed[slot];
+              const step = stepIndex == null ? null : steps[stepIndex];
+              const picture = mediaUrl(step?.thumbnail_url);
+              const active = slot === placed.length;
+              return (
+                <Pressable
+                  key={`slot-${slot}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={step ? `Step ${slot + 1}, ${stepTitle(step)}. Tap to change from here.` : `Step ${slot + 1}`}
+                  disabled={!step}
+                  onPress={() => onLift(slot)}
+                  style={{
+                    flex: 1,
+                    aspectRatio: 1,
+                    borderRadius: px(16),
+                    overflow: 'hidden',
+                    backgroundColor: step ? '#FFFFFF' : '#FFFDF8',
+                    borderWidth: active ? 3 : 1.5,
+                    borderColor: active ? kidAcc : step ? '#B7E0CC' : '#E6DDD0',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                  {picture ? (
+                    <Image source={{ uri: picture }} style={{ width: '100%', height: '100%' }} contentFit="contain" />
+                  ) : (
+                    <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(20), color: active ? kidAcc : '#B3A99D' }}>
+                      {slot + 1}
+                    </Text>
+                  )}
+                  {step ? (
+                    <View
+                      style={{
+                        position: 'absolute',
+                        top: px(4),
+                        left: px(4),
+                        width: px(20),
+                        height: px(20),
+                        borderRadius: px(10),
+                        backgroundColor: 'rgba(255,253,248,0.94)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(12), color: kidInk }}>{slot + 1}</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </ShakeBox>
+        {filled ? (
+          <KidBody size={16}>Tap a picture in the row to change it.</KidBody>
+        ) : (
+          <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: px(10), justifyContent: 'center' }}>
+            {left.map(({ step, index }) => {
+              const picture = mediaUrl(step.thumbnail_url);
+              const hot = Boolean(hint) && stepTitle(step) === hint;
+              return (
+                <Pressable
+                  key={step.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={stepTitle(step)}
+                  onPress={() => onPlace(index)}
+                  style={{
+                    width: '47%',
+                    flexGrow: 1,
+                    borderRadius: px(22),
+                    backgroundColor: '#FFFFFF',
+                    padding: px(8),
+                    gap: px(6),
+                    borderWidth: hot ? 3 : 0,
+                    borderColor: kidAcc,
+                    boxShadow: '0px 12px 24px -18px rgba(70,50,30,0.28)',
+                  }}>
+                  <View
+                    style={{
+                      width: '100%',
+                      height: px(108),
+                      borderRadius: px(16),
+                      overflow: 'hidden',
+                      backgroundColor: '#FFF6EA',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    {picture ? (
+                      <Image source={{ uri: picture }} style={{ width: '100%', height: '100%' }} contentFit="contain" />
+                    ) : (
+                      <Image source={sprite.jump} style={{ width: px(56), height: px(56) }} contentFit="contain" />
+                    )}
+                  </View>
+                  <Text
+                    style={{
+                      fontFamily: fontFamily.nunito,
+                      fontWeight: '800',
+                      fontSize: px(15),
+                      lineHeight: px(19),
+                      color: kidInk,
+                      textAlign: 'center',
+                    }}>
+                    {stepTitle(step)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </View>
     </KidScreen>
   );
@@ -495,297 +718,4 @@ function OrderRound({
 function BackGames() {
   const router = useRouter();
   return <KidButton label="Yay!" onPress={() => router.replace('/child/games' as Href)} />;
-}
-
-function StepScene({ step, title, videoUrl }: { step: SkillStep; title: string; videoUrl: string | null }) {
-  const px = usePx();
-  const line = step.description?.trim() || step.title?.trim() || title;
-  const caption = step.title?.trim() || title;
-  return (
-    <View style={{ width: '100%', alignItems: 'center', paddingTop: px(8) }}>
-      <View style={{ width: '100%', flexDirection: 'row', alignItems: 'flex-start', gap: px(8) }}>
-        <Image source={sprite.point} style={{ width: px(88), height: px(88), marginTop: px(8) }} contentFit="contain" />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Read aloud"
-          onPress={() => void speak(line)}
-          style={{
-            flex: 1,
-            backgroundColor: '#FFFDF8',
-            borderRadius: px(28),
-            borderBottomLeftRadius: px(8),
-            padding: px(16),
-            boxShadow: '0px 12px 28px -18px rgba(70,50,30,0.35)',
-          }}>
-          <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(22), lineHeight: px(26), color: kidInk }}>
-            {line}
-          </Text>
-          <View style={{ alignItems: 'flex-end', marginTop: px(8) }}>
-            <SpeakerMark size={px(28)} />
-          </View>
-        </Pressable>
-      </View>
-      <KidCard style={{ marginTop: px(18), padding: px(12), overflow: 'hidden' }}>
-        <View style={{ width: '100%', height: px(220), borderRadius: px(24), overflow: 'hidden', backgroundColor: '#F4DFC2' }}>
-          {videoUrl ? (
-            <LessonVideo uri={videoUrl} />
-          ) : step.thumbnail_url ? (
-            <Image
-              source={{ uri: mediaUrl(step.thumbnail_url) ?? step.thumbnail_url }}
-              style={{ width: '100%', height: '100%' }}
-              contentFit="cover"
-            />
-          ) : (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Image source={sprite.jump} style={{ width: px(120), height: px(120) }} contentFit="contain" />
-            </View>
-          )}
-          {!videoUrl && step.video_url ? (
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: '50%',
-                marginLeft: -px(38),
-                marginTop: -px(38),
-                width: px(76),
-                height: px(76),
-                borderRadius: px(38),
-                backgroundColor: 'rgba(255,253,248,0.95)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <PlayMark size={px(34)} />
-            </View>
-          ) : null}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: px(10), marginTop: px(12), paddingHorizontal: px(6) }}>
-          <Image source={sprite.sneakers} style={{ width: px(40), height: px(40) }} contentFit="contain" />
-          <Text style={{ flex: 1, fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(20), color: kidInk }}>{caption}</Text>
-        </View>
-      </KidCard>
-    </View>
-  );
-}
-
-function QuizScene({
-  question,
-  hintText,
-  glowOption,
-  wrongOption,
-  onSpeak,
-  onHint,
-  onPick,
-  onText,
-}: {
-  question: GameQuestion;
-  hintText: string | null;
-  glowOption: number | null;
-  wrongOption: number | null;
-  onSpeak: () => void;
-  onHint?: () => void;
-  onPick?: (optionId: number) => void;
-  onText?: (text: string) => void;
-}) {
-  const px = usePx();
-  const options = question.options ?? [];
-  const letters = question.letters ?? [];
-  const [typed, setTyped] = useState('');
-  const prompt = useMemo(() => question.text?.trim() || 'Which one?', [question.text]);
-
-  return (
-    <View style={{ width: '100%', alignItems: 'center', paddingTop: px(12), gap: px(14) }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Read question"
-        onPress={onSpeak}
-        style={{
-          width: '100%',
-          backgroundColor: '#FFFDF8',
-          borderRadius: px(28),
-          padding: px(18),
-          boxShadow: '0px 12px 28px -18px rgba(70,50,30,0.35)',
-        }}>
-        <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(24), lineHeight: px(29), color: kidInk }}>
-          {prompt}
-        </Text>
-        <View style={{ alignItems: 'flex-end', marginTop: px(8) }}>
-          <SpeakerMark size={px(28)} />
-        </View>
-      </Pressable>
-
-      {hintText ? <KidBody size={17}>{hintText}</KidBody> : null}
-
-      {question.image_url ? (
-        <Image
-          source={{ uri: question.image_url }}
-          style={{ width: '100%', height: px(160), borderRadius: px(24) }}
-          contentFit="cover"
-        />
-      ) : null}
-
-      {onPick ? (
-        <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: px(12), justifyContent: 'center' }}>
-          {options.map((option) => {
-            const glow = glowOption === option.id;
-            const wrong = wrongOption === option.id;
-            return (
-              <Pressable
-                key={option.id}
-                accessibilityRole="button"
-                accessibilityLabel={option.text}
-                onPress={() => onPick(option.id)}
-                style={{
-                  width: px(110),
-                  minHeight: px(200),
-                  borderRadius: px(30),
-                  backgroundColor: wrong ? '#FDE8E4' : glow ? '#FFF6E8' : '#FFFFFF',
-                  borderWidth: glow || wrong ? 2.5 : 0,
-                  borderColor: wrong ? '#C4513A' : kidAcc,
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingVertical: px(22),
-                  paddingHorizontal: px(8),
-                  boxShadow: glow
-                    ? '0px 0px 0px 4px rgba(236,106,76,0.18), 0px 16px 30px -18px rgba(70,50,30,0.35)'
-                    : '0px 16px 30px -18px rgba(70,50,30,0.28)',
-                }}>
-                <View style={{ width: px(88), height: px(100), alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(42), color: kidAcc }}>
-                    {option.text.slice(0, 1).toUpperCase()}
-                  </Text>
-                </View>
-                <Text
-                  style={{
-                    fontFamily: fontFamily.nunito,
-                    fontWeight: '800',
-                    fontSize: px(22),
-                    color: kidInk,
-                    textAlign: 'center',
-                  }}>
-                  {option.text}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {onText && letters.length > 0 ? (
-        <View style={{ width: '100%', gap: px(12) }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: px(8) }}>
-            {Array.from({ length: Math.max(typed.length, 1) }, (_, index) => (
-              <View
-                key={index}
-                style={{
-                  width: px(42),
-                  height: px(52),
-                  borderRadius: px(12),
-                  backgroundColor: '#FFFFFF',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: 1.5,
-                  borderColor: '#EEE6DA',
-                }}>
-                <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(24), color: kidInk }}>
-                  {typed[index] ?? ''}
-                </Text>
-              </View>
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: px(8), justifyContent: 'center' }}>
-            {letters.map((letter, index) => (
-              <Pressable
-                key={`${letter}-${index}`}
-                accessibilityRole="button"
-                accessibilityLabel={letter}
-                onPress={() => setTyped((value) => value + letter)}
-                style={{
-                  width: px(52),
-                  height: px(52),
-                  borderRadius: px(14),
-                  backgroundColor: '#FFFFFF',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(22), color: kidInk }}>{letter}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <KidButton label="Next" disabled={!typed.trim()} onPress={() => onText(typed.trim())} />
-        </View>
-      ) : null}
-
-      {onText && letters.length === 0 ? (
-        <View style={{ width: '100%', gap: px(10) }}>
-          <KidButton2 label="I'm done" onPress={() => onText('done')} />
-        </View>
-      ) : null}
-
-      {onHint ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hintText ? 'Hint used' : 'Hint, costs 1 coin'}
-          disabled={Boolean(hintText)}
-          onPress={onHint}
-          style={{
-            marginTop: px(8),
-            height: px(54),
-            paddingHorizontal: px(22),
-            borderRadius: px(27),
-            backgroundColor: '#FFFDF8',
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: px(8),
-            opacity: hintText ? 0.55 : 1,
-            boxShadow: '0px 5px 0px #E6D6BD',
-          }}>
-          <EyeMark size={px(26)} />
-          <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(20), color: '#E2572F' }}>
-            {hintText ? 'Hint used' : 'Hint'}
-          </Text>
-          {hintText ? null : (
-            <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(16), color: '#C45A1A' }}>1 coin</Text>
-          )}
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-function SpeakerMark({ size }: { size: number }) {
-  return (
-    <View
-      style={{
-        width: size + 10,
-        height: size + 10,
-        borderRadius: (size + 10) / 2,
-        backgroundColor: kidAcc,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-      <Svg width={size * 0.7} height={size * 0.7} viewBox="0 0 24 24">
-        <Path d="M3 9.5h4l5-4.5v14l-5-4.5H3z" fill="#fff" />
-        <Path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" />
-      </Svg>
-    </View>
-  );
-}
-
-function PlayMark({ size }: { size: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M8 5.5v13l11-6.5z" fill="#FF7452" />
-    </Svg>
-  );
-}
-
-function EyeMark({ size }: { size: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="#FFE4DA" />
-      <Circle cx="12" cy="12" r="3.6" fill="#FF7452" />
-    </Svg>
-  );
 }

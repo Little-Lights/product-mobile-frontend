@@ -146,6 +146,7 @@ function readError(text: string): {
   fields?: Record<string, string>;
   code?: string;
   resendAfterSeconds?: number;
+  payload?: Record<string, unknown>;
 } {
   if (!text) return {};
   let json: unknown;
@@ -156,13 +157,14 @@ function readError(text: string): {
   }
   if (!json || typeof json !== 'object') return {};
   const record = json as Record<string, unknown>;
+  const payload = record;
   const code = typeof record.code === 'string' ? record.code : undefined;
   const seconds = record.resend_after_seconds ?? record.retry_after_seconds;
   const resendAfterSeconds =
     typeof seconds === 'number' && Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : undefined;
   const detail = record.detail;
-  if (typeof detail === 'string') return { detail, code, resendAfterSeconds };
-  if (!Array.isArray(detail)) return { code, resendAfterSeconds };
+  if (typeof detail === 'string') return { detail, code, resendAfterSeconds, payload };
+  if (!Array.isArray(detail)) return { code, resendAfterSeconds, payload };
   const fields: Record<string, string> = {};
   for (const item of detail) {
     if (!item || typeof item !== 'object') continue;
@@ -175,7 +177,7 @@ function readError(text: string): {
     const key = String(last);
     if (fields[key] === undefined) fields[key] = msg;
   }
-  return { fields, code, resendAfterSeconds };
+  return { fields, code, resendAfterSeconds, payload };
 }
 
 function badResponse(status: number, id: string): ApiError {
@@ -204,7 +206,7 @@ function devLog(method: string, path: string, status: number, started: number, i
 
 async function send<T>(method: Method, path: string, options: Call<T>): Promise<T> {
   const id = requestId();
-  const timeoutMs = options.timeoutMs ?? (options.form ? 60_000 : 15_000);
+  const timeoutMs = options.timeoutMs ?? (options.form ? 60_000 : __DEV__ ? 30_000 : 15_000);
   const linked = linkSignal(options.signal, timeoutMs);
   const started = Date.now();
   const headers = new Headers();
@@ -266,6 +268,7 @@ async function send<T>(method: Method, path: string, options: Call<T>): Promise<
       requestId: id,
       retryAfterMs: headerWait ?? (failure.resendAfterSeconds !== undefined ? failure.resendAfterSeconds * 1000 : undefined),
       resendAfterSeconds: failure.resendAfterSeconds,
+      payload: failure.payload,
     });
   } catch (error) {
     if (error instanceof ApiError) throw error;
@@ -284,6 +287,7 @@ function canRetry(method: Method, idempotencyKey: string | undefined, error: unk
   return (
     error.code === 'offline' ||
     error.status === 429 ||
+    error.status === 500 ||
     error.status === 502 ||
     error.status === 503 ||
     error.status === 504
@@ -317,6 +321,7 @@ async function dispatch<T>(method: Method, path: string, options: Call<T>): Prom
         code: 'session_revoked',
         message: messageFor('session_revoked'),
         requestId: error.requestId,
+        payload: error.payload,
       });
     }
     throw error;

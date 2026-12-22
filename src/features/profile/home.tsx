@@ -75,7 +75,7 @@ function ChildRow({ child, last, onPress }: { child: ChildRead; last: boolean; o
   );
 }
 
-export function ProfileHome() {
+export function ProfileHome({ asSettings = false }: { asSettings?: boolean }) {
   const router = useRouter();
   const online = useOnline();
   const { me, children, activeChild, setActiveChildId, signOut } = useSession();
@@ -98,8 +98,11 @@ export function ProfileHome() {
   };
 
   return (
-    <Screen tabs>
-      <TopBar title="Profile" />
+    <Screen tabs={!asSettings}>
+      <TopBar
+        title="Profile"
+        onBack={asSettings ? () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/today' as Href)) : undefined}
+      />
       {!online ? <OfflineBanner onRetry={() => void family.refetch()} /> : null}
       <Pressable
         accessibilityRole="button"

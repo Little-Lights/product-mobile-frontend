@@ -1,28 +1,80 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
+import { Pressable, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Animated, {
+  Easing,
+  FadeInDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
-import { checkAnswer, getGame, recordHint, spendHint, submitPlay, type WireAnswer } from '@/api/endpoints/games';
+import { checkAnswer, getPlay, recordHint, submitPlay, type WireAnswer } from '@/api/endpoints/games';
 import { getSkill } from '@/api/endpoints/learning';
 import { ApiError, messageFor } from '@/api/errors';
-import type { GameQuestion, SkillStep } from '@/api/schemas';
+import type { GameQuestion } from '@/api/schemas';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/top-bar';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { GameShake } from '@/features/kid/game-stage';
+import { LearnEnter } from '@/features/learn/motion';
+import { hintedMap, isChoiceQuestion, questionKind, readPlayScore, type QuestionKind } from '@/features/learn/question-kind';
 import { speak, stopSpeaking } from '@/features/kid/speech';
-import { ScorePill, mixOrder, useAnswerPoints } from '@/features/kid/play-games';
+import { ScorePill, useAnswerPoints } from '@/features/kid/play-games';
 import { keys } from '@/queries/keys';
 import { useSession } from '@/session/SessionProvider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
+import { mediaUrl } from '@/utils/media';
 
-type Phase = 'order' | 'ask' | 'done';
+type QuizOption = {
+  id: number;
+  text: string;
+};
 
-export function LessonQuiz({ skillId }: { skillId: number }) {
+type QuizItem = {
+  id: number;
+  kind: QuestionKind;
+  text: string;
+  image: string | null;
+  options: QuizOption[];
+  letters: string[];
+  hasHint: boolean;
+  apiQuestion: GameQuestion;
+};
+
+function apiItems(questions: GameQuestion[]): QuizItem[] {
+  return questions.map((question) => {
+    const kind = questionKind(question);
+    return {
+      id: question.id,
+      kind,
+      text: question.text?.trim() || 'Which one is right?',
+      image: kind === 'IMAGE_GUESS' ? mediaUrl(question.image_url) : null,
+      options: (question.options ?? []).map((option) => ({ id: option.id, text: option.text })),
+      letters: question.letters ?? [],
+      hasHint: Boolean(question.has_hint),
+      apiQuestion: question,
+    };
+  });
+}
+
+export function LessonQuiz({
+  skillId,
+  onBack,
+  onComplete,
+}: {
+  skillId: number;
+  onBack?: () => void;
+  onComplete?: () => void;
+}) {
   const router = useRouter();
+  const leave = onBack ?? (() => router.back());
   const session = useSession();
   const client = useQueryClient();
   const childId = session.activeChild?.id ?? 0;
@@ -31,111 +83,71 @@ export function LessonQuiz({ skillId }: { skillId: number }) {
     queryFn: ({ signal }) => getSkill(skillId, signal),
     enabled: skillId > 0,
   });
-  const game = useQuery({
-    queryKey: keys.game(skillId),
-    queryFn: ({ signal }) => getGame(skillId, signal),
-    enabled: skillId > 0,
+  const play = useQuery({
+    queryKey: keys.play(skillId, childId),
+    queryFn: ({ signal }) => getPlay(skillId, childId, signal),
+    enabled: skillId > 0 && childId > 0,
   });
 
-  const steps = skill.data?.steps ?? [];
-  const questions = game.data?.questions ?? [];
+  const questions = play.data?.game?.questions;
   const title = skill.data?.title?.trim() || 'Quiz';
-  const [phase, setPhase] = useState<Phase>('order');
-  const [placed, setPlaced] = useState<number[]>([]);
-  const [miss, setMiss] = useState<number | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
+  const items = useMemo(() => apiItems(questions ?? []), [questions]);
+  const alreadyDone = Boolean(play.data?.done);
+
+  const [done, setDone] = useState(false);
+  const [finishedScore, setFinishedScore] = useState<number | null>(null);
   const [qIndex, setQIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, WireAnswer>>({});
   const [hinted, setHinted] = useState<Record<number, boolean>>({});
+  const [hint, setHint] = useState<string | null>(null);
   const [glow, setGlow] = useState<number | null>(null);
   const [wrong, setWrong] = useState<number | null>(null);
   const [right, setRight] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [coins, setCoins] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [missTick, setMissTick] = useState(0);
   const [wrongTick, setWrongTick] = useState(0);
   const lock = useRef(false);
-  const wait = useRef<ReturnType<typeof setTimeout> | null>(null);
   const points = useAnswerPoints('quiz');
+  const item = items[qIndex];
+  const hintedNow = { ...hintedMap(play.data?.hinted_question_ids), ...hinted };
+  const finished = done || alreadyDone;
 
-  useEffect(() => {
-    return () => {
-      if (wait.current) clearTimeout(wait.current);
-    };
-  }, []);
-
-  const showOrder = steps.length >= 2 && phase === 'order';
-  const question = questions[qIndex];
-
-  async function pay(ref: string) {
-    if (childId <= 0) {
-      setNote('Choose a child first. A hint uses one coin from their jar.');
-      return false;
+  async function finish(nextAnswers: Record<number, WireAnswer>) {
+    if (lock.current) return;
+    if (alreadyDone) {
+      setDone(true);
+      setFinishedScore(readPlayScore(play.data?.score));
+      return;
     }
-    try {
-      await spendHint({ child_id: childId, game_key: 'quiz', ref_id: ref.slice(0, 36) });
-      void client.invalidateQueries({ queryKey: keys.coinJar(childId) });
-      setNote(null);
-      return true;
-    } catch (caught) {
-      setNote(caught instanceof ApiError && caught.code === 'not_enough_coins' ? 'You need a coin for a hint.' : messageFor('offline'));
-      return false;
-    }
-  }
-
-  function startQuestions() {
-    if (questions.length === 0) {
-      setPhase('done');
+    if (items.length === 0) {
+      setDone(true);
       return;
     }
     if (childId <= 0) {
       setNote('Choose a child on Today, then open this quiz again.');
       return;
     }
-    setHint(null);
-    setNote(null);
-    setPhase('ask');
-    setQIndex(0);
-  }
-
-  function tapStep(index: number) {
-    if (placed.includes(index)) return;
-    if (index !== placed.length) {
-      setMiss(index);
-      setMissTick((value) => value + 1);
-      speak('Try again');
+    const list = items.map((row) => nextAnswers[row.id] ?? { question_id: row.id, used_hint: Boolean(hintedNow[row.id]) });
+    const incomplete = list.some((row, index) => {
+      const current = items[index];
+      if (!current) return true;
+      if (isChoiceQuestion(current.kind)) return row.option_id == null;
+      return !row.text?.trim();
+    });
+    if (incomplete) {
+      setNote(messageFor('bad_response'));
       return;
     }
-    const next = [...placed, index];
-    setPlaced(next);
-    setMiss(null);
-    setHint(null);
-    void points.award(`step-${index}`);
-    speak('Yes! One point.');
-    if (next.length >= steps.length) startQuestions();
-  }
-
-  async function hintStep() {
-    const next = steps[placed.length];
-    if (!next) return;
-    const paid = await pay(`o${childId}s${skillId}n${placed.length}`);
-    if (!paid) return;
-    const line = next.title?.trim() || 'the next step';
-    setHint(line);
-    speak(line);
-  }
-
-  async function finish(nextAnswers: Record<number, WireAnswer>) {
-    if (lock.current || childId <= 0) return;
-    const list = questions.map((row) => nextAnswers[row.id] ?? { question_id: row.id, used_hint: Boolean(hinted[row.id]) });
     lock.current = true;
     setBusy(true);
     try {
       const result = await submitPlay({ child_id: childId, skill_id: skillId, answers: list });
       setCoins(result.coins_earned ?? 0);
+      setFinishedScore(result.points_earned ?? result.score ?? null);
       void client.invalidateQueries({ queryKey: keys.coinJar(childId) });
-      setPhase('done');
+      void client.invalidateQueries({ queryKey: keys.play(skillId, childId) });
+      setDone(true);
     } catch (caught) {
       setNote(caught instanceof ApiError ? messageFor(caught.code, caught.message) : messageFor('offline'));
     } finally {
@@ -144,60 +156,54 @@ export function LessonQuiz({ skillId }: { skillId: number }) {
     }
   }
 
-  async function pick(row: GameQuestion, optionId: number) {
-    if (lock.current || childId <= 0 || right != null) return;
+  function markRight(optionId: number, nextAnswers: Record<number, WireAnswer>) {
+    setAnswers(nextAnswers);
+    setWrong(null);
+    setGlow(null);
+    setRight(optionId);
+    speak('Yes! Great job!');
+  }
+
+  async function accept(row: QuizItem, answer: { option_id?: number; text?: string }) {
+    if (lock.current || right != null) return;
+    if (childId <= 0) {
+      setNote('Choose a child on Today, then open this quiz again.');
+      return;
+    }
     lock.current = true;
     setBusy(true);
-    let handed = false;
     try {
-      const check = await checkAnswer(row.id, { child_id: childId, option_id: optionId });
+      const check = await checkAnswer(row.id, { child_id: childId, ...answer });
       if (!check.correct) {
-        setWrong(optionId);
+        setWrong(answer.option_id ?? -1);
         setWrongTick((value) => value + 1);
         speak('Try again');
         return;
       }
       const next = {
         ...answers,
-        [row.id]: { question_id: row.id, option_id: optionId, used_hint: Boolean(hinted[row.id]) },
+        [row.id]: { question_id: row.id, ...answer, used_hint: Boolean(hintedNow[row.id]) },
       };
-      setAnswers(next);
-      setWrong(null);
-      setGlow(null);
-      setRight(optionId);
+      markRight(answer.option_id ?? 0, next);
       void points.award(`q-${row.id}`);
-      speak('Yes! Great job!');
-      handed = true;
-      if (wait.current) clearTimeout(wait.current);
-      const last = qIndex >= questions.length - 1;
-      wait.current = setTimeout(() => {
-        setRight(null);
-        setHint(null);
-        lock.current = false;
-        setBusy(false);
-        if (last) {
-          void finish(next);
-          return;
-        }
-        setQIndex((value) => value + 1);
-      }, 800);
     } catch (caught) {
       setNote(caught instanceof ApiError ? messageFor(caught.code, caught.message) : messageFor('offline'));
     } finally {
-      if (!handed) {
-        lock.current = false;
-        setBusy(false);
-      }
+      lock.current = false;
+      setBusy(false);
     }
   }
 
-  async function hintQuestion(row: GameQuestion) {
-    if (!row.has_hint || hinted[row.id]) return;
-    const paid = await pay(`h${childId}q${row.id}`);
-    if (!paid) return;
+  async function hintQuestion(row: QuizItem) {
+    if (!row.hasHint) return;
+    if (childId <= 0) {
+      setNote('Choose a child on Today, then open this quiz again.');
+      return;
+    }
+    const alreadyHinted = Boolean(hintedNow[row.id]);
     try {
       const result = await recordHint(row.id, childId);
-      setHinted((current) => ({ ...current, [row.id]: true }));
+      if (!alreadyHinted) setHinted((current) => ({ ...current, [row.id]: true }));
       setHint(result.hint ?? null);
       if (result.show_option_id) setGlow(result.show_option_id);
       if (result.hint) speak(result.hint);
@@ -206,130 +212,123 @@ export function LessonQuiz({ skillId }: { skillId: number }) {
     }
   }
 
+  function goNext() {
+    if (right == null || busy) return;
+    setRight(null);
+    setWrong(null);
+    setHint(null);
+    setGlow(null);
+    setNote(null);
+    if (qIndex >= items.length - 1) {
+      void finish(answers);
+      return;
+    }
+    setQIndex((value) => value + 1);
+  }
+
   if (skillId <= 0) {
     return (
       <Screen>
-        <BackRow title="Quiz" onBack={() => router.back()} />
-        <ErrorState title="This quiz is missing" onRetry={() => router.back()} />
+        <BackRow title="Quiz" onBack={leave} />
+        <ErrorState title="This quiz is missing" onRetry={leave} />
       </Screen>
     );
   }
 
-  if ((skill.isPending && !skill.data) || (game.isPending && !game.data)) {
+  if (childId <= 0) {
     return (
       <Screen>
-        <BackRow title="Quiz" onBack={() => router.back()} />
+        <BackRow title="Quiz" onBack={leave} />
+        <ErrorState title="Choose a child first" body="Open Today, pick a child, then start this quiz again." onRetry={leave} />
+      </Screen>
+    );
+  }
+
+  if ((skill.isPending && !skill.data) || (play.isPending && !play.data)) {
+    return (
+      <Screen>
+        <BackRow title="Quiz" onBack={leave} />
         <SkeletonRows rows={4} />
       </Screen>
     );
   }
 
-  if (skill.isError && !skill.data) {
+  if ((skill.isError && !skill.data) || (play.isError && !play.data)) {
     return (
       <Screen>
-        <BackRow title="Quiz" onBack={() => router.back()} />
-        <ErrorState title="Quiz didn't load" onRetry={() => void skill.refetch()} />
+        <BackRow title="Quiz" onBack={leave} />
+        <ErrorState
+          title="Quiz didn't load"
+          onRetry={() => {
+            void skill.refetch();
+            void play.refetch();
+          }}
+        />
       </Screen>
     );
   }
 
-  if (phase === 'done') {
+  if (finished) {
+    const score = finishedScore ?? readPlayScore(play.data?.score) ?? points.score;
     return (
-      <Screen footer={<Button label="Back to the lesson" onPress={() => router.back()} />}>
-        <BackRow title={title} onBack={() => router.back()} />
-        <Text style={{ ...geist('600'), fontSize: 28, lineHeight: 34, color: parent.color.ink }}>All done</Text>
-        <Text style={{ marginTop: 8, ...geist('400'), fontSize: 16, lineHeight: 22, color: parent.color.ink2 }}>
-          {points.score > 0
-            ? `${points.score} ${points.score === 1 ? 'point' : 'points'} went into the jar.`
-            : 'You put the steps in order.'}
-        </Text>
-        {coins > 0 ? (
-          <Text style={{ marginTop: 6, ...geist('400'), fontSize: 16, lineHeight: 22, color: parent.color.ink2 }}>
-            {`+${coins} coins for finishing.`}
+      <Screen
+        footer={
+          <Button
+            label={onComplete ? 'Continue' : 'Back to the lesson'}
+            onPress={() => (onComplete ? onComplete() : leave())}
+          />
+        }>
+        <BackRow title={title} onBack={onComplete ?? leave} />
+        <LearnEnter>
+          <Text style={{ ...geist('600'), fontSize: 28, lineHeight: 34, color: parent.color.ink }}>All done</Text>
+          <Text style={{ marginTop: 8, ...geist('400'), fontSize: 16, lineHeight: 22, color: parent.color.ink2 }}>
+            {alreadyDone
+              ? score != null
+                ? `This quiz is already finished. Score: ${score}.`
+                : 'This quiz is already finished.'
+              : score > 0
+                ? `${score} ${score === 1 ? 'point' : 'points'}.`
+                : 'You finished the quiz.'}
           </Text>
-        ) : null}
+          {coins > 0 ? (
+            <Text style={{ marginTop: 6, ...geist('400'), fontSize: 16, lineHeight: 22, color: parent.color.ink2 }}>
+              {`+${coins} coins for finishing.`}
+            </Text>
+          ) : null}
+        </LearnEnter>
       </Screen>
     );
   }
 
-  if (!showOrder && phase === 'order') {
-    if (questions.length === 0) {
-      return (
-        <Screen footer={<Button label="Back" onPress={() => router.back()} />}>
-          <BackRow title={title} onBack={() => router.back()} />
-          <Text style={{ ...geist('400'), fontSize: 16, color: parent.color.ink2 }}>This lesson has no quiz yet.</Text>
-        </Screen>
-      );
-    }
-    if (childId <= 0 || !question) {
-      return (
-        <Screen footer={<Button label="Back" onPress={() => router.back()} />}>
-          <BackRow title={title} onBack={() => router.back()} />
-          <Text style={{ ...geist('400'), fontSize: 16, lineHeight: 22, color: parent.color.ink2 }}>
-            {childId <= 0 ? 'Choose a child on Today, then open this quiz again.' : 'This question is missing.'}
-          </Text>
-        </Screen>
-      );
-    }
+  if (!item) {
     return (
-      <Ask
-        question={question}
-        title={title}
-        index={qIndex}
-        total={questions.length}
-        hint={hint}
-        glow={glow}
-        wrong={wrong}
-        wrongTick={wrongTick}
-        right={right}
-        note={note}
-        busy={busy}
-        score={points.score}
-        burst={points.burst}
-        onBack={() => router.back()}
-        onPick={(id) => void pick(question, id)}
-        onHint={() => void hintQuestion(question)}
-      />
-    );
-  }
-
-  if (phase === 'ask' && question) {
-    return (
-      <Ask
-        question={question}
-        title={title}
-        index={qIndex}
-        total={questions.length}
-        hint={hint}
-        glow={glow}
-        wrong={wrong}
-        wrongTick={wrongTick}
-        right={right}
-        note={note}
-        busy={busy}
-        score={points.score}
-        burst={points.burst}
-        onBack={() => router.back()}
-        onPick={(id) => void pick(question, id)}
-        onHint={() => void hintQuestion(question)}
-      />
+      <Screen footer={<Button label={onComplete ? 'Continue' : 'Back'} onPress={onComplete ?? leave} />}>
+        <BackRow title={title} onBack={onComplete ?? leave} />
+        <Text style={{ ...geist('400'), fontSize: 16, color: parent.color.ink2 }}>This lesson has no quiz yet.</Text>
+      </Screen>
     );
   }
 
   return (
-    <OrderAsk
+    <Ask
+      item={item}
       title={title}
-      steps={steps}
-      placed={placed}
-      miss={miss}
+      index={qIndex}
+      total={items.length}
       hint={hint}
+      glow={glow}
+      wrong={wrong}
+      wrongTick={wrongTick}
+      right={right}
       note={note}
-      missTick={missTick}
+      busy={busy}
       score={points.score}
       burst={points.burst}
-      onBack={() => router.back()}
-      onTap={tapStep}
-      onHint={() => void hintStep()}
+      onBack={leave}
+      onPick={(id) => void accept(item, { option_id: id })}
+      onText={(text) => void accept(item, { text })}
+      onHint={() => void hintQuestion(item)}
+      onNext={goNext}
     />
   );
 }
@@ -346,110 +345,88 @@ function BackRow({ title, onBack, score, burst }: { title: string; onBack: () =>
   );
 }
 
-function OrderAsk({
-  title,
-  steps,
-  placed,
-  miss,
-  hint,
-  note,
-  missTick,
-  score,
-  burst,
-  onBack,
-  onTap,
-  onHint,
-}: {
-  title: string;
-  steps: SkillStep[];
-  placed: number[];
-  miss: number | null;
-  hint: string | null;
-  note: string | null;
-  missTick: number;
-  score: number;
-  burst: number;
-  onBack: () => void;
-  onTap: (index: number) => void;
-  onHint: () => void;
-}) {
-  const cards = useMemo(
-    () => mixOrder(steps.map((step, index) => ({ step, index })), steps.length + (steps[0]?.id ?? 1)),
-    [steps],
-  );
-  useEffect(() => {
-    speak('What comes next?');
-    return () => stopSpeaking();
-  }, []);
-  return (
-    <Screen>
-      <BackRow title={title} onBack={onBack} score={score} burst={burst} />
-      <Pressable accessibilityRole="button" accessibilityLabel="Read aloud" onPress={() => speak('What comes next?')}>
-        <Text style={{ ...geist('600'), fontSize: 28, lineHeight: 34, color: parent.color.ink }}>What comes next?</Text>
-      </Pressable>
-      <ParentProgress index={placed.length - 1} total={steps.length} />
-      <Text style={{ marginTop: 8, marginBottom: 14, ...geist('400'), fontSize: 15, color: parent.color.ink3 }}>
-        {`${placed.length} of ${steps.length}. Tap the steps in order.`}
-      </Text>
-      {miss != null ? (
-        <Text accessibilityLiveRegion="polite" style={{ marginBottom: 10, ...geist('600'), fontSize: 16, color: parent.color.ink2 }}>
-          Try again.
-        </Text>
-      ) : null}
-      <View style={{ gap: 10 }}>
-        {cards.map(({ step, index }) => {
-          const done = placed.includes(index);
-          return (
-            <GameShake key={step.id ?? index} token={miss === index ? missTick : 0}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={step.title?.trim() || 'Step'}
-                disabled={done}
-                onPress={() => onTap(index)}
-                style={({ pressed }) => ({
-                  minHeight: 64,
-                  borderRadius: 18,
-                  paddingHorizontal: 16,
-                  justifyContent: 'center',
-                  backgroundColor: done ? parent.color.successSoft : miss === index ? parent.color.dangerSoft : parent.color.surface,
-                  borderWidth: 1.5,
-                  borderColor: done ? parent.color.success : miss === index ? parent.color.danger : parent.color.border,
-                  transform: [{ scale: pressed && !done ? 0.985 : 1 }],
-                  ...shadow('e1'),
-                })}>
-                <Text style={{ ...geist('600'), fontSize: 17, color: parent.color.ink }}>
-                  {step.title?.trim() || step.description?.trim() || 'Step'}
-                </Text>
-              </Pressable>
-            </GameShake>
-          );
-        })}
-      </View>
-      {hint ? <Text style={{ marginTop: 12, ...geist('500'), fontSize: 15, color: parent.color.ink2 }}>{hint}</Text> : null}
-      {note ? <Text style={{ marginTop: 8, ...geist('400'), fontSize: 14, color: parent.color.ink3 }}>{note}</Text> : null}
-      <View style={{ marginTop: 16 }}>
-        <Button
-          label={hint || placed.length >= steps.length ? 'Hint used' : 'Hint · 1 coin'}
-          variant="secondary"
-          disabled={Boolean(hint) || placed.length >= steps.length}
-          onPress={onHint}
-        />
-      </View>
-    </Screen>
-  );
-}
-
 function ParentProgress({ index, total }: { index: number; total: number }) {
+  const reduced = useReducedMotion();
   const ratio = total <= 0 ? 0 : Math.max(0, Math.min(1, (index + 1) / total));
+  const fill = useSharedValue(ratio);
+  useEffect(() => {
+    fill.value = reduced ? ratio : withTiming(ratio, { duration: 280, easing: Easing.out(Easing.cubic) });
+  }, [fill, ratio, reduced]);
+  const style = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
   return (
     <View style={{ marginTop: 12, height: 8, borderRadius: 4, backgroundColor: parent.color.surface2, overflow: 'hidden' }}>
-      <View style={{ width: `${ratio * 100}%`, height: '100%', borderRadius: 4, backgroundColor: parent.color.accent }} />
+      <Animated.View style={[{ height: '100%', borderRadius: 4, backgroundColor: parent.color.accent }, style]} />
     </View>
   );
 }
 
+function QuizChoice({
+  option,
+  hot,
+  bad,
+  good,
+  dim,
+  busy,
+  locked,
+  wrongTick,
+  delay,
+  onPick,
+}: {
+  option: QuizOption;
+  hot: boolean;
+  bad: boolean;
+  good: boolean;
+  dim: boolean;
+  busy: boolean;
+  locked: boolean;
+  wrongTick: number;
+  delay: number;
+  onPick: (optionId: number) => void;
+}) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(1);
+  const fade = useSharedValue(dim ? 0.5 : 1);
+  useEffect(() => {
+    if (!good || reduced) return;
+    scale.value = withSequence(withTiming(1.03, { duration: 140 }), withTiming(1, { duration: 180 }));
+  }, [good, reduced, scale]);
+  useEffect(() => {
+    const next = dim ? 0.5 : 1;
+    fade.value = reduced ? next : withTiming(next, { duration: 180, easing: Easing.out(Easing.cubic) });
+  }, [dim, fade, reduced]);
+  const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: fade.value }));
+  return (
+    <Animated.View entering={reduced ? undefined : FadeInDown.duration(240).delay(delay).easing(Easing.out(Easing.cubic))}>
+      <GameShake token={bad ? wrongTick : 0}>
+        <Animated.View style={pulse}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={option.text}
+            disabled={busy || locked}
+            onPress={() => onPick(option.id)}
+            style={({ pressed }) => ({
+              minHeight: 56,
+              borderRadius: 20,
+              paddingHorizontal: 16,
+              paddingVertical: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: good ? parent.color.successSoft : bad ? parent.color.dangerSoft : hot ? parent.color.goldSoft : parent.color.surface,
+              borderWidth: 1.5,
+              borderColor: good ? parent.color.success : bad ? parent.color.danger : hot ? parent.color.gold : parent.color.border,
+              opacity: pressed && !locked ? 0.92 : 1,
+              ...shadow('e1'),
+            })}>
+            <Text style={{ flex: 1, ...geist('600'), fontSize: 17, color: parent.color.ink }}>{option.text}</Text>
+          </Pressable>
+        </Animated.View>
+      </GameShake>
+    </Animated.View>
+  );
+}
+
 function Ask({
-  question,
+  item,
   title,
   index,
   total,
@@ -464,9 +441,11 @@ function Ask({
   burst,
   onBack,
   onPick,
+  onText,
   onHint,
+  onNext,
 }: {
-  question: GameQuestion | undefined;
+  item: QuizItem;
   title: string;
   index: number;
   total: number;
@@ -481,89 +460,180 @@ function Ask({
   burst: number;
   onBack: () => void;
   onPick: (optionId: number) => void;
+  onText: (text: string) => void;
   onHint: () => void;
+  onNext: () => void;
 }) {
-  const router = useRouter();
-  const line = question?.text?.trim() || 'Which one?';
+  const line = item.text;
+  const [typed, setTyped] = useState('');
+  const [typedId, setTypedId] = useState(item.id);
+  if (typedId !== item.id) {
+    setTypedId(item.id);
+    setTyped('');
+  }
   useEffect(() => {
-    if (!question) return;
     speak(line);
     return () => stopSpeaking();
-  }, [line, question]);
-  if (!question) {
-    return (
-      <Screen footer={<Button label="Back" onPress={() => router.replace('/learn/browse' as Href)} />}>
-        <BackRow title={title} onBack={onBack} />
-        <Text style={{ ...geist('400'), fontSize: 16, color: parent.color.ink2 }}>This question is missing.</Text>
-      </Screen>
-    );
-  }
-  const options = question.options ?? [];
+  }, [line]);
+  const options = item.options;
+  const letters = item.letters;
+  const choice = isChoiceQuestion(item.kind);
+  const last = index >= total - 1;
   return (
-    <Screen>
+    <Screen
+      footer={
+        right != null ? (
+          <LearnEnter from="up">
+            <Button label={last ? 'Finish' : 'Next'} disabled={busy} onPress={onNext} />
+          </LearnEnter>
+        ) : item.hasHint ? (
+          <Button label={hint ? 'Hint used' : 'Hint'} variant="secondary" disabled={Boolean(hint) || busy} onPress={onHint} />
+        ) : undefined
+      }>
       <BackRow title={title} onBack={onBack} score={score} burst={burst} />
       <Text style={{ ...geist('500'), fontSize: 13, letterSpacing: 0.8, color: parent.color.ink3 }}>{`QUESTION ${index + 1} OF ${total}`}</Text>
       <ParentProgress index={index} total={total} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Read question"
-        onPress={() => speak(line)}
-        style={{
-          marginTop: 14,
-          borderRadius: 20,
-          backgroundColor: parent.color.surface,
-          padding: 16,
-          ...shadow('e1'),
-        }}>
-        <Text style={{ ...geist('600'), fontSize: 24, lineHeight: 30, color: parent.color.ink }}>{line}</Text>
-        <Text style={{ marginTop: 8, ...geist('500'), fontSize: 14, color: parent.color.accent }}>Tap to hear it again</Text>
-      </Pressable>
+      <LearnEnter key={item.id}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Read question"
+          onPress={() => speak(line)}
+          style={{
+            marginTop: 14,
+            borderRadius: 20,
+            backgroundColor: parent.color.surface,
+            padding: 16,
+            ...shadow('e1'),
+          }}>
+          <Text style={{ ...geist('600'), fontSize: 24, lineHeight: 30, color: parent.color.ink }}>{line}</Text>
+          <Text style={{ marginTop: 8, ...geist('500'), fontSize: 14, color: parent.color.accent }}>Tap to hear it again</Text>
+        </Pressable>
+      </LearnEnter>
+      {item.image ? (
+        <LearnEnter key={`pic-${item.id}`}>
+          <View
+            style={{
+              marginTop: 12,
+              height: 168,
+              borderRadius: 20,
+              overflow: 'hidden',
+              backgroundColor: parent.color.surface,
+              ...shadow('e1'),
+            }}>
+            <Image source={{ uri: item.image }} style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          </View>
+        </LearnEnter>
+      ) : null}
       {right != null ? (
-        <Text accessibilityLiveRegion="polite" style={{ marginTop: 12, ...geist('600'), fontSize: 18, color: parent.color.success }}>
-          Yes! Great job!
-        </Text>
+        <LearnEnter>
+          <Text accessibilityLiveRegion="polite" style={{ marginTop: 12, ...geist('600'), fontSize: 18, color: parent.color.success }}>
+            {last ? 'Yes! Great job! Tap Finish to continue.' : 'Yes! Great job! Tap Next to continue.'}
+          </Text>
+        </LearnEnter>
       ) : wrong != null ? (
-        <Text accessibilityLiveRegion="polite" style={{ marginTop: 12, ...geist('600'), fontSize: 18, color: parent.color.ink2 }}>
-          Try again.
-        </Text>
+        <LearnEnter>
+          <Text accessibilityLiveRegion="polite" style={{ marginTop: 12, ...geist('600'), fontSize: 18, color: parent.color.ink2 }}>
+            Try again.
+          </Text>
+        </LearnEnter>
       ) : null}
-      {hint ? <Text style={{ marginTop: 10, ...geist('500'), fontSize: 15, color: parent.color.ink2 }}>{hint}</Text> : null}
-      <View style={{ marginTop: 16, gap: 10 }}>
-        {options.map((option) => {
-          const hot = glow === option.id;
-          const bad = wrong === option.id;
-          const good = right === option.id;
-          return (
-            <GameShake key={option.id} token={bad ? wrongTick : 0}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={option.text}
-                disabled={busy || right != null}
-                onPress={() => onPick(option.id)}
-                style={({ pressed }) => ({
-                  minHeight: 64,
-                  borderRadius: 20,
-                  paddingHorizontal: 16,
-                  justifyContent: 'center',
-                  backgroundColor: good ? parent.color.successSoft : bad ? parent.color.dangerSoft : hot ? parent.color.goldSoft : parent.color.surface,
-                  borderWidth: 1.5,
-                  borderColor: good ? parent.color.success : bad ? parent.color.danger : hot ? parent.color.gold : parent.color.border,
-                  opacity: right != null && !good ? 0.55 : 1,
-                  transform: [{ scale: pressed && right == null ? 0.985 : 1 }],
-                  ...shadow('e1'),
-                })}>
-                <Text style={{ ...geist('600'), fontSize: 17, color: parent.color.ink }}>{option.text}</Text>
-              </Pressable>
-            </GameShake>
-          );
-        })}
-      </View>
-      {note ? <Text style={{ marginTop: 10, ...geist('400'), fontSize: 14, color: parent.color.ink3 }}>{note}</Text> : null}
-      {question.has_hint ? (
-        <View style={{ marginTop: 16 }}>
-          <Button label={hint ? 'Hint used' : 'Hint · 1 coin'} variant="secondary" disabled={Boolean(hint) || busy} onPress={onHint} />
+      {hint ? (
+        <LearnEnter>
+          <Text style={{ marginTop: 10, ...geist('500'), fontSize: 15, color: parent.color.ink2 }}>{hint}</Text>
+        </LearnEnter>
+      ) : null}
+      {choice ? (
+        <View key={`choices-${item.id}`} style={{ marginTop: 16, gap: 10 }}>
+          {options.map((option, slot) => (
+            <QuizChoice
+              key={`${item.id}-${option.id}`}
+              option={option}
+              hot={glow === option.id}
+              bad={wrong === option.id}
+              good={right === option.id}
+              dim={right != null && right !== option.id}
+              busy={busy}
+              locked={right != null}
+              wrongTick={wrongTick}
+              delay={Math.min(slot, 4) * 50}
+              onPick={onPick}
+            />
+          ))}
         </View>
-      ) : null}
+      ) : item.kind === 'SPELLING' && letters.length > 0 ? (
+        <LearnEnter key={`spell-${item.id}`}>
+        <View style={{ marginTop: 16, gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {Array.from({ length: Math.max(typed.length, 1) }, (_, slot) => (
+              <View
+                key={slot}
+                style={{
+                  width: 42,
+                  height: 52,
+                  borderRadius: 12,
+                  backgroundColor: parent.color.surface,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 1.5,
+                  borderColor: parent.color.border,
+                }}>
+                <Text style={{ ...geist('600'), fontSize: 22, color: parent.color.ink }}>{typed[slot] ?? ''}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+            {letters.map((letter, slot) => (
+              <Pressable
+                key={`${letter}-${slot}`}
+                accessibilityRole="button"
+                accessibilityLabel={letter}
+                disabled={busy || right != null}
+                onPress={() => setTyped((value) => value + letter)}
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 14,
+                  backgroundColor: parent.color.surface,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 1,
+                  borderColor: parent.color.border,
+                }}>
+                <Text style={{ ...geist('600'), fontSize: 20, color: parent.color.ink }}>{letter}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Button label="Check" disabled={!typed.trim() || busy || right != null} onPress={() => onText(typed.trim())} />
+        </View>
+        </LearnEnter>
+      ) : (
+        <LearnEnter>
+          <View style={{ marginTop: 16, gap: 12 }}>
+            <TextInput
+              value={typed}
+              onChangeText={setTyped}
+              editable={!busy && right == null}
+              placeholder="Write the answer"
+              placeholderTextColor={parent.color.ink3}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={{
+                minHeight: 56,
+                borderRadius: 16,
+                backgroundColor: parent.color.surface,
+                borderWidth: 1,
+                borderColor: parent.color.border,
+                paddingHorizontal: 16,
+                ...geist('500'),
+                fontSize: 17,
+                color: parent.color.ink,
+              }}
+            />
+            <Button label="Check" disabled={!typed.trim() || busy || right != null} onPress={() => onText(typed.trim())} />
+          </View>
+        </LearnEnter>
+      )}
+      {note ? <Text style={{ marginTop: 10, ...geist('400'), fontSize: 14, color: parent.color.ink3 }}>{note}</Text> : null}
     </Screen>
   );
 }

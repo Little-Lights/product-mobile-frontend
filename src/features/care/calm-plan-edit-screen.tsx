@@ -1,0 +1,435 @@
+import { useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, Switch, View } from 'react-native';
+
+import { ApiError } from '@/api/errors';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Screen } from '@/components/ui/screen';
+import { ErrorState } from '@/components/ui/states';
+import { TextField } from '@/components/ui/text-field';
+import { useToast } from '@/components/ui/toast';
+import {
+  addSign,
+  addTrySaying,
+  addWhatHelps,
+  removeSign,
+  removeTrySaying,
+  removeWhatHelps,
+  toggleShowOnPip,
+  updatePleaseDont,
+  updateTrySaying,
+  updateWhatHelps,
+  useCalmPlan,
+  useCalmPlanCache,
+  type TrySaying,
+  type WhatHelps,
+} from '@/features/care/calm-plan-store';
+import { HeaderPill, WhiteCard } from '@/features/care/lighthouse-parts';
+import { useSession } from '@/session/SessionProvider';
+import { Text } from '@/theme/text';
+import { geist, parent } from '@/theme/tokens';
+import { firstWord } from '@/utils/name';
+
+type Sheet =
+  | { kind: 'sign' }
+  | { kind: 'help'; item?: WhatHelps | null }
+  | { kind: 'phrase'; item?: TrySaying | null }
+  | { kind: 'dont' };
+
+export function CalmPlanEditScreen() {
+  const router = useRouter();
+  const toast = useToast();
+  const { activeChild, ready } = useSession();
+  const planQuery = useCalmPlan();
+  const cache = useCalmPlanCache();
+  const record = planQuery.data;
+  const name = firstWord(activeChild?.name) || 'Child';
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/care/calm-plan' as Href));
+
+  if (planQuery.isError) {
+    return (
+      <Screen>
+        <EditHeader name={name} onCancel={goBack} onDone={goBack} />
+        <ErrorState
+          title="Calm plan didn't load"
+          body="The calm plan could not be loaded from the server. Nothing here is saved until the request succeeds."
+          onRetry={() => void planQuery.refetch()}
+        />
+      </Screen>
+    );
+  }
+
+  if (!ready || (activeChild && !record)) {
+    return (
+      <Screen>
+        <EditHeader name={name} onCancel={goBack} onDone={goBack} />
+        <Text variant="t2">Loading calm plan…</Text>
+      </Screen>
+    );
+  }
+
+  if (!activeChild || !record) {
+    return (
+      <Screen>
+        <EditHeader name={name} onCancel={goBack} onDone={goBack} />
+        <Text variant="t2">Choose a child to edit Calm plan.</Text>
+      </Screen>
+    );
+  }
+
+  const childId = activeChild.id;
+  const apply = async (next: Promise<typeof record>) => {
+    try {
+      cache(await next);
+      return true;
+    } catch (error) {
+      toast.show({ title: error instanceof ApiError ? error.message : 'Could not save the calm plan.' });
+      return false;
+    }
+  };
+
+  return (
+    <Screen keyboard>
+      <EditHeader name={name} onCancel={goBack} onDone={goBack} />
+
+      <SectionHead left="YOU MIGHT NOTICE" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {record.signs.map((sign) => (
+          <View
+            key={sign.id}
+            style={{
+              height: 34,
+              paddingLeft: 12,
+              paddingRight: 6,
+              borderRadius: 999,
+              backgroundColor: parent.color.surface,
+              borderWidth: 1,
+              borderColor: parent.color.border,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+            }}>
+            <Text style={{ ...geist('500'), fontSize: 13, color: parent.color.ink }}>{sign.label}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${sign.label}`}
+              hitSlop={8}
+              onPress={() => void apply(removeSign(childId, sign.id))}
+              style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink3 }}>×</Text>
+            </Pressable>
+          </View>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add sign"
+          onPress={() => setSheet({ kind: 'sign' })}
+          style={{
+            height: 34,
+            paddingHorizontal: 12,
+            borderRadius: 999,
+            borderWidth: 1,
+            borderStyle: 'dashed',
+            borderColor: parent.color.border2,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Text style={{ ...geist('600'), fontSize: 13, color: parent.color.accent }}>+ Add sign</Text>
+        </Pressable>
+      </View>
+
+      <SectionHead left="WHAT HELPS" right="Toggle Show on Pip" />
+      <WhiteCard>
+        {record.whatHelps.map((item) => (
+          <View
+            key={item.id}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: parent.color.border,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+            }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${item.title}`}
+              onPress={() => setSheet({ kind: 'help', item })}
+              style={{ flex: 1 }}>
+              <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>{item.title}</Text>
+              {item.detail ? (
+                <Text variant="small" style={{ marginTop: 2, color: parent.color.ink2 }}>
+                  {item.detail}
+                </Text>
+              ) : null}
+            </Pressable>
+            <Switch
+              accessibilityLabel={`Show ${item.title} on Pip`}
+              value={item.showOnPip}
+              onValueChange={(next) => void apply(toggleShowOnPip(childId, item.id, next))}
+              trackColor={{ false: parent.color.track, true: '#2A6F4D' }}
+              thumbColor="#FFFFFF"
+              ios_backgroundColor={parent.color.track}
+            />
+          </View>
+        ))}
+        <Pressable onPress={() => setSheet({ kind: 'help', item: null })} style={{ paddingHorizontal: 14, paddingVertical: 14 }}>
+          <Text style={{ ...geist('600'), color: parent.color.accent }}>+ Add what helps</Text>
+        </Pressable>
+      </WhiteCard>
+
+      <SectionHead left="TRY SAYING" right="Tap to edit or remove" />
+      <WhiteCard>
+        {record.trySaying.map((row) => (
+          <Pressable
+            key={row.id}
+            onPress={() => setSheet({ kind: 'phrase', item: row })}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: parent.color.border,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+            }}>
+            <Text style={{ ...geist('500'), flex: 1, fontSize: 15, color: parent.color.ink }}>{`"${row.phrase}"`}</Text>
+            <Icon name="chevron-right" size={16} color={parent.color.ink3} />
+          </Pressable>
+        ))}
+        <Pressable onPress={() => setSheet({ kind: 'phrase', item: null })} style={{ paddingHorizontal: 14, paddingVertical: 14 }}>
+          <Text style={{ ...geist('600'), color: parent.color.accent }}>+ Add phrase</Text>
+        </Pressable>
+      </WhiteCard>
+
+      <SectionHead left="PLEASE DON'T" />
+      <Pressable
+        onPress={() => setSheet({ kind: 'dont' })}
+        style={{
+          padding: 14,
+          borderRadius: 18,
+          backgroundColor: '#FDF1EE',
+          borderWidth: 1,
+          borderColor: parent.tile.blush,
+        }}>
+        <Text style={{ ...geist('500'), fontSize: 15, lineHeight: 21, color: parent.color.ink }}>
+          {record.pleaseDont || `Add what carers should avoid while ${name} is calming down.`}
+        </Text>
+      </Pressable>
+
+      <CalmPlanSheet
+        sheet={sheet}
+        pleaseDont={record.pleaseDont}
+        onClose={() => setSheet(null)}
+        onAddSign={(label) => {
+          void apply(addSign(childId, label)).then((ok) => {
+            if (ok) setSheet(null);
+          });
+        }}
+        onSaveHelp={(draft, existing) => {
+          const next = existing ? updateWhatHelps(childId, existing.id, draft) : addWhatHelps(childId, draft);
+          void apply(next).then((ok) => {
+            if (ok) setSheet(null);
+          });
+        }}
+        onRemoveHelp={(item) => {
+          void apply(removeWhatHelps(childId, item.id)).then((ok) => {
+            if (ok) setSheet(null);
+          });
+        }}
+        onSavePhrase={(phrase, existing) => {
+          const next = existing ? updateTrySaying(childId, existing.id, phrase) : addTrySaying(childId, phrase);
+          void apply(next).then((ok) => {
+            if (ok) setSheet(null);
+          });
+        }}
+        onRemovePhrase={(item) => {
+          void apply(removeTrySaying(childId, item.id)).then((ok) => {
+            if (ok) setSheet(null);
+          });
+        }}
+        onSaveDont={(text) => {
+          void apply(updatePleaseDont(childId, text)).then((ok) => {
+            if (ok) setSheet(null);
+          });
+        }}
+      />
+    </Screen>
+  );
+}
+
+function EditHeader({ name, onCancel, onDone }: { name: string; onCancel: () => void; onDone: () => void }) {
+  return (
+    <View style={{ paddingBottom: 8 }}>
+      <View style={{ height: 44, flexDirection: 'row', alignItems: 'center' }}>
+        <HeaderPill label="Cancel" onPress={onCancel} />
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink }}>Edit Calm plan</Text>
+          <Text style={{ ...geist('500'), fontSize: 13, color: parent.color.ink2 }}>For {name}</Text>
+        </View>
+        <Pressable
+          onPress={onDone}
+          style={{
+            height: 34,
+            paddingHorizontal: 14,
+            borderRadius: 999,
+            backgroundColor: parent.color.primary,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Text style={{ ...geist('600'), fontSize: 13, color: parent.color.onPrimary }}>Done</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function SectionHead({ left, right }: { left: string; right?: string }) {
+  return (
+    <View style={{ marginTop: 18, marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <Text style={{ ...geist('600'), fontSize: 12, letterSpacing: 0.6, color: parent.color.ink3 }}>{left}</Text>
+      {right ? <Text style={{ ...geist('500'), fontSize: 12, color: parent.color.ink3 }}>{right}</Text> : null}
+    </View>
+  );
+}
+
+function CalmPlanSheet({
+  sheet,
+  pleaseDont,
+  onClose,
+  onAddSign,
+  onSaveHelp,
+  onRemoveHelp,
+  onSavePhrase,
+  onRemovePhrase,
+  onSaveDont,
+}: {
+  sheet: Sheet | null;
+  pleaseDont: string;
+  onClose: () => void;
+  onAddSign: (label: string) => void;
+  onSaveHelp: (draft: { title: string; detail: string; childCaption: string }, existing?: WhatHelps | null) => void;
+  onRemoveHelp: (item: WhatHelps) => void;
+  onSavePhrase: (phrase: string, existing?: TrySaying | null) => void;
+  onRemovePhrase: (item: TrySaying) => void;
+  onSaveDont: (text: string) => void;
+}) {
+  return (
+    <BottomSheet visible={Boolean(sheet)} onClose={onClose}>
+      <SheetBody
+        key={sheet ? `${sheet.kind}-${'item' in sheet ? sheet.item?.id ?? 'new' : 'x'}` : 'closed'}
+        sheet={sheet}
+        pleaseDont={pleaseDont}
+        onAddSign={onAddSign}
+        onSaveHelp={onSaveHelp}
+        onRemoveHelp={onRemoveHelp}
+        onSavePhrase={onSavePhrase}
+        onRemovePhrase={onRemovePhrase}
+        onSaveDont={onSaveDont}
+        onClose={onClose}
+      />
+    </BottomSheet>
+  );
+}
+
+function SheetBody({
+  sheet,
+  pleaseDont,
+  onAddSign,
+  onSaveHelp,
+  onRemoveHelp,
+  onSavePhrase,
+  onRemovePhrase,
+  onSaveDont,
+  onClose,
+}: {
+  sheet: Sheet | null;
+  pleaseDont: string;
+  onAddSign: (label: string) => void;
+  onSaveHelp: (draft: { title: string; detail: string; childCaption: string }, existing?: WhatHelps | null) => void;
+  onRemoveHelp: (item: WhatHelps) => void;
+  onSavePhrase: (phrase: string, existing?: TrySaying | null) => void;
+  onRemovePhrase: (item: TrySaying) => void;
+  onSaveDont: (text: string) => void;
+  onClose: () => void;
+}) {
+  const help = sheet?.kind === 'help' ? sheet.item : null;
+  const saying = sheet?.kind === 'phrase' ? sheet.item : null;
+  const [sign, setSign] = useState('');
+  const [title, setTitle] = useState(help?.title ?? '');
+  const [detail, setDetail] = useState(help?.detail ?? '');
+  const [caption, setCaption] = useState(help?.childCaption ?? '');
+  const [phrase, setPhrase] = useState(saying?.phrase ?? '');
+  const [dont, setDont] = useState(pleaseDont);
+
+  if (!sheet) return null;
+
+  if (sheet.kind === 'sign') {
+    return (
+      <View>
+        <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>Add a sign</Text>
+        <TextField label="You might notice" value={sign} onChangeText={setSign} placeholder="Covers ears" autoFocus />
+        <View style={{ marginTop: 16, gap: 8 }}>
+          <Button label="Add sign" onPress={() => sign.trim() && onAddSign(sign)} disabled={!sign.trim()} />
+          <Button label="Cancel" variant="secondary" onPress={onClose} />
+        </View>
+      </View>
+    );
+  }
+
+  if (sheet.kind === 'help') {
+    return (
+      <View>
+        <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>
+          {help ? 'Edit what helps' : 'Add what helps'}
+        </Text>
+        <TextField label="Title" value={title} onChangeText={setTitle} placeholder="Quiet corner" autoFocus />
+        <View style={{ height: 12 }} />
+        <TextField label="Detail for carers" value={detail} onChangeText={setDetail} placeholder="Dim lights, soft cushion" />
+        <View style={{ height: 12 }} />
+        <TextField label="Kid-friendly caption" value={caption} onChangeText={setCaption} placeholder="Rest in a cosy spot" />
+        <View style={{ marginTop: 16, gap: 8 }}>
+          <Button
+            label={help ? 'Save' : 'Add'}
+            onPress={() => title.trim() && onSaveHelp({ title, detail, childCaption: caption }, help)}
+            disabled={!title.trim()}
+          />
+          {help ? <Button label="Remove" variant="secondary" onPress={() => onRemoveHelp(help)} /> : null}
+          <Button label="Cancel" variant="secondary" onPress={onClose} />
+        </View>
+      </View>
+    );
+  }
+
+  if (sheet.kind === 'phrase') {
+    return (
+      <View>
+        <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>
+          {saying ? 'Edit phrase' : 'Add a phrase'}
+        </Text>
+        <TextField label="Try saying" value={phrase} onChangeText={setPhrase} placeholder="You're safe. We can take a break." autoFocus />
+        <View style={{ marginTop: 16, gap: 8 }}>
+          <Button label={saying ? 'Save' : 'Add phrase'} onPress={() => phrase.trim() && onSavePhrase(phrase, saying)} disabled={!phrase.trim()} />
+          {saying ? <Button label="Remove" variant="secondary" onPress={() => onRemovePhrase(saying)} /> : null}
+          <Button label="Cancel" variant="secondary" onPress={onClose} />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>Please don't</Text>
+      <TextField label="Guidance for carers" value={dont} onChangeText={setDont} placeholder="Don't raise voices…" multiline autoFocus />
+      <View style={{ marginTop: 16, gap: 8 }}>
+        <Button label="Save" onPress={() => onSaveDont(dont)} />
+        <Button label="Cancel" variant="secondary" onPress={onClose} />
+      </View>
+    </View>
+  );
+}

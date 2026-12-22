@@ -1,47 +1,27 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { setSessionRevokedHandler } from '@/api/client';
-import { enterChildMode, getChildMode, logout, startEmail, verifyChildPin, verifyEmail } from '@/api/endpoints/auth';
+import { enterChildMode, exitChildMode, getChildMode, logout, startEmail, verifyEmail } from '@/api/endpoints/auth';
 import { listChildren } from '@/api/endpoints/children';
 import { getMe } from '@/api/endpoints/me';
 import { ApiError, messageFor } from '@/api/errors';
-import type { AuthResult, ChildRead, EmailStartResult, Me } from '@/api/schemas';
+import type { ChildRead, Me } from '@/api/schemas';
 import { useToast } from '@/components/ui/toast';
 import { queryClient } from '@/queries/client';
 import { keys } from '@/queries/keys';
 import { clearOfflineStore } from '@/offline/store';
 import { clearActiveChildId, readActiveChildId, writeActiveChildId, writeLastEmail } from '@/session/prefs';
+import { SessionContext, type SessionApi, type SessionStatus } from '@/session/session-context';
+
+export { useSession } from '@/session/session-context';
 
 async function clearLocal(): Promise<void> {
   await clearOfflineStore();
   await clearActiveChildId();
   queryClient.clear();
 }
-
-type Status = 'restoring' | 'signed-out' | 'signed-in';
-
-type SessionApi = {
-  ready: boolean;
-  status: Status;
-  me: Me | null;
-  children: ChildRead[];
-  activeChild: ChildRead | null;
-  childMode: boolean;
-  applyMe: (next: Me) => void;
-  setActiveChildId: (id: number) => void;
-  sendCode: (email: string) => Promise<EmailStartResult>;
-  verifyCode: (email: string, code: string) => Promise<AuthResult>;
-  refreshChildren: () => Promise<ChildRead[]>;
-  signOut: () => Promise<void>;
-  signOutQuiet: () => Promise<void>;
-  enterChild: (childId: number) => Promise<void>;
-  leaveChild: (pin: string) => Promise<void>;
-  finishChildMode: () => void;
-};
-
-const SessionContext = createContext<SessionApi | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { show } = useToast();
@@ -51,7 +31,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [kids, setKids] = useState<ChildRead[]>([]);
   const [activeId, setActiveId] = useState<number>(0);
   const [childMode, setChildMode] = useState(false);
-  const [status, setStatus] = useState<Status>('restoring');
+  const [status, setStatus] = useState<SessionStatus>('restoring');
   const statusRef = useRef(status);
 
   useEffect(() => {
@@ -79,7 +59,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const next = await getMe();
         if (cancelled) return;
-        const listed = await listChildren().catch(() => ({ children: [] as ChildRead[] }));
+        let listed;
+        try {
+          listed = await listChildren();
+        } catch {
+          listed = await listChildren();
+        }
         if (cancelled) return;
         const stored = await readActiveChildId();
         const first = listed.children[0]?.id ?? 0;
@@ -238,7 +223,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         router.replace('/child' as Href);
       },
       leaveChild: async (pin) => {
-        await verifyChildPin({ pin });
+        await exitChildMode(pin);
         setChildMode(false);
         router.replace('/(tabs)/today' as Href);
       },
@@ -251,10 +236,4 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   return <SessionContext.Provider value={api}>{children}</SessionContext.Provider>;
-}
-
-export function useSession(): SessionApi {
-  const value = useContext(SessionContext);
-  if (!value) throw new Error('useSession must be used within SessionProvider');
-  return value;
 }

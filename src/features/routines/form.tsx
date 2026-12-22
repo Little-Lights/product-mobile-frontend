@@ -143,7 +143,11 @@ export function RoutineForm() {
           who: selected.length ? selected : undefined,
         });
       } catch (error) {
-        toast.show({ title: explain(error) });
+        void queryClient.invalidateQueries({ queryKey: keys.routines(childId) });
+        toast.show({ title: `The routine was saved, but the days were not. ${explain(error)}` });
+        setBusy(false);
+        router.push(`/(tabs)/today/routine/${created.id}` as Href);
+        return;
       }
       void queryClient.invalidateQueries({ queryKey: keys.routines(childId) });
       void queryClient.invalidateQueries({ queryKey: keys.day(childId, zone) });

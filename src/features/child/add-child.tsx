@@ -45,7 +45,7 @@ export function AddChildScreen({ from }: { from?: string }) {
 
   function close() {
     if (router.canGoBack()) router.back();
-    else router.replace(from === 'today' ? ('/(tabs)/today' as Href) : ('/(tabs)/profile' as Href));
+    else router.replace(from === 'today' ? ('/(tabs)/today' as Href) : from === 'care' ? ('/(tabs)/care' as Href) : ('/(tabs)/profile' as Href));
   }
 
   async function pickPhoto(source: 'camera' | 'library') {

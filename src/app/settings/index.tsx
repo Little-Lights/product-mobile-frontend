@@ -1,12 +1,5 @@
-import { Screen } from '@/components/ui/screen';
-import { TopBar } from '@/components/ui/top-bar';
-import { Text } from '@/theme/text';
+import { ProfileHome } from '@/features/profile/home';
 
 export default function Settings() {
-  return (
-    <Screen>
-      <TopBar title="Settings" />
-      <Text>Settings</Text>
-    </Screen>
-  );
+  return <ProfileHome asSettings />;
 }

@@ -698,7 +698,16 @@ export function EmailCodeScreen() {
         router.replace('/(auth)/your-name' as Href);
         return;
       }
-      const kids = await session.refreshChildren().catch(() => session.children);
+      let kids;
+      try {
+        kids = await session.refreshChildren();
+      } catch (caught) {
+        submitted.current = '';
+        toast.show({
+          title: caught instanceof ApiError ? caught.message : "Your children didn't load. Try the code again.",
+        });
+        return;
+      }
       if (kids.length > 0) {
         router.replace('/(tabs)/today' as Href);
         return;

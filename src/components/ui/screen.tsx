@@ -26,6 +26,7 @@ export function Screen({
   tabs = false,
   keyboard = false,
   padded = true,
+  safeTop = true,
 }: {
   children: ReactNode;
   footer?: ReactNode;
@@ -35,12 +36,14 @@ export function Screen({
   tabs?: boolean;
   keyboard?: boolean;
   padded?: boolean;
+  safeTop?: boolean;
 }) {
   const layout = useLayout();
   const max = columns[column];
   const pinned = splitPinned(children);
   const tabPad = tabs ? 74 + Math.max(layout.insets.bottom, 10) + 14 + 24 : layout.insets.bottom + 24;
   const frame = layout.device === 'tablet' ? max : undefined;
+  const topPad = pinned.chrome ? 0 : safeTop ? layout.insets.top + 7 : 0;
   const body = (
     <View
       style={{
@@ -68,7 +71,7 @@ export function Screen({
             bottomOffset={88}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
-              paddingTop: pinned.chrome ? 0 : layout.insets.top + 7,
+              paddingTop: topPad,
               paddingBottom: footer ? 16 : tabPad,
               alignItems: 'center',
             }}>
@@ -79,7 +82,7 @@ export function Screen({
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
-              paddingTop: pinned.chrome ? 0 : layout.insets.top + 7,
+              paddingTop: topPad,
               paddingBottom: footer ? 16 : tabPad,
               alignItems: 'center',
             }}>
@@ -87,7 +90,7 @@ export function Screen({
           </ScrollView>
         )
       ) : (
-        <View style={{ flex: 1, paddingTop: pinned.chrome ? 0 : layout.insets.top, alignItems: 'center' }}>{body}</View>
+        <View style={{ flex: 1, paddingTop: pinned.chrome ? 0 : safeTop ? layout.insets.top : 0, alignItems: 'center' }}>{body}</View>
       )}
       {footer ? <KeyboardSafeFooter>{footer}</KeyboardSafeFooter> : null}
     </View>

@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { patchChildDetails, type ChildDetailsPatch } from '@/api/endpoints/children';
+import { patchChildDetails, uploadChildAvatar, type ChildDetailsPatch } from '@/api/endpoints/children';
 import { listSchedule } from '@/api/endpoints/learning';
 import { ApiError, messageFor } from '@/api/errors';
 import type { ChildRead } from '@/api/schemas';
@@ -19,6 +20,8 @@ import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { TopBar } from '@/components/ui/top-bar';
 import { DateSheet } from '@/features/child/date-sheet';
+import { FitPhoto } from '@/features/photo/fit-photo';
+import { PhotoPickSheet } from '@/features/photo/pick-sheet';
 import {
   LOVE_ART,
   PRONOUNS,
@@ -64,11 +67,64 @@ export function ChildProfile({ childId }: { childId: number }) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photoSheet, setPhotoSheet] = useState(false);
+  const [cropUri, setCropUri] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  async function pickPhoto(source: 'camera' | 'library') {
+    const permission =
+      source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      toast.show({ title: 'Please allow photo access to continue.' });
+      return;
+    }
+    const result =
+      source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+    setPhotoSheet(false);
+    if (!result.canceled && result.assets[0]?.uri) setCropUri(result.assets[0].uri);
+  }
+
+  async function savePhoto(uri: string) {
+    setPhotoBusy(true);
+    try {
+      const next = await uploadChildAvatar(childId, uri);
+      client.setQueryData(keys.child(childId), next);
+      await session.refreshChildren();
+      setCropUri(null);
+    } catch (caught) {
+      toast.show({ title: caught instanceof ApiError ? caught.message : messageFor('internal_error') });
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
 
   async function save(patch: ChildDetailsPatch) {
+    const missingStory = patch.story !== undefined && child?.story === undefined;
+    const missingLoves = patch.loves !== undefined && child?.loves === undefined;
+    const missingTalk = patch.communication !== undefined && child?.communication === undefined;
+    if (missingStory || missingLoves || missingTalk) {
+      toast.show({
+        title: "These details didn't load from the server. Saving now could overwrite what is already stored.",
+      });
+      return;
+    }
     setSaving(true);
     try {
       const next = await patchChildDetails(childId, patch);
+      if (
+        (patch.story !== undefined && next.story === undefined) ||
+        (patch.loves !== undefined && next.loves === undefined) ||
+        (patch.communication !== undefined && next.communication === undefined)
+      ) {
+        toast.show({
+          title: 'The server accepted the change but did not return the saved profile fields.',
+        });
+        return;
+      }
       client.setQueryData(keys.child(childId), next);
       await session.refreshChildren();
       setSheet(null);
@@ -84,6 +140,18 @@ export function ChildProfile({ childId }: { childId: number }) {
   const birthday = parseIsoDate(child?.birth_date);
   const lessons = schedule.data?.schedule.length;
 
+  if (cropUri) {
+    return (
+      <FitPhoto
+        uri={cropUri}
+        onRetake={() => setCropUri(null)}
+        onUse={(next) => {
+          if (!photoBusy) void savePhoto(next);
+        }}
+      />
+    );
+  }
+
   return (
     <Screen>
       <TopBar title={name || 'Child'} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile' as Href))} />
@@ -98,7 +166,12 @@ export function ChildProfile({ childId }: { childId: number }) {
       ) : null}
       {child ? (
         <>
-          <View style={{ alignItems: 'center', marginTop: 6 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change photo"
+            disabled={photoBusy}
+            onPress={() => setPhotoSheet(true)}
+            style={{ alignItems: 'center', marginTop: 6 }}>
             <View>
               <Avatar uri={mediaUrl(child.avatar_url)} name={name} size={96} />
               <View
@@ -118,8 +191,10 @@ export function ChildProfile({ childId }: { childId: number }) {
                 <Icon name="camera" size={18} color="#FFFFFF" />
               </View>
             </View>
-            <Text style={{ marginTop: 8, ...geist('600'), fontSize: 14, color: parent.color.ink2 }}>Change photo</Text>
-          </View>
+            <Text style={{ marginTop: 8, ...geist('600'), fontSize: 14, color: parent.color.ink2 }}>
+              {photoBusy ? 'Saving photo…' : 'Change photo'}
+            </Text>
+          </Pressable>
 
           <View style={{ marginTop: 14, backgroundColor: parent.color.surface, borderRadius: 22, borderWidth: 1, borderColor: parent.color.border, overflow: 'hidden', ...shadow('e1') }}>
             <Field label="Name" value={name} onPress={() => setSheet('name')} />
@@ -181,6 +256,13 @@ export function ChildProfile({ childId }: { childId: number }) {
             value={birthday}
             onClose={() => setDateOpen(false)}
             onDone={(date) => void save({ birth_date: toIsoDate(date) })}
+          />
+          <PhotoPickSheet
+            visible={photoSheet}
+            title="Change photo"
+            onClose={() => setPhotoSheet(false)}
+            onTake={() => void pickPhoto('camera')}
+            onLibrary={() => void pickPhoto('library')}
           />
         </>
       ) : null}

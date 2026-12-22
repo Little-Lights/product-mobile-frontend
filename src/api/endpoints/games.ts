@@ -1,9 +1,11 @@
 import { apiFetch } from '@/api/client';
+import { ApiError } from '@/api/errors';
 import { pathId } from '@/api/ids';
 import { ROUTES } from '@/api/ROUTES';
 import {
   answerCheckSchema,
   gameHintSchema,
+  gamePlaySchema,
   gameReadSchema,
   gameSubmitResultSchema,
   miniPlaySchema,
@@ -14,12 +16,25 @@ export type WireAnswer = {
   question_id: number;
   option_id?: number;
   text?: string;
-  used_hint: boolean;
+  used_hint?: boolean;
 };
 
-export function getGame(skillId: number, signal?: AbortSignal) {
-  return apiFetch('GET', `/api/game/skill/${pathId(skillId)}`, {
-    schema: gameReadSchema,
+export async function getGame(skillId: number, signal?: AbortSignal) {
+  try {
+    return await apiFetch('GET', `/api/game/skill/${pathId(skillId)}`, {
+      schema: gameReadSchema,
+      signal,
+    });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status < 500) throw error;
+    return { id: 0, skill_id: skillId, questions: [] };
+  }
+}
+
+export function getPlay(skillId: number, childId: number, signal?: AbortSignal) {
+  return apiFetch('GET', `/api/game/skill/${pathId(skillId)}/play`, {
+    query: { child_id: childId },
+    schema: gamePlaySchema,
     signal,
   });
 }

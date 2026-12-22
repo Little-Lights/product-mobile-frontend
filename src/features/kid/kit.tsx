@@ -157,14 +157,14 @@ export function KidHome({ to = '/child/day' }: { to?: string }) {
   );
 }
 
-export function KidBack({ to }: { to?: string }) {
+export function KidBack({ to, onPress }: { to?: string; onPress?: () => void }) {
   const px = usePx();
   const router = useRouter();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Back"
-      onPress={() => (to ? router.replace(to as Href) : router.back())}
+      onPress={() => (onPress ? onPress() : to ? router.replace(to as Href) : router.back())}
       style={round(px(64))}>
       <Icon name="back-chevron-left" size={px(26)} color="#8C8177" />
     </Pressable>

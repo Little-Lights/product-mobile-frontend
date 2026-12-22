@@ -5,13 +5,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import type { GameQuestion } from '@/api/schemas';
+import type { GameQuestion, SkillStep } from '@/api/schemas';
 import { ChildOnly, KidLock, OfflineLine, kidAcc, kidInk } from '@/features/kid/kit';
 import { speak } from '@/features/kid/speech';
 import { sprite } from '@/features/kid/sprites';
+import { assignOptionArt, localArtFor, questionArt } from '@/features/learn/quiz-picture';
 import { Text } from '@/theme/text';
 import { fontFamily } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
+import { mediaUrl } from '@/utils/media';
 
 const think = require('../../../assets/images/kid/games/think.jpg') as ImageSource;
 const point = require('../../../assets/images/kid/games/point.jpg') as ImageSource;
@@ -34,7 +36,12 @@ function useFramePx() {
 }
 
 function artFor(label: string) {
-  return wordArt[label.trim().toLowerCase()];
+  return wordArt[label.trim().toLowerCase()] ?? localArtFor(label);
+}
+
+function remotePicture(path: string | null | undefined): ImageSource | null {
+  const uri = mediaUrl(path);
+  return uri ? { uri } : null;
 }
 
 export function spellTarget(text: string) {
@@ -163,11 +170,13 @@ function PromptLine({ text, accent }: { text: string; accent?: string }) {
 
 export function PictureGuess({
   question,
+  steps = [],
   glowOption,
   online,
   onPick,
 }: {
   question: GameQuestion;
+  steps?: SkillStep[];
   glowOption: number | null;
   online: boolean;
   onPick: (optionId: number) => void;
@@ -176,6 +185,8 @@ export function PictureGuess({
   const prompt = question.text?.trim() || 'What is hiding?';
   const [open, setOpen] = useState<boolean[]>(() => Array.from({ length: 6 }, () => false));
   const options = question.options ?? [];
+  const hidden = questionArt(question, steps);
+  const optionArt = assignOptionArt(options, steps);
   const tile = (index: number) =>
     open[index] ? (
       <View key={index} style={{ width: '31%', height: '46%' }} />
@@ -215,9 +226,7 @@ export function PictureGuess({
           alignItems: 'center',
           justifyContent: 'center',
         }}>
-        {question.image_url ? (
-          <Image source={{ uri: question.image_url }} style={{ width: '70%', height: '88%' }} contentFit="contain" />
-        ) : null}
+        {hidden ? <Image source={hidden} style={{ width: '70%', height: '88%' }} contentFit="contain" /> : null}
         <View
           style={{
             position: 'absolute',
@@ -246,7 +255,7 @@ export function PictureGuess({
       </Text>
       <View style={{ flexDirection: 'row', gap: px(10), marginTop: px(10), justifyContent: 'center' }}>
         {options.map((option) => {
-          const art = artFor(option.text);
+          const art = optionArt.get(option.id) ?? artFor(option.text);
           const glow = glowOption === option.id;
           return (
             <Pressable
@@ -268,11 +277,27 @@ export function PictureGuess({
                 boxShadow: '0px 10px 18px -12px rgba(70,50,30,0.35)',
               }}>
               {art ? (
-                <Image source={art} style={{ width: px(78), height: px(78) }} contentFit="contain" />
-              ) : question.image_url && glow ? null : (
-                <View style={{ height: px(78), alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(28), color: kidAcc }}>
-                    {option.text.slice(0, 1).toUpperCase()}
+                <Image source={art} style={{ width: px(86), height: px(86) }} contentFit="contain" recyclingKey={`guess-${option.id}`} />
+              ) : (
+                <View
+                  style={{
+                    width: px(86),
+                    height: px(86),
+                    borderRadius: px(20),
+                    backgroundColor: '#FFF4E2',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: px(6),
+                  }}>
+                  <Text
+                    style={{
+                      fontFamily: fontFamily.nunito,
+                      fontWeight: '800',
+                      fontSize: px(16),
+                      color: kidInk,
+                      textAlign: 'center',
+                    }}>
+                    {option.text}
                   </Text>
                 </View>
               )}
@@ -301,7 +326,6 @@ export function SpellingBoard({
   const slots = Math.max(1, Math.min(8, word.length || bank.length || 4));
   const [picked, setPicked] = useState<number[]>([]);
   const typed = picked.map((index) => bank[index] ?? '').join('');
-  const picture = question.image_url ? ({ uri: question.image_url } as ImageSource) : artFor(word);
 
   function tap(index: number) {
     if (picked.includes(index) || picked.length >= slots) return;
@@ -320,9 +344,7 @@ export function SpellingBoard({
           </Bubble>
         </View>
       </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', minHeight: px(16) }}>
-        {picture ? <Image source={picture} style={{ width: px(140), height: px(140) }} contentFit="contain" /> : null}
-      </View>
+      <View style={{ flex: 1, minHeight: px(16) }} />
       <View style={{ flexDirection: 'row', gap: px(10), marginTop: px(12) }}>
         {Array.from({ length: slots }, (_, index) => {
           const letter = typed[index] ?? '';
@@ -394,7 +416,7 @@ export function TraceCanvas({
   const prompt = question.text?.trim() || 'Trace it';
   const letter = traceLetter(prompt);
   const word = traceWord(prompt);
-  const picture = question.image_url ? ({ uri: question.image_url } as ImageSource) : artFor(word);
+  const picture = remotePicture(question.image_url) ?? artFor(word);
   const [strokes, setStrokes] = useState<string[]>([]);
   const gesture = Gesture.Pan()
     .runOnJS(true)
@@ -487,11 +509,13 @@ export function LessonDone({
   earned,
   games,
   coins,
+  score,
   online,
 }: {
   earned: number;
   games: number;
   coins: number;
+  score?: number | null;
   online: boolean;
 }) {
   const px = useFramePx();
@@ -531,6 +555,18 @@ export function LessonDone({
     <GameFrame scene="done" online={online} right={chip}>
       <View style={{ alignItems: 'center', marginTop: px(8) }}>
         <OutlinedTitle>All done!</OutlinedTitle>
+        {score != null ? (
+          <Text
+            style={{
+              marginTop: px(10),
+              fontFamily: fontFamily.nunito,
+              fontWeight: '800',
+              fontSize: px(22),
+              color: kidInk,
+            }}>
+            {`${score} points`}
+          </Text>
+        ) : null}
         <View
           style={{
             marginTop: px(16),

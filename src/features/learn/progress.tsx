@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { getProgress, listCategories, listLibrary } from '@/api/endpoints/learning';
 import type { NoteRead, ProgressLesson } from '@/api/schemas';
@@ -16,6 +17,7 @@ import { IconButton } from '@/components/ui/top-bar';
 import { linesFor } from '@/features/child-lines';
 import { categoryTileColor, learnArt } from '@/features/learn/catalog';
 import { LessonMark } from '@/features/learn/lesson-art';
+import { LearnEnter, LearnPress } from '@/features/learn/motion';
 import { keys } from '@/queries/keys';
 import { useNotes } from '@/queries/use-notes';
 import { useOnline } from '@/queries/use-online';
@@ -78,7 +80,7 @@ export function ProgressHome() {
   if (failed) {
     return (
       <Screen>
-        <Chrome title={title} onBack={back} onShare={() => undefined} />
+        <Chrome title={title} onBack={back} />
         <ErrorState title="Progress didn't load" body="Check your internet and try again." onRetry={() => void progress.refetch()} />
       </Screen>
     );
@@ -86,45 +88,10 @@ export function ProgressHome() {
 
   return (
     <Screen>
-      <Chrome title={title} onBack={back} onShare={() => undefined} />
+      <Chrome title={title} onBack={back} />
       {!online ? <OfflineBanner onRetry={() => void progress.refetch()} /> : null}
 
-      <View
-        style={{
-          marginTop: 2,
-          flexDirection: 'row',
-          backgroundColor: parent.color.segTrack,
-          borderRadius: 999,
-          padding: 4,
-          gap: 4,
-        }}>
-        {(
-          [
-            ['week', 'Last 7 days'],
-            ['month', 'This month'],
-          ] as const
-        ).map(([key, label]) => {
-          const on = range === key;
-          return (
-            <Pressable
-              key={key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => setRange(key)}
-              style={{
-                flex: 1,
-                height: 38,
-                borderRadius: 999,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: on ? parent.color.surface : 'transparent',
-                ...(on ? shadow('e1') : null),
-              }}>
-              <Text style={{ ...geist('600'), fontSize: 14, color: on ? parent.color.ink : parent.color.ink2 }}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <RangeToggle range={range} onChange={setRange} />
 
       {loading ? (
         <View style={{ marginTop: 14 }}>
@@ -134,6 +101,7 @@ export function ProgressHome() {
 
       {!loading ? (
         <>
+          <LearnEnter>
           <View
             style={{
               marginTop: 14,
@@ -151,7 +119,9 @@ export function ProgressHome() {
               {lightCaption}
             </Text>
           </View>
+          </LearnEnter>
 
+          <LearnEnter delay={60}>
           <Text
             style={{
               marginTop: 18,
@@ -165,8 +135,10 @@ export function ProgressHome() {
             }}>
             This week
           </Text>
+          </LearnEnter>
 
           {!lessons.length ? (
+            <LearnEnter delay={90}>
             <View
               style={{
                 marginTop: 8,
@@ -184,6 +156,7 @@ export function ProgressHome() {
                   : "Add a few lessons. You'll see what was played here."}
               </Text>
             </View>
+            </LearnEnter>
           ) : (
             <View
               style={{
@@ -200,8 +173,8 @@ export function ProgressHome() {
                 const titleText = lesson.title || skill?.title || 'Lesson';
                 const color = categoryTileColor(titleText, index);
                 return (
-                  <Pressable
-                    key={`${lesson.skill_id}-${lesson.schedule_id ?? index}`}
+                  <LearnEnter key={`${lesson.skill_id}-${lesson.schedule_id ?? index}`} delay={90 + Math.min(index, 6) * 40}>
+                  <LearnPress
                     accessibilityRole="button"
                     accessibilityLabel={titleText}
                     onPress={() =>
@@ -239,7 +212,8 @@ export function ProgressHome() {
                         {lessonLine(words.subject, titleText, lesson)}
                       </Text>
                     </View>
-                  </Pressable>
+                  </LearnPress>
+                  </LearnEnter>
                 );
               })}
             </View>
@@ -317,6 +291,7 @@ export function LessonProgress() {
       {loading ? <SkeletonRows rows={4} /> : null}
       {!loading ? (
         <>
+          <LearnEnter>
           <View style={{ flexDirection: 'row', gap: 14, marginTop: 4, alignItems: 'center' }}>
             <View
               style={{
@@ -415,6 +390,7 @@ export function LessonProgress() {
             </View>
             <Icon name="chevron-right" size={16} color={parent.color.ink3} />
           </Pressable>
+          </LearnEnter>
         </>
       ) : null}
       <BottomSheet visible={moreOpen} onClose={() => setMoreOpen(false)}>
@@ -543,8 +519,10 @@ export function LessonNotes() {
       ) : null}
 
       {!loading
-        ? notes.map((note) => (
-            <NoteCard key={note.id} note={note} selfId={me?.user.id} />
+        ? notes.map((note, index) => (
+            <LearnEnter key={note.id} delay={Math.min(index, 6) * 35}>
+              <NoteCard note={note} selfId={me?.user.id} />
+            </LearnEnter>
           ))
         : null}
 
@@ -686,6 +664,75 @@ export function WhatHelped() {
   );
 }
 
+function RangeToggle({ range, onChange }: { range: Range; onChange: (next: Range) => void }) {
+  const reduced = useReducedMotion();
+  const [track, setTrack] = useState(0);
+  const slide = useSharedValue(range === 'week' ? 0 : 1);
+  useEffect(() => {
+    const next = range === 'week' ? 0 : 1;
+    slide.value = reduced ? next : withTiming(next, { duration: 220, easing: Easing.out(Easing.cubic) });
+  }, [range, reduced, slide]);
+  const pill = useAnimatedStyle(() => ({
+    transform: [{ translateX: slide.value * Math.max(0, (track - 8) / 2) }],
+  }));
+  const width = track > 0 ? (track - 8) / 2 : undefined;
+  return (
+    <View
+      onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
+      style={{
+        marginTop: 2,
+        flexDirection: 'row',
+        backgroundColor: parent.color.segTrack,
+        borderRadius: 999,
+        padding: 4,
+        gap: 4,
+      }}>
+      {track > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              left: 4,
+              top: 4,
+              width,
+              height: 38,
+              borderRadius: 999,
+              backgroundColor: parent.color.surface,
+              ...shadow('e1'),
+            },
+            pill,
+          ]}
+        />
+      ) : null}
+      {(
+        [
+          ['week', 'Last 7 days'],
+          ['month', 'This month'],
+        ] as const
+      ).map(([key, label]) => {
+        const on = range === key;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(key)}
+            style={{
+              flex: 1,
+              height: 38,
+              borderRadius: 999,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Text style={{ ...geist('600'), fontSize: 14, color: on ? parent.color.ink : parent.color.ink2 }}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function Chrome({
   title,
   onBack,
@@ -709,6 +756,31 @@ function Chrome({
   );
 }
 
+function LightDot({ index }: { index: number }) {
+  const reduced = useReducedMotion();
+  const glow = useSharedValue(reduced ? 1 : 0.2);
+  useEffect(() => {
+    glow.value = reduced ? 1 : withDelay(index * 55, withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) }));
+  }, [glow, index, reduced]);
+  const anim = useAnimatedStyle(() => ({ opacity: glow.value, transform: [{ scale: 0.7 + glow.value * 0.3 }] }));
+  return (
+    <Animated.View
+      style={[
+        {
+          width: 10,
+          height: 10,
+          borderRadius: 5,
+          borderWidth: 1.5,
+          borderColor: '#C4B8A4',
+          backgroundColor: 'transparent',
+          marginBottom: 10,
+        },
+        anim,
+      ]}
+    />
+  );
+}
+
 function EmptyLights() {
   return (
     <View style={{ width: '100%', height: 100, justifyContent: 'flex-end', paddingBottom: 4 }}>
@@ -727,17 +799,7 @@ function EmptyLights() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 }}>
         {DAY_LETTERS.map((letter, index) => (
           <View key={`${letter}-${index}`} style={{ width: 36, alignItems: 'center' }}>
-            <View
-              style={{
-                width: 10,
-                height: 10,
-                borderRadius: 5,
-                borderWidth: 1.5,
-                borderColor: '#C4B8A4',
-                backgroundColor: 'transparent',
-                marginBottom: 10,
-              }}
-            />
+            <LightDot index={index} />
             <Text
               style={{
                 ...geist(index === DAY_LETTERS.length - 1 ? '600' : '500'),

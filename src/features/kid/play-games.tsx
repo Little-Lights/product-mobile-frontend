@@ -143,15 +143,22 @@ export function useAnswerPoints(gameKey: string) {
       if (refs.current[slot]) return 0;
       const ref = newId();
       refs.current[slot] = ref;
-      setScore((value) => value + 1);
-      setBurst((value) => value + 1);
-      if (childId <= 0) return 1;
+      if (childId <= 0) {
+        delete refs.current[slot];
+        return 0;
+      }
       try {
         const result = await grantPoint({ child_id: childId, game_key: gameKey, ref_id: ref });
+        const earned = result.coins_earned ?? 0;
+        if (earned > 0) {
+          setScore((value) => value + earned);
+          setBurst((value) => value + 1);
+        }
         void client.invalidateQueries({ queryKey: keys.coinJar(childId) });
-        return result.coins_earned ?? 1;
+        return earned;
       } catch {
-        return 1;
+        delete refs.current[slot];
+        return 0;
       }
     },
     [childId, client, gameKey],
@@ -234,12 +241,20 @@ export function usePayHint(gameKey: string) {
   return { pay, reset };
 }
 
-export function HintButton({ used, onPress }: { used: boolean; onPress: () => void }) {
+export function HintButton({
+  used,
+  onPress,
+  coins = true,
+}: {
+  used: boolean;
+  onPress: () => void;
+  coins?: boolean;
+}) {
   const px = usePx();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={used ? 'Hint used' : 'Hint, costs 1 coin'}
+      accessibilityLabel={used ? 'Hint used' : coins ? 'Hint, costs 1 coin' : 'Hint'}
       disabled={used}
       onPress={onPress}
       style={{
@@ -257,7 +272,7 @@ export function HintButton({ used, onPress }: { used: boolean; onPress: () => vo
       <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(16), color: '#E2572F' }}>
         {used ? 'Hint used' : 'Hint'}
       </Text>
-      {used ? null : (
+      {used || !coins ? null : (
         <Text style={{ fontFamily: fontFamily.nunito, fontWeight: '800', fontSize: px(16), color: '#C45A1A' }}>1 coin</Text>
       )}
     </Pressable>

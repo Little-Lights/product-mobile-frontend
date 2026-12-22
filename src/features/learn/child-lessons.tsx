@@ -20,6 +20,7 @@ import { useToast } from '@/components/ui/toast';
 import { linesFor } from '@/features/child-lines';
 import { byPosition, categoryTileColor, learnArt, whenLine } from '@/features/learn/catalog';
 import { LessonMark } from '@/features/learn/lesson-art';
+import { LearnDock, LearnEnter, LearnFade, LearnPop, LearnPress, useLearnPresence } from '@/features/learn/motion';
 import { pausedOn, readPaused, writePaused, type PausedLesson } from '@/features/learn/pause-store';
 import { ALL_DAYS, WEEK } from '@/features/onboarding/profile-catalog';
 import { keys } from '@/queries/keys';
@@ -238,6 +239,9 @@ export function ChildLessons() {
   const emptyBody = name
     ? `Pick a few from the library. ${name} will see them next time ${words.subject} ${verb}.`
     : 'Pick a few from the library.';
+  const dockOpen = selecting && picked.length > 0;
+  const dockMounted = useLearnPresence(dockOpen);
+  const handMounted = useLearnPresence(!selecting && rows.length > 0);
 
   if (failed) {
     return (
@@ -259,7 +263,8 @@ export function ChildLessons() {
   return (
     <Screen
       footer={
-        selecting && picked.length ? (
+        dockMounted ? (
+          <LearnDock show={dockOpen}>
           <View
             style={{
               flexDirection: 'row',
@@ -290,6 +295,7 @@ export function ChildLessons() {
               disabled={busy}
             />
           </View>
+          </LearnDock>
         ) : undefined
       }>
       <TopBar
@@ -355,8 +361,9 @@ export function ChildLessons() {
               : `${who} ${verb} them in this order. Tap Select to change days or remove.`}
           </Text>
 
-          {!selecting ? (
-            <Pressable
+          {handMounted ? (
+            <LearnFade show={!selecting}>
+            <LearnPress
               accessibilityRole="button"
               accessibilityLabel={name ? `Hand to ${name}` : 'Hand to child'}
               disabled={!activeChild || handing}
@@ -379,7 +386,8 @@ export function ChildLessons() {
               </Text>
               <Text style={{ ...geist('500'), fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>Child mode</Text>
               <Icon name="chevron-right" size={18} color="#FFFFFF" />
-            </Pressable>
+            </LearnPress>
+            </LearnFade>
           ) : null}
 
           {activeRows.length ? (
@@ -409,8 +417,8 @@ export function ChildLessons() {
                 ...shadow('e1'),
               }}>
               {activeRows.map((row, index) => (
+                <LearnEnter key={row.id} delay={Math.min(index, 8) * 35}>
                 <LessonRow
-                  key={row.id}
                   row={row}
                   index={index}
                   skill={skillById.get(row.skill_id)}
@@ -422,6 +430,7 @@ export function ChildLessons() {
                     router.push({ pathname: '/learn/lesson/[id]', params: { id: String(row.skill_id) } } as Href)
                   }
                 />
+                </LearnEnter>
               ))}
             </View>
           ) : null}
@@ -451,8 +460,8 @@ export function ChildLessons() {
                   ...shadow('e1'),
                 }}>
                 {pausedRows.map((row, index) => (
+                  <LearnEnter key={row.id} delay={Math.min(index, 6) * 35}>
                   <PausedRow
-                    key={row.id}
                     row={row}
                     index={index}
                     skill={skillById.get(row.skill_id)}
@@ -460,13 +469,14 @@ export function ChildLessons() {
                     when={pausedOn(paused.find((item) => item.scheduleId === row.id)?.at ?? '')}
                     onResume={() => void resume(row.id)}
                   />
+                  </LearnEnter>
                 ))}
               </View>
             </>
           ) : null}
 
           {!selecting ? (
-            <Pressable
+            <LearnPress
               accessibilityRole="button"
               accessibilityLabel="Add lessons"
               onPress={() => router.push('/learn/browse' as Href)}
@@ -501,7 +511,7 @@ export function ChildLessons() {
                   From the library
                 </Text>
               </View>
-            </Pressable>
+            </LearnPress>
           ) : null}
         </>
       ) : null}
@@ -518,7 +528,7 @@ export function ChildLessons() {
           {WEEK.map((day) => {
             const on = days.includes(day.api);
             return (
-              <Pressable
+              <LearnPress
                 key={day.api}
                 accessibilityRole="button"
                 accessibilityLabel={day.name}
@@ -535,7 +545,7 @@ export function ChildLessons() {
                   borderColor: on ? parent.color.ink : parent.color.border2,
                 }}>
                 <Text style={{ ...geist('600'), fontSize: 14, color: on ? '#FFFFFF' : parent.color.ink2 }}>{day.letter}</Text>
-              </Pressable>
+              </LearnPress>
             );
           })}
         </View>
@@ -631,7 +641,7 @@ function LessonRow({
   const title = row.skill_title || skill?.title || 'Lesson';
   const color = categoryTileColor(skill?.title ?? title, index);
   return (
-    <Pressable
+    <LearnPress
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={selecting ? { selected } : undefined}
@@ -646,33 +656,38 @@ function LessonRow({
         borderTopWidth: index ? 1 : 0,
         borderTopColor: parent.color.border,
       }}>
-      {selecting ? (
-        <View
-          style={{
-            width: 28,
-            height: 28,
-            borderRadius: 14,
-            borderWidth: selected ? 0 : 1.5,
-            borderColor: parent.color.border2,
-            backgroundColor: selected ? parent.color.ink : '#FFFFFF',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          {selected ? <Icon name="tick" size={14} color="#FFFFFF" /> : null}
-        </View>
-      ) : (
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: 13,
-            backgroundColor: index === 0 ? parent.color.ink : parent.color.surface2,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Text style={{ ...geist('600'), fontSize: 13, color: index === 0 ? '#FFFFFF' : parent.color.ink2 }}>{index + 1}</Text>
-        </View>
-      )}
+      <View style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
+        <LearnFade show={!selecting}>
+          <View
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 13,
+              backgroundColor: index === 0 ? parent.color.ink : parent.color.surface2,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Text style={{ ...geist('600'), fontSize: 13, color: index === 0 ? '#FFFFFF' : parent.color.ink2 }}>{index + 1}</Text>
+          </View>
+        </LearnFade>
+        <LearnFade show={selecting} style={{ position: 'absolute' }}>
+          <View
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              borderWidth: selected ? 0 : 1.5,
+              borderColor: parent.color.border2,
+              backgroundColor: selected ? parent.color.ink : '#FFFFFF',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <LearnPop show={selected}>
+              <Icon name="tick" size={14} color="#FFFFFF" />
+            </LearnPop>
+          </View>
+        </LearnFade>
+      </View>
       <View
         style={{
           width: 48,
@@ -686,7 +701,7 @@ function LessonRow({
         <LessonMark
           title={title}
           categoryName={categoryName}
-          uri={skill?.thumbnail_url}
+          uri={mediaUrl(skill?.thumbnail_url)}
           size={41}
           letter={<Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink2 }}>{title.slice(0, 1)}</Text>}
         />
@@ -699,7 +714,7 @@ function LessonRow({
           {whenLine(row.days, row.time_of_day)}
         </Text>
       </View>
-    </Pressable>
+    </LearnPress>
   );
 }
 
@@ -745,7 +760,7 @@ function PausedRow({
         <LessonMark
           title={title}
           categoryName={categoryName}
-          uri={skill?.thumbnail_url}
+          uri={mediaUrl(skill?.thumbnail_url)}
           size={41}
           letter={<Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink2 }}>{title.slice(0, 1)}</Text>}
         />
