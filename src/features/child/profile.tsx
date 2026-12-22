@@ -127,6 +127,7 @@ export function ChildProfile({ childId }: { childId: number }) {
       }
       client.setQueryData(keys.child(childId), next);
       await session.refreshChildren();
+      void client.invalidateQueries({ queryKey: keys.lighthouse(childId) });
       setSheet(null);
       setDateOpen(false);
     } catch (caught) {

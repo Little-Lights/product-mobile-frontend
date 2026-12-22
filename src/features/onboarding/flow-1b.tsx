@@ -123,6 +123,7 @@ async function persistDetails(
   }
   client.setQueryData(keys.child(saved.id), saved);
   await session.refreshChildren().catch(() => undefined);
+  void client.invalidateQueries({ queryKey: keys.lighthouse(saved.id) });
 }
 
 function SetupScreen({

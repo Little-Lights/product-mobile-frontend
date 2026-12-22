@@ -16,10 +16,12 @@ import {
   type LighthousePatchBody,
   type MappedLighthouse,
 } from '@/api/endpoints/care-lighthouse';
+import { getChild } from '@/api/endpoints/children';
 import { createShare, listShares, mapShare, revokeShareLink } from '@/api/endpoints/care-share';
 import { ApiError } from '@/api/errors';
 import type { ChildRead } from '@/api/schemas';
 import { canFallbackCareRead } from '@/features/care/care-fallback';
+import { lighthouseNeedsProfileSeed, withChildProfile } from '@/features/care/lighthouse-profile';
 import { wordsFor } from '@/features/onboarding/profile-catalog';
 import { keys } from '@/queries/keys';
 import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
@@ -244,7 +246,7 @@ export function updatedLine(record: LighthouseRecord): string {
   const time = Number.isNaN(when.getTime())
     ? 'recently'
     : when.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  return `Updated ${time} by ${record.updatedBy}`;
+  return record.updatedBy.trim() ? `Updated ${time} by ${record.updatedBy}` : `Updated ${time}`;
 }
 
 export function selectedCount(sections: Record<ShareSectionKey, boolean>): number {
@@ -341,13 +343,51 @@ export async function invalidateAllergyQueries(client: QueryClient, childId: num
   ]);
 }
 
+async function profileForLighthouse(child: ChildRead, signal?: AbortSignal): Promise<ChildRead> {
+  if (child.loves !== undefined && child.story !== undefined && child.communication !== undefined) return child;
+  try {
+    return await getChild(child.id, signal);
+  } catch {
+    return child;
+  }
+}
+
+async function seedLighthouseFromProfile(
+  record: LighthouseRecord,
+  child: ChildRead,
+  signal?: AbortSignal,
+): Promise<LighthouseRecord> {
+  const merged = withChildProfile(record, child);
+  if (!lighthouseNeedsProfileSeed(record, child) || !record.permissions.canEdit) {
+    return cacheLighthouse(merged);
+  }
+  try {
+    await patchLighthouse(
+      child.id,
+      {
+        bio: merged.bio,
+        things_loved: merged.thingsLoved,
+        communication: merged.communication,
+        talk_guidance: merged.talkGuidance,
+      },
+      signal,
+    );
+    const mapped = mapLighthouse(await getLighthouse(child.id, signal));
+    return cacheLighthouse(withChildProfile(fromMapped(mapped, merged), child));
+  } catch {
+    return cacheLighthouse(merged);
+  }
+}
+
 export async function loadLighthouse(child: ChildRead, _updatedBy?: string, signal?: AbortSignal): Promise<LighthouseRecord> {
+  const profile = await profileForLighthouse(child, signal);
   try {
     const mapped = mapLighthouse(await getLighthouse(child.id, signal));
-    return cacheLighthouse(fromMapped(mapped, memory.get(child.id)));
+    return seedLighthouseFromProfile(fromMapped(mapped, memory.get(child.id)), profile, signal);
   } catch (error) {
     if (!canFallbackCareRead(error)) throw error;
-    return (await readCachedLighthouse(child.id)) ?? emptyLighthouse(child.id);
+    const cached = (await readCachedLighthouse(child.id)) ?? emptyLighthouse(child.id);
+    return withChildProfile(cached, profile);
   }
 }
 
