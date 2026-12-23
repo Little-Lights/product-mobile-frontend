@@ -8,6 +8,7 @@ import { createRoutine } from '@/api/endpoints/routine';
 import { Avatar } from '@/components/ui/avatar';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/top-bar';
+import { NotificationBell } from '@/features/notifications/bell';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState, OfflineBanner, SkeletonRows } from '@/components/ui/states';
 import { CoinMark } from '@/features/today/coins-ui';
@@ -244,7 +245,7 @@ function ListChrome({ childName, avatar, onBack }: { childName: string; avatar: 
         <Icon name="chevron-down" size={15} color={parent.color.ink3} />
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <IconButton name="bell-reminder" label="Notifications" />
+        <NotificationBell />
         <IconButton name="settings-gear" label="Settings" />
       </View>
     </View>

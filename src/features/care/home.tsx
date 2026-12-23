@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { SkeletonRows } from '@/components/ui/states';
 import { IconButton } from '@/components/ui/top-bar';
+import { NotificationBell } from '@/features/notifications/bell';
 import { careArt } from '@/features/care/art';
 import { isCarer, useCareAccess } from '@/features/care/carer-access';
 import { useCalmPlan } from '@/features/care/calm-plan-store';
@@ -115,8 +116,8 @@ export function CareHome() {
   const firstName = firstWord(activeChild?.name) || 'Child';
   const carer = isCarer(access);
   const tiles = carer ? summary.tiles.filter((tile) => tile.key !== 'documents' && tile.key !== 'notes') : summary.tiles;
-  const rows = [tiles.slice(0, 2), tiles.slice(2, 4), tiles.slice(4, 6)].filter((row) => row.length);
-  const offlineTiles = new Set(['medicines', 'calm-plan', 'food', 'notes', 'journey']);
+  const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, index) => tiles.slice(index * 2, index * 2 + 2));
+  const offlineTiles = new Set(['medicines', 'calm-plan', 'food', 'notes', 'journey', 'observations']);
   const docs = documents.data?.documents ?? [];
   const savedOffline = docs.filter((doc) => doc.offline).length;
   const loading = !ready || (Boolean(activeChild) && (documents.isLoading || safety.loading));
@@ -154,6 +155,7 @@ export function CareHome() {
             <Icon name="chevron-down" size={13} color={parent.color.ink3} />
           </Pressable>
           <IconButton name="search" label="Search" size={40} iconSize={20} onPress={() => router.push('/(tabs)/care/search' as Href)} />
+          <NotificationBell size={40} iconSize={20} />
         </View>
       </View>
 

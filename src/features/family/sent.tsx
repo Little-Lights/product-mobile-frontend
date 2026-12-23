@@ -14,10 +14,11 @@ import { firstWord } from '@/utils/name';
 
 export function InviteSent() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; email?: string; name?: string; code?: string }>();
+  const params = useLocalSearchParams<{ id?: string; email?: string; name?: string; code?: string; detail?: string }>();
   const email = typeof params.email === 'string' ? params.email : '';
   const name = firstWord(typeof params.name === 'string' ? params.name : '') || 'them';
   const code = typeof params.code === 'string' ? params.code.trim() : '';
+  const detail = typeof params.detail === 'string' ? params.detail.trim() : '';
   const link = code ? inviteLink(code) : '';
   const [copied, setCopied] = useState(false);
 
@@ -35,11 +36,8 @@ export function InviteSent() {
   };
 
   const share = async () => {
-    const message = link
-      ? link
-      : email
-        ? `An invite is waiting at ${email}.`
-        : 'An invite is waiting in your email.';
+    const message = [link, code ? `Code ${code}` : ''].filter(Boolean).join('\n')
+      || (email ? `An invite is waiting at ${email}.` : 'An invite is waiting in your email.');
     try {
       await Share.share({ message });
     } catch {
@@ -107,11 +105,12 @@ export function InviteSent() {
           </Text>
           <CopyLink label={copied ? 'Copied' : 'Copy'} onPress={() => void copy()} />
         </View>
-      ) : (
-        <Text variant="small" style={{ textAlign: 'center', marginTop: 22 }}>
-          The link and code are in the email. This app did not receive them back from the server.
+      ) : null}
+      {detail ? (
+        <Text variant="small" style={{ textAlign: 'center', marginTop: 12 }}>
+          {detail}
         </Text>
-      )}
+      ) : null}
       {code ? (
         <Text variant="small" style={{ textAlign: 'center', marginTop: 10 }}>
           Or she can type the code <Text style={{ ...geist('700'), fontSize: 13, lineHeight: 18 }}>{spacedCode(code)}</Text>

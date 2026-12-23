@@ -2,8 +2,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -13,6 +13,7 @@ import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
+import { careArt } from '@/features/care/art';
 import { isCarer, useCareAccess } from '@/features/care/carer-access';
 import { localDay } from '@/features/care/device-record';
 import {
@@ -33,13 +34,25 @@ import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
 
+const FILTERS = ['All', 'Milestones', 'Medical', 'Everyday'] as const;
+type JourneyFilter = (typeof FILTERS)[number];
+
 const tagTone: Record<JourneyTag, { bg: string; fg: string }> = {
   Milestone: { bg: parent.color.goldSoft, fg: parent.color.goldInk },
-  'From Today': { bg: parent.color.successSoft, fg: parent.color.success },
-  School: { bg: '#E5EEF6', fg: '#2A4A6F' },
-  Home: { bg: parent.tile.blush, fg: parent.color.accentDeep },
-  Therapy: { bg: parent.tile.lilac, fg: '#4E419C' },
+  Progress: { bg: parent.pill.ok.bg, fg: parent.pill.ok.fg },
+  Medical: { bg: parent.pill.accent.bg, fg: parent.pill.accent.fg },
+  'From Today': { bg: parent.pill.grey.bg, fg: parent.pill.grey.fg },
+  School: { bg: parent.pill.grey.bg, fg: parent.pill.grey.fg },
+  Home: { bg: parent.pill.grey.bg, fg: parent.pill.grey.fg },
+  Therapy: { bg: parent.pill.grey.bg, fg: parent.pill.grey.fg },
 };
+
+function matchesFilter(tag: JourneyTag, filter: JourneyFilter): boolean {
+  if (filter === 'All') return true;
+  if (filter === 'Milestones') return tag === 'Milestone' || tag === 'Progress';
+  if (filter === 'Medical') return tag === 'Medical';
+  return tag === 'From Today' || tag === 'School' || tag === 'Home' || tag === 'Therapy';
+}
 
 export function JourneyScreen() {
   const router = useRouter();
@@ -53,13 +66,18 @@ export function JourneyScreen() {
   const name = firstWord(activeChild?.name) || 'Child';
   const author = firstWord(me?.profile.name) || 'Parent';
   const [sheet, setSheet] = useState<JourneyMoment | 'new' | null>(null);
+  const [filter, setFilter] = useState<JourneyFilter>('All');
+  const filtered = useMemo(
+    () => (record ? { ...record, moments: record.moments.filter((moment) => matchesFilter(moment.tag, filter)) } : null),
+    [record, filter],
+  );
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/care'));
 
   if (journeyQuery.isError) {
     return (
       <Screen>
-        <CarePageHeader title="Journey" childName={name} child={activeChild} onBack={goBack} />
+        <CarePageHeader title={`${name}'s journey`} childName={name} child={activeChild} onBack={goBack} showChildLine={false} />
         <ErrorState
           title="Journey didn't load"
           body="Journey could not be loaded from the server. Nothing here is saved until the request succeeds."
@@ -72,7 +90,7 @@ export function JourneyScreen() {
   if (!ready || (activeChild && !record)) {
     return (
       <Screen>
-        <CarePageHeader title="Journey" childName={name} child={activeChild} onBack={goBack} />
+        <CarePageHeader title={`${name}'s journey`} childName={name} child={activeChild} onBack={goBack} showChildLine={false} />
         <Text variant="t2">Loading journey…</Text>
       </Screen>
     );
@@ -81,23 +99,56 @@ export function JourneyScreen() {
   if (!activeChild || !record) {
     return (
       <Screen>
-        <CarePageHeader title="Journey" childName={name} child={activeChild} onBack={goBack} />
+        <CarePageHeader title={`${name}'s journey`} childName={name} child={activeChild} onBack={goBack} showChildLine={false} />
         <Text variant="t2">Choose a child to open Journey.</Text>
       </Screen>
     );
   }
 
-  const groups = journeyGroups(record);
+  const groups = journeyGroups(filtered);
   const editing = sheet && sheet !== 'new' ? sheet : null;
 
   return (
     <Screen>
-      <CarePageHeader title="Journey" childName={name} child={activeChild} onBack={goBack} onAdd={carer ? undefined : () => setSheet('new')} />
+      <CarePageHeader
+        title={`${name}'s journey`}
+        childName={name}
+        child={activeChild}
+        onBack={goBack}
+        showChildLine={false}
+        addLabel={carer ? undefined : '+ Add'}
+        onAdd={carer ? undefined : () => setSheet('new')}
+      />
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 8 }}>
+        {FILTERS.map((item) => {
+          const on = filter === item;
+          return (
+            <Pressable
+              key={item}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={item}
+              onPress={() => setFilter(item)}
+              style={{
+                height: 34,
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                backgroundColor: on ? parent.color.primary : parent.color.surface,
+                borderWidth: 1,
+                borderColor: on ? parent.color.primary : parent.color.border,
+                justifyContent: 'center',
+              }}>
+              <Text style={{ ...geist('600'), fontSize: 13, color: on ? parent.color.onPrimary : parent.color.ink }}>{item}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       {groups.length ? (
         groups.map((group) => (
           <View key={group.heading}>
-            <SectionHead left={group.heading} right={carer ? undefined : 'Tap any moment to edit'} />
+            <SectionHead left={group.heading} />
             <View style={{ gap: 10 }}>
               {group.moments.map((moment) => (
                 <Pressable
@@ -124,11 +175,14 @@ export function JourneyScreen() {
                       }}>
                       <Text style={{ ...geist('600'), fontSize: 11, color: tagTone[moment.tag].fg }}>{moment.tag}</Text>
                     </View>
-                    <Text style={{ ...geist('500'), fontSize: 12, color: parent.color.ink3 }}>
-                      {`${momentWhen(moment.dateISO)} · Added by ${moment.author}`}
-                    </Text>
+                    <Text style={{ ...geist('500'), fontSize: 12, color: parent.color.ink3 }}>{momentWhen(moment.dateISO)}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+                    {moment.photoUri ? (
+                      <Image source={{ uri: moment.photoUri }} style={{ width: 44, height: 44, borderRadius: 12 }} contentFit="cover" />
+                    ) : (
+                      <Image source={careArt.journey} style={{ width: 44, height: 44 }} contentFit="contain" />
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink }}>{moment.title}</Text>
                       {moment.body ? (
@@ -137,9 +191,6 @@ export function JourneyScreen() {
                         </Text>
                       ) : null}
                     </View>
-                    {moment.photoUri ? (
-                      <Image source={{ uri: moment.photoUri }} style={{ width: 56, height: 56, borderRadius: 12 }} contentFit="cover" />
-                    ) : null}
                   </View>
                 </Pressable>
               ))}
@@ -149,7 +200,7 @@ export function JourneyScreen() {
       ) : (
         <View style={{ marginTop: 18, padding: 16, borderRadius: 18, backgroundColor: parent.color.surface, borderWidth: 1, borderColor: parent.color.border }}>
           <Text variant="small" style={{ color: parent.color.ink2 }}>
-            {`Add the first moment for ${name}.`}
+            {filter === 'All' ? `Add the first moment for ${name}.` : `No ${filter.toLowerCase()} moments yet.`}
           </Text>
         </View>
       )}

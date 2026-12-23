@@ -2,11 +2,14 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 
 import { getFamily, listInviteRequests } from '@/api/endpoints/family';
 import { keys } from '@/queries/keys';
+import { useSession } from '@/session/SessionProvider';
 
 export function useFamily() {
+  const { activeChild } = useSession();
+  const profileId = activeChild?.profile_id ?? 0;
   return useQuery({
-    queryKey: keys.family,
-    queryFn: ({ signal }) => getFamily(signal),
+    queryKey: [...keys.family, profileId],
+    queryFn: ({ signal }) => getFamily(profileId > 0 ? profileId : undefined, signal),
   });
 }
 

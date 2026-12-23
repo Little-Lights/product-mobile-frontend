@@ -20,12 +20,15 @@ import { TopBar } from '@/components/ui/top-bar';
 import { useToast } from '@/components/ui/toast';
 import { Avatar } from '@/components/ui/avatar';
 import { House, Paper } from '@/features/onboarding/auth-screens';
+import { WhiteCard } from '@/features/care/lighthouse-parts';
+import { roleCanDo, roleLabel } from '@/features/family/format';
 import { keys } from '@/queries/keys';
 import { useOnline } from '@/queries/use-online';
-import { clearInvite, holdInvite, peekInvite, type HeldInvite } from '@/session/invite-hold';
+import { clearInvite, emailMatchesHint, holdInvite, peekInvite, type HeldInvite } from '@/session/invite-hold';
+import { finishHeldInvite } from '@/session/finish-invite';
 import { useSession } from '@/session/SessionProvider';
 import { Text } from '@/theme/text';
-import { fontFamily, parent, shadow } from '@/theme/tokens';
+import { fontFamily, geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 import { firstWord } from '@/utils/name';
 
@@ -187,13 +190,13 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function goAfterPreview(router: ReturnType<typeof useRouter>, signedIn: boolean, hasName: boolean) {
+function goAfterPreview(router: ReturnType<typeof useRouter>, signedIn: boolean, hasName: boolean, intent: 'signup' | 'login' = 'signup') {
   if (signedIn) {
     if (!hasName) router.push({ pathname: '/(auth)/your-name', params: { invite: '1' } } as Href);
     else router.push('/(invite)/hi' as Href);
     return;
   }
-  router.push({ pathname: '/(auth)/email', params: { intent: 'signup', invite: '1' } } as Href);
+  router.push({ pathname: '/(auth)/email', params: { intent, invite: '1' } } as Href);
 }
 
 function BlockedInvite({ message }: { message: string }) {
@@ -223,7 +226,9 @@ export function InviteLanding({ code }: { code: string }) {
   const router = useRouter();
   const session = useSession();
   const layout = useLayout();
-  const trimmed = code.trim();
+  const trimmed = normalizeInviteCode(code) ?? code.trim();
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState('');
   const preview = useQuery({
     queryKey: keys.invitePreview(trimmed),
     queryFn: ({ signal }) => previewInvitation(trimmed, signal),
@@ -259,6 +264,10 @@ export function InviteLanding({ code }: { code: string }) {
   }
 
   if (preview.isError) {
+    const missing =
+      preview.error instanceof ApiError &&
+      (preview.error.status === 404 || preview.error.code === 'not_found' || preview.error.code === 'invite_not_found');
+    if (missing) return <BlockedInvite message="This invite can't be used. Check the code, or ask for a new one." />;
     const offline = preview.error instanceof ApiError && preview.error.code === 'offline';
     return (
       <Screen
@@ -285,8 +294,38 @@ export function InviteLanding({ code }: { code: string }) {
 
   const inviter = data.inviterName || 'Someone';
   const who = firstWord(data.inviterName) || 'They';
-  const lines = seeLines(data);
+  const child = data.childName || 'their child';
   const ring = '#F7E6CB';
+  const signedIn = session.status === 'signed-in';
+  const myEmail = session.me?.user.email ?? '';
+  const emailOk = !signedIn || !data.emailMasked || emailMatchesHint(myEmail, data.emailMasked);
+  const wrongEmail = signedIn && data.emailMasked && !emailOk;
+  const role = roleLabel(data.role);
+  const canDo = roleCanDo(data.role);
+
+  const startAuth = (intent: 'signup' | 'login') => {
+    holdInvite(data);
+    goAfterPreview(router, false, false, intent);
+  };
+
+  const joinNow = async () => {
+    if (joining) return;
+    setJoining(true);
+    setJoinError('');
+    holdInvite(data);
+    try {
+      if (!session.me?.profile.name?.trim()) {
+        router.push({ pathname: '/(auth)/your-name', params: { invite: '1' } } as Href);
+        return;
+      }
+      await finishHeldInvite(session);
+      router.replace('/(tabs)/today' as Href);
+    } catch (caught) {
+      setJoinError(caught instanceof ApiError ? caught.message : messageFor('internal_error'));
+    } finally {
+      setJoining(false);
+    }
+  };
 
   return (
     <Paper>
@@ -304,66 +343,70 @@ export function InviteLanding({ code }: { code: string }) {
             </View>
           </View>
           <View style={{ marginTop: 12, alignItems: 'center' }}>
-            <Text style={{ fontFamily: fontFamily.geist400, fontSize: 14.5, lineHeight: 20, color: ink2 }}>{inviter} invited you</Text>
+            <Text style={{ ...geist('400'), fontSize: 14.5, lineHeight: 20, color: ink2 }}>{inviter} invited you</Text>
             <Text
               accessibilityRole="header"
               style={{
                 marginTop: 2,
-                fontFamily: fontFamily.geist600,
+                ...geist('700'),
                 fontSize: layout.width < 360 ? 26 : 29,
                 lineHeight: 35,
                 letterSpacing: -1,
                 color: ink,
                 textAlign: 'center',
               }}>
-              {data.childName ? `Join ${data.childName}'s ` : 'Join this '}
-              <Text style={{ fontFamily: fontFamily.serifItalic, fontSize: layout.width < 360 ? 32 : 35, lineHeight: layout.width < 360 ? 32 : 35, letterSpacing: -0.3, color: ink }}>family</Text>
+              You're invited to{'\n'}
+              {child}'s circle
             </Text>
             <Text
               style={{
-                marginTop: 4,
-                fontFamily: fontFamily.geist400,
+                marginTop: 8,
+                ...geist('400'),
                 fontSize: 15,
                 lineHeight: 21,
                 color: ink2,
                 textAlign: 'center',
-                maxWidth: 300,
+                maxWidth: 320,
               }}>
-              {who === 'They' ? 'They choose' : `${who} chooses`} what you see, and can change it any time.
+              {who} invited you as <Text style={{ ...geist('700'), fontSize: 15, lineHeight: 21, color: ink }}>{role}</Text>
+              {` · ${canDo}`}
             </Text>
           </View>
-          <View
-            style={{
-              marginTop: 16,
-              backgroundColor: parent.color.surface,
-              borderRadius: 22,
-              borderWidth: 1,
-              borderColor: parent.color.border,
-              paddingHorizontal: 16,
-              paddingVertical: 6,
-              ...shadow('e1'),
-            }}>
-            <Text style={{ marginTop: 6, fontFamily: fontFamily.geist600, fontSize: 13, lineHeight: 18, color: ink2 }}>
-              As {roleAs(data.role)}, you can see
-            </Text>
-            {lines.length === 0 ? (
-              <Text style={{ paddingVertical: 12, fontSize: 15, lineHeight: 21, color: ink2 }}>
-                {who} chooses what you see, and can change it any time.
-              </Text>
-            ) : (
-              lines.map((row) => (
-                <View key={row.title} style={{ flexDirection: 'row', gap: 13, paddingVertical: 9, alignItems: 'flex-start' }}>
-                  <View style={{ marginTop: -2 }}>
-                    <Art id={row.icon} size={34} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: fontFamily.geist600, fontSize: 15, lineHeight: 20, letterSpacing: -0.2, color: ink }}>{row.title}</Text>
-                    <Text style={{ fontFamily: fontFamily.geist400, fontSize: 13.5, lineHeight: 18, color: ink3, marginTop: 2 }}>{row.line}</Text>
-                  </View>
+          <View style={{ marginTop: 16 }}>
+            <WhiteCard>
+              <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 14, alignItems: 'flex-start' }}>
+                <Icon name="mail-envelope" size={20} color={ink2} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...geist('600'), fontSize: 15, lineHeight: 20, color: ink }}>Invite sent to</Text>
+                  <Text style={{ ...geist('400'), fontSize: 13.5, lineHeight: 18, color: ink3, marginTop: 2 }}>
+                    {data.emailMasked || 'the email on this invite'}
+                  </Text>
                 </View>
-              ))
-            )}
+              </View>
+              <View style={{ height: 1, backgroundColor: parent.color.border }} />
+              <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 14, alignItems: 'flex-start' }}>
+                <Icon name="lock-outline" size={20} color={ink2} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...geist('600'), fontSize: 15, lineHeight: 20, color: ink }}>
+                    Code {data.code} · Valid 24h
+                  </Text>
+                  <Text style={{ ...geist('400'), fontSize: 13.5, lineHeight: 18, color: ink3, marginTop: 2 }}>
+                    Sign up with this email to join
+                  </Text>
+                </View>
+              </View>
+            </WhiteCard>
           </View>
+          {wrongEmail ? (
+            <Text style={{ marginTop: 14, ...geist('500'), fontSize: 14.5, lineHeight: 20, color: parent.color.dangerInk, textAlign: 'center' }}>
+              This invite was sent to a different email. Log in with the address it was sent to.
+            </Text>
+          ) : null}
+          {joinError ? (
+            <Text style={{ marginTop: 14, ...geist('500'), fontSize: 14.5, lineHeight: 20, color: parent.color.dangerInk, textAlign: 'center' }}>
+              {joinError}
+            </Text>
+          ) : null}
         </Frame>
       </ScrollView>
       <View
@@ -377,51 +420,33 @@ export function InviteLanding({ code }: { code: string }) {
           alignItems: 'center',
         }}>
         <View style={{ width: '100%', maxWidth: layout.device === 'tablet' ? 480 : undefined, paddingHorizontal: layout.pad, gap: 10 }}>
-          <Button
-            label="Continue with email"
-            onPress={() => {
-              holdInvite(data);
-              goAfterPreview(router, session.status === 'signed-in', Boolean(session.me?.profile.name?.trim()));
-            }}
-          />
-          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
-            <Text style={{ fontSize: 13, color: ink3 }}>Coming soon:</Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: 6,
-                height: 32,
-                paddingHorizontal: 12,
-                borderRadius: 999,
-                backgroundColor: 'rgba(255,255,255,0.55)',
-                borderWidth: 1,
-                borderColor: 'rgba(160,130,90,0.18)',
-                alignItems: 'center',
-              }}>
-              <Icon name="brand-apple" size={15} color={ink3} />
-              <Text style={{ fontSize: 13, fontFamily: fontFamily.geist500, color: ink3 }}>Apple</Text>
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: 6,
-                height: 32,
-                paddingHorizontal: 12,
-                borderRadius: 999,
-                backgroundColor: 'rgba(255,255,255,0.55)',
-                borderWidth: 1,
-                borderColor: 'rgba(160,130,90,0.18)',
-                alignItems: 'center',
-              }}>
-              <Icon name="brand-google" size={15} color={ink3} />
-              <Text style={{ fontSize: 13, fontFamily: fontFamily.geist500, color: ink3 }}>Google</Text>
-            </View>
-          </View>
-          {data.emailMasked ? (
-            <Text style={{ fontFamily: fontFamily.geist400, fontSize: 13, lineHeight: 18, color: ink3, textAlign: 'center', marginTop: -6 }}>
-              Invite sent to {data.emailMasked}
-            </Text>
-          ) : null}
+          {wrongEmail ? (
+            <Button
+              label="Use a different email"
+              onPress={() => {
+                holdInvite(data);
+                void session.signOutQuiet().then(() => {
+                  router.replace({ pathname: '/(auth)/email', params: { intent: 'login', invite: '1' } } as Href);
+                });
+              }}
+            />
+          ) : signedIn && emailOk ? (
+            <Button
+              label={`Join ${child}'s circle`}
+              loading={joining}
+              disabled={joining}
+              onPress={() => void joinNow()}
+            />
+          ) : (
+            <>
+              <Button label="Create account & join" onPress={() => startAuth('signup')} />
+              <Button
+                label="I already have an account — Log in"
+                variant="white"
+                onPress={() => startAuth('login')}
+              />
+            </>
+          )}
         </View>
       </View>
     </Paper>
@@ -453,7 +478,7 @@ export function JoinFamily() {
         return;
       }
       holdInvite(preview);
-      router.push('/(invite)/who' as Href);
+      router.push(`/i/${encodeURIComponent(normalized)}` as Href);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'offline') {
         setOffline(true);
@@ -523,7 +548,7 @@ export function JoinFamily() {
             setError('');
             setOffline(false);
           }}
-          placeholder="e.g. LUMI-4821"
+          placeholder="e.g. LL-8492"
           autoCapitalize="characters"
           returnKeyType="go"
           onSubmit={() => void join()}
@@ -712,11 +737,7 @@ export function InviteHi() {
           }
         }
       }
-      clearInvite();
-      const kids = await session.refreshChildren().catch(() => session.children);
-      const chosen =
-        accepted.child_id && kids.some((row) => row.id === accepted.child_id) ? accepted.child_id : kids[0]?.id;
-      if (chosen) session.setActiveChildId(chosen);
+      await finishHeldInvite(session, accepted.child_id);
       router.replace('/(tabs)/today' as Href);
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'offline') setOffline(true);
@@ -738,7 +759,13 @@ export function InviteHi() {
           onPress={() => void seeDay()}
         />
       }>
-      <TopBar onBack={() => router.back()} />
+      <TopBar
+        onBack={() => {
+          const email = session.me?.user.email ?? '';
+          if (email && invite.emailMasked && !emailMatchesHint(email, invite.emailMasked)) clearInvite();
+          router.back();
+        }}
+      />
       <View style={{ alignItems: 'center', marginTop: 44 }}>
         <View style={{ width: 124, height: 124 }}>
           <View style={{ position: 'absolute', left: -53, top: -53 }} pointerEvents="none">

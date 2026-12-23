@@ -18,6 +18,7 @@ import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { readLastEmail } from '@/session/prefs';
 import { clearInvite, emailMatchesHint, peekInvite } from '@/session/invite-hold';
+import { finishHeldInvite } from '@/session/finish-invite';
 import { useSession } from '@/session/SessionProvider';
 import { Text } from '@/theme/text';
 import { firstWord } from '@/utils/name';
@@ -204,7 +205,11 @@ function AuthBody({
 export function WelcomeScreen() {
   const layout = useLayout();
   const router = useRouter();
+  const session = useSession();
   const bottomGap = Math.max(layout.insets.bottom, 16) + 8;
+  useEffect(() => {
+    if (session.status === 'signed-in') router.replace('/' as Href);
+  }, [router, session.status]);
   return (
     <Paper warm>
       <View style={{ flex: 1 }}>
@@ -368,7 +373,7 @@ export function EmailScreen() {
   const intent = params.intent === 'login' ? 'login' : 'signup';
   const routedEmail = typeof params.email === 'string' ? params.email : '';
   const joining = peekInvite();
-  const login = intent === 'login' && !joining;
+  const login = intent === 'login';
   const [email, setEmail] = useState(routedEmail);
   const [emailReady, setEmailReady] = useState(!login || routedEmail.length > 0);
   const [error, setError] = useState('');
@@ -412,7 +417,7 @@ export function EmailScreen() {
         pathname: '/(auth)/email-code',
         params: {
           email: email.trim(),
-          intent: joining ? 'signup' : intent,
+          intent,
           invite: joining ? '1' : '',
           resend: String(started.resend_after_seconds ?? 60),
         },
@@ -636,7 +641,7 @@ export function EmailCodeScreen() {
   function changeEmail() {
     router.replace({
       pathname: '/(auth)/email',
-      params: { intent: inviteMode ? 'signup' : intent, email, invite: inviteMode ? '1' : '' },
+      params: { intent, email, invite: inviteMode ? '1' : '' },
     } as Href);
   }
 
@@ -682,8 +687,16 @@ export function EmailCodeScreen() {
       if (peekInvite()) {
         if (!result.profile.name?.trim()) {
           router.replace({ pathname: '/(auth)/your-name', params: { invite: '1' } } as Href);
-        } else {
-          router.replace('/(invite)/hi' as Href);
+          return;
+        }
+        try {
+          await finishHeldInvite(session, result.joined?.child_id);
+          router.replace('/(tabs)/today' as Href);
+        } catch (caught) {
+          submitted.current = '';
+          toast.show({
+            title: caught instanceof ApiError ? caught.message : messageFor('internal_error'),
+          });
         }
         return;
       }
@@ -985,8 +998,10 @@ export function YourNameScreen() {
                       },
                     });
                   }
-                  if (peekInvite()) router.replace('/(invite)/hi' as Href);
-                  else router.replace('/(setup)/privacy' as Href);
+                  if (peekInvite()) {
+                    await finishHeldInvite(session);
+                    router.replace('/(tabs)/today' as Href);
+                  } else router.replace('/(setup)/privacy' as Href);
                 } catch (caught) {
                   toast.show({
                     title: caught instanceof ApiError ? caught.message : messageFor('internal_error'),

@@ -171,12 +171,15 @@ export function postOccurrence(body: OccurrenceBody, signal?: AbortSignal) {
 }
 
 export type DayItemPatch = {
+  title?: string;
   paused?: boolean;
   time_local?: string;
   timezone?: string;
   on_date?: string;
   days?: string[];
   location?: string | null;
+  with_name?: string | null;
+  notes?: string | null;
   remind?: boolean;
   remind_before_min?: number | null;
 };

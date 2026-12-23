@@ -9,10 +9,12 @@ import { getMe } from '@/api/endpoints/me';
 import { ApiError, messageFor } from '@/api/errors';
 import type { ChildRead, Me } from '@/api/schemas';
 import { useToast } from '@/components/ui/toast';
+import { unregisterForPush } from '@/features/notifications/push';
 import { queryClient } from '@/queries/client';
 import { keys } from '@/queries/keys';
 import { clearOfflineStore } from '@/offline/store';
 import { clearActiveChildId, readActiveChildId, writeActiveChildId, writeLastEmail } from '@/session/prefs';
+import { peekInvite, restoreInviteHold } from '@/session/invite-hold';
 import { SessionContext, type SessionApi, type SessionStatus } from '@/session/session-context';
 
 export { useSession } from '@/session/session-context';
@@ -56,6 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const restore = async () => {
+      await restoreInviteHold();
       try {
         const next = await getMe();
         if (cancelled) return;
@@ -145,7 +148,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return started;
       },
       verifyCode: async (email, code) => {
-        const result = await verifyEmail({ email, code });
+        const held = peekInvite();
+        const result = await verifyEmail({
+          email,
+          code,
+          ...(held?.code ? { invitation_code: held.code } : {}),
+        });
         void writeLastEmail(email);
         const next: Me = {
           user: {
@@ -166,7 +174,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           const listed = await listChildren();
           client.setQueryData(keys.children, listed);
           setKids(listed.children);
-          const first = listed.children[0]?.id ?? 0;
+          const joinedId = result.joined?.child_id ?? 0;
+          const first =
+            joinedId && listed.children.some((row) => row.id === joinedId)
+              ? joinedId
+              : listed.children[0]?.id ?? 0;
           if (first) {
             setActiveId(first);
             void writeActiveChildId(first);
@@ -184,6 +196,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         try {
+          await unregisterForPush();
+        } catch {
+          // Token removal is best-effort.
+        }
+        try {
           await logout();
         } catch {
           // Still clear local session.
@@ -197,6 +214,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         router.replace('/(auth)/welcome' as Href);
       },
       signOutQuiet: async () => {
+        try {
+          await unregisterForPush();
+        } catch {
+          // Token removal is best-effort.
+        }
         try {
           await logout();
         } catch {

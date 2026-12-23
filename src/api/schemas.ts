@@ -56,6 +56,13 @@ export const authResultSchema = z.object({
   profile: authProfileSchema,
   is_new_user: z.boolean(),
   message: z.string(),
+  joined: z
+    .object({
+      child_id: omittedInt,
+      profile_id: omittedInt,
+      role: omittedString,
+    })
+    .optional(),
 });
 
 export const profileUpdateResultSchema = z.object({
@@ -337,6 +344,7 @@ export const invitePreviewSchema = z.object({
   label: z.string().nullable().optional(),
   email_hint: z.string().nullable().optional(),
   invited_email_masked: z.string().nullable().optional(),
+  expires_at: omittedString,
   can_day: z.boolean().optional(),
   can_notes: z.boolean().optional(),
   can_calm_plan: z.boolean().optional(),
@@ -686,6 +694,7 @@ export const invitationSchema = z.object({
   expires_at: omittedString,
   state: omittedString,
   code: omittedString,
+  link: omittedString,
   detail: omittedString,
 });
 
@@ -811,5 +820,173 @@ export type FamilyMember = z.infer<typeof familyMemberSchema>;
 export type FamilyRead = z.infer<typeof familySchema>;
 export type InviteRequestRead = z.infer<typeof inviteRequestSchema>;
 export type DayItemList = z.infer<typeof dayItemListSchema>;
+
+export const notificationSchema = z.object({
+  id: z.number().int(),
+  child_id: z.number().int().nullable().optional(),
+  category: z.string(),
+  kind: z.string(),
+  title: z.string(),
+  body: z.string(),
+  href: z.string().nullable().optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
+  read: z.boolean(),
+  created_at: z.string().nullable().optional(),
+});
+
+export const notificationListSchema = z.object({
+  notifications: z.array(notificationSchema),
+  unread_count: z.number().int(),
+});
+
+export const unreadCountSchema = z.object({
+  unread_count: z.number().int(),
+});
+
+export const notificationPrefsSchema = z.object({
+  push_enabled: z.boolean(),
+  in_app_enabled: z.boolean(),
+  email_enabled: z.boolean().default(true),
+  guardian: z.boolean(),
+  learning: z.boolean(),
+  calendar: z.boolean(),
+  care: z.boolean(),
+  safety: z.boolean(),
+  activity: z.boolean(),
+});
+
+export const pushTokenSchema = z.object({
+  id: z.number().int(),
+  token: z.string(),
+  device_id: z.string().nullable().optional(),
+  platform: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
+  last_seen_at: z.string().nullable().optional(),
+});
+
+export type AppNotification = z.infer<typeof notificationSchema>;
+export type NotificationList = z.infer<typeof notificationListSchema>;
+export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
+
+export const medicalHistoryNoteSchema = z.object({
+  source: z.enum(['condition', 'allergy']),
+  id: z.number().int(),
+  name: z.string(),
+  detail: omittedString,
+  kind: omittedString,
+});
+
+export const medicalHistoryVisitSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  date_iso: omittedString,
+  outcome: omittedString,
+  with_name: omittedString,
+});
+
+export const medicalHistoryDoctorSchema = z.object({
+  id: omittedInt,
+  name: z.string(),
+  role: omittedString,
+  clinic: omittedString,
+  phone: omittedString,
+});
+
+export const medicalHistorySchema = z.object({
+  child_id: z.number().int(),
+  role: z.string(),
+  permissions: z.object({ can_edit: z.boolean() }),
+  conditions_and_notes: z.array(medicalHistoryNoteSchema),
+  past_visits: z.array(medicalHistoryVisitSchema),
+  doctors: z.array(medicalHistoryDoctorSchema),
+});
+
+export const careConditionSchema = z.object({
+  id: z.number().int(),
+  child_id: z.number().int().optional(),
+  name: z.string(),
+  note: omittedString,
+  kind: omittedString,
+  sort_order: z.number().int().optional(),
+  created_at: omittedString,
+  updated_at: omittedString,
+});
+
+export const seizureStepSchema = z.object({
+  title: z.string(),
+  detail: omittedString,
+});
+
+export const seizurePlanSchema = z.object({
+  exists: z.boolean(),
+  banner_title: z.string().optional(),
+  banner_body: z.string().optional(),
+  looks_like: z.array(z.string()).optional(),
+  steps: z.array(seizureStepSchema).optional(),
+  medicine_location: omittedString,
+  rescue_medicine: z
+    .object({
+      id: z.number().int(),
+      name: z.string(),
+      dose: omittedString,
+    })
+    .nullable()
+    .optional(),
+  emergency_contacts: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        name: z.string(),
+        role: omittedString,
+        phone: omittedString,
+        clinic: omittedString,
+      }),
+    )
+    .optional(),
+  updated_at: omittedString,
+  permissions: z.object({ can_edit: z.boolean() }).optional(),
+});
+
+export const accessHistoryShareSchema = z.object({
+  type: z.literal('share'),
+  id: z.number().int(),
+  recipient: z.string(),
+  status_label: omittedString,
+  view_count: z.number().int().optional(),
+  expires_at: omittedString,
+  can_revoke: z.boolean().optional(),
+});
+
+export const accessHistoryMemberSchema = z.object({
+  type: z.literal('member'),
+  member_id: z.number().int(),
+  name: omittedString,
+  role: omittedString,
+  label: omittedString,
+  avatar_url: omittedString,
+  avatar_art_id: omittedString,
+  access_label: omittedString,
+});
+
+export const accessHistoryActivitySchema = z.object({
+  id: z.union([z.number().int(), z.string()]),
+  kind: z.string(),
+  title: z.string(),
+  detail: omittedString,
+  actor_name: omittedString,
+  actor_avatar: omittedString,
+  created_at: omittedString,
+});
+
+export const accessHistorySchema = z.object({
+  active_count: z.number().int(),
+  active_links: z.array(z.union([accessHistoryShareSchema, accessHistoryMemberSchema])),
+  recent_activity: z.array(accessHistoryActivitySchema),
+});
+
+export type MedicalHistoryRead = z.infer<typeof medicalHistorySchema>;
+export type CareConditionRead = z.infer<typeof careConditionSchema>;
+export type SeizurePlanRead = z.infer<typeof seizurePlanSchema>;
+export type AccessHistoryRead = z.infer<typeof accessHistorySchema>;
 
 void apiRoles;

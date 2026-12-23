@@ -13,7 +13,7 @@ import {
   type InvitationRead,
 } from '@/api/schemas';
 
-export type InviteRole = 'FAMILY' | 'CARER' | 'THERAPIST' | 'SCHOOL';
+export type InviteRole = 'PARENT' | 'FAMILY' | 'CARER' | 'THERAPIST' | 'SCHOOL';
 
 export type InvitationBody = {
   email: string;
@@ -22,8 +22,12 @@ export type InvitationBody = {
   child_id?: number;
 };
 
-export function getFamily(signal?: AbortSignal) {
-  return apiFetch('GET', ROUTES.child.family.path, { schema: familySchema, signal });
+export function getFamily(profileId?: number, signal?: AbortSignal) {
+  return apiFetch('GET', ROUTES.child.family.path, {
+    query: profileId && profileId > 0 ? { profile_id: profileId } : undefined,
+    schema: familySchema,
+    signal,
+  });
 }
 
 export function createInvitation(body: InvitationBody, signal?: AbortSignal): Promise<InvitationRead> {

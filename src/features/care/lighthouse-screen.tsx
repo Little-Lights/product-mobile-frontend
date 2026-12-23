@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { ApiError } from '@/api/errors';
 import { Avatar } from '@/components/ui/avatar';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Icon } from '@/components/ui/icon';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
@@ -422,9 +423,29 @@ function MedicalTab({
   carer?: boolean;
   onEdit: (target: EditTarget) => void;
 }) {
+  const router = useRouter();
   const allergyText = allergiesLine(record.allergies);
   return (
     <View>
+      <View style={{ marginTop: 16 }}>
+        <WhiteCard>
+          <GroupRow
+            title="Medical history"
+            detail="Conditions, past visits & doctors"
+            art={careArt.folder}
+            onPress={() => router.push('/(tabs)/care/medical-history' as Href)}
+            right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />}
+          />
+          <GroupRow
+            title="Seizure plan"
+            detail="What to do if a seizure starts"
+            art={careArt.shield}
+            last
+            onPress={() => router.push('/(tabs)/care/seizure-plan' as Href)}
+            right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />}
+          />
+        </WhiteCard>
+      </View>
       {record.allergies.length ? (
         <Pressable onPress={editing ? () => onEdit({ kind: 'allergy', id: record.allergies[0]?.id }) : undefined}>
           <View

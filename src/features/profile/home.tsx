@@ -180,6 +180,12 @@ export function ProfileHome({ asSettings = false }: { asSettings?: boolean }) {
       <SectionLabel>App</SectionLabel>
       <List>
         <InfoRow
+          title="Notifications"
+          detail="Alerts, reminders, and what to send"
+          leading={<Image source={require('../../../assets/images/family/bell.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          onPress={() => router.push('/settings/notifications' as Href)}
+        />
+        <InfoRow
           title="Child mode PIN"
           detail="Change PIN, or reset it by email"
           leading={<Image source={require('../../../assets/images/profile/v12-screens-ico-key.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}

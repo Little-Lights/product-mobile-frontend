@@ -14,7 +14,7 @@ export const journeyMomentSchema = z.object({
   child_id: z.number().int().optional(),
   title: z.string(),
   body: z.string().optional(),
-  tag: z.enum(['Milestone', 'From Today', 'School', 'Home', 'Therapy']),
+  tag: z.enum(['Milestone', 'From Today', 'School', 'Home', 'Therapy', 'Medical', 'Progress']),
   date_iso: z.string(),
   author_id: omittedInt,
   author_name: z.string().optional(),

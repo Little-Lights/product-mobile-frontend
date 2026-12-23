@@ -6,7 +6,7 @@ import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
 import { useCareAccess } from '@/features/care/carer-access';
 import { helpArt } from '@/features/care/calm-plan-art';
-import { useCalmPlan, type WhatHelps } from '@/features/care/calm-plan-store';
+import { pleaseDontItems, useCalmPlan, type WhatHelps } from '@/features/care/calm-plan-store';
 import { HeaderBack, HeaderPill, LighthouseHeader, WhiteCard } from '@/features/care/lighthouse-parts';
 import { useSession } from '@/session/SessionProvider';
 import { Text } from '@/theme/text';
@@ -21,6 +21,7 @@ export function CalmPlanScreen() {
   const canEdit = access.canEditMedical;
   const record = planQuery.data;
   const name = firstWord(activeChild?.name) || 'Child';
+  const dontItems = record ? pleaseDontItems(record.pleaseDont) : [];
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/care'));
   const goEdit = () => router.push('/(tabs)/care/calm-plan/edit' as Href);
@@ -136,17 +137,35 @@ export function CalmPlanScreen() {
       </WhiteCard>
 
       <SectionHead left="PLEASE DON'T" />
-      <View
-        style={{
-          padding: 14,
-          borderRadius: 18,
-          backgroundColor: '#FDF1EE',
-          borderWidth: 1,
-          borderColor: parent.tile.blush,
-        }}>
-        <Text style={{ ...geist('500'), fontSize: 15, lineHeight: 21, color: parent.color.ink }}>
-          {record.pleaseDont || `Add what carers should avoid while ${name} is calming down.`}
-        </Text>
+      <View style={{ gap: 8 }}>
+        {dontItems.length ? (
+          dontItems.map((item, index) => (
+            <View
+              key={`${index}-${item}`}
+              style={{
+                padding: 14,
+                borderRadius: 18,
+                backgroundColor: '#FDF1EE',
+                borderWidth: 1,
+                borderColor: parent.tile.blush,
+              }}>
+              <Text style={{ ...geist('500'), fontSize: 15, lineHeight: 21, color: parent.color.ink }}>{item}</Text>
+            </View>
+          ))
+        ) : (
+          <View
+            style={{
+              padding: 14,
+              borderRadius: 18,
+              backgroundColor: '#FDF1EE',
+              borderWidth: 1,
+              borderColor: parent.tile.blush,
+            }}>
+            <Text style={{ ...geist('500'), fontSize: 15, lineHeight: 21, color: parent.color.ink }}>
+              {`Add what carers should avoid while ${name} is calming down.`}
+            </Text>
+          </View>
+        )}
       </View>
     </Screen>
   );

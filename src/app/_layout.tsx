@@ -13,6 +13,8 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider, useToast } from '@/components/ui/toast';
+import { NotificationBridge } from '@/features/notifications/bridge';
+import '@/features/notifications/push';
 import { queryClient } from '@/queries/client';
 import { flushQueue, setQueueToast } from '@/offline/queue';
 import { SessionProvider, useSession } from '@/session/SessionProvider';
@@ -91,6 +93,7 @@ export default function RootLayout() {
             <ToastProvider>
               <SessionProvider>
                 <QueueBridge />
+                <NotificationBridge />
                 <SplashGate fontsReady={fontsReady} />
                 <StatusBar style="dark" />
                 <View style={styles.frame}>
@@ -103,6 +106,7 @@ export default function RootLayout() {
                       contentStyle: { flex: 1, backgroundColor: colors.background },
                     }}>
                     <Stack.Screen name="index" options={{ animation: 'none', gestureEnabled: false }} />
+                    <Stack.Screen name="share/[token]" options={{ animation: 'none', gestureEnabled: false }} />
                     <Stack.Screen
                       name="add"
                       options={{

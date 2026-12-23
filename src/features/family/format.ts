@@ -60,6 +60,52 @@ export function roleCode(role: string | null | undefined): string {
   return (role ?? '').trim().toUpperCase();
 }
 
+export function circleRolePill(role: string | null | undefined, owner: boolean): string {
+  if (owner) return 'You · Owner';
+  switch (roleCode(role)) {
+    case 'PARENT':
+      return 'Parent · Co-parent';
+    case 'FAMILY':
+    case 'GUARDIAN':
+      return 'Family · View & notes';
+    case 'CARER':
+      return 'Carer · Routines & meds';
+    case 'THERAPIST':
+      return 'Therapist';
+    case 'SCHOOL':
+      return 'School';
+    default:
+      return roleLabel(role);
+  }
+}
+
+export function pendingInviteLine(role: string | null | undefined, expiresAt: string | null | undefined, state: string | null | undefined): string {
+  const label = roleLabel(role);
+  if (state === 'expired') return `${label} · Expired`;
+  const hours = hoursUntil(expiresAt);
+  if (hours == null) return `${label} · Expires in 24h`;
+  if (hours <= 0) return `${label} · Expired`;
+  return `${label} · Expires in ${hours}h`;
+}
+
+export function roleCanDo(role: string | null | undefined): string {
+  switch (roleCode(role)) {
+    case 'PARENT':
+      return 'full access';
+    case 'FAMILY':
+    case 'GUARDIAN':
+      return 'View day, care & notes';
+    case 'CARER':
+      return 'Routines & log medicines';
+    case 'THERAPIST':
+      return 'Shared care';
+    case 'SCHOOL':
+      return 'Shared Lighthouse';
+    default:
+      return 'what they were invited to see';
+  }
+}
+
 export function roleLabel(role: string | null | undefined): string {
   switch (roleCode(role)) {
     case 'PARENT':

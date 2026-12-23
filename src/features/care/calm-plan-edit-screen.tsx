@@ -11,14 +11,17 @@ import { ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import {
+  addPleaseDont,
   addSign,
   addTrySaying,
   addWhatHelps,
+  pleaseDontItems,
+  removePleaseDontItem,
   removeSign,
   removeTrySaying,
   removeWhatHelps,
   toggleShowOnPip,
-  updatePleaseDont,
+  updatePleaseDontItem,
   updateTrySaying,
   updateWhatHelps,
   useCalmPlan,
@@ -36,7 +39,7 @@ type Sheet =
   | { kind: 'sign' }
   | { kind: 'help'; item?: WhatHelps | null }
   | { kind: 'phrase'; item?: TrySaying | null }
-  | { kind: 'dont' };
+  | { kind: 'dont'; item?: { index: number; text: string } | null };
 
 export function CalmPlanEditScreen() {
   const router = useRouter();
@@ -46,6 +49,7 @@ export function CalmPlanEditScreen() {
   const cache = useCalmPlanCache();
   const record = planQuery.data;
   const name = firstWord(activeChild?.name) || 'Child';
+  const dontItems = record ? pleaseDontItems(record.pleaseDont) : [];
   const [sheet, setSheet] = useState<Sheet | null>(null);
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/care/calm-plan' as Href));
@@ -207,24 +211,46 @@ export function CalmPlanEditScreen() {
         </Pressable>
       </WhiteCard>
 
-      <SectionHead left="PLEASE DON'T" />
-      <Pressable
-        onPress={() => setSheet({ kind: 'dont' })}
-        style={{
-          padding: 14,
-          borderRadius: 18,
-          backgroundColor: '#FDF1EE',
-          borderWidth: 1,
-          borderColor: parent.tile.blush,
-        }}>
-        <Text style={{ ...geist('500'), fontSize: 15, lineHeight: 21, color: parent.color.ink }}>
-          {record.pleaseDont || `Add what carers should avoid while ${name} is calming down.`}
-        </Text>
-      </Pressable>
+      <SectionHead left="PLEASE DON'T" right="Tap to edit or remove" />
+      <View style={{ gap: 8 }}>
+        {dontItems.map((item, index) => (
+          <Pressable
+            key={`${index}-${item}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${item}`}
+            onPress={() => setSheet({ kind: 'dont', item: { index, text: item } })}
+            style={{
+              padding: 14,
+              borderRadius: 18,
+              backgroundColor: '#FDF1EE',
+              borderWidth: 1,
+              borderColor: parent.tile.blush,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+            }}>
+            <Text style={{ ...geist('500'), flex: 1, fontSize: 15, lineHeight: 21, color: parent.color.ink }}>{item}</Text>
+            <Icon name="chevron-right" size={16} color={parent.color.ink3} />
+          </Pressable>
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add please don't"
+          onPress={() => setSheet({ kind: 'dont', item: null })}
+          style={{
+            paddingHorizontal: 14,
+            paddingVertical: 14,
+            borderRadius: 18,
+            borderWidth: 1,
+            borderStyle: 'dashed',
+            borderColor: parent.color.border2,
+          }}>
+          <Text style={{ ...geist('600'), color: parent.color.accent }}>+ Add</Text>
+        </Pressable>
+      </View>
 
       <CalmPlanSheet
         sheet={sheet}
-        pleaseDont={record.pleaseDont}
         onClose={() => setSheet(null)}
         onAddSign={(label) => {
           void apply(addSign(childId, label)).then((ok) => {
@@ -253,8 +279,14 @@ export function CalmPlanEditScreen() {
             if (ok) setSheet(null);
           });
         }}
-        onSaveDont={(text) => {
-          void apply(updatePleaseDont(childId, text)).then((ok) => {
+        onSaveDont={(text, existing) => {
+          const next = existing ? updatePleaseDontItem(childId, existing.index, text) : addPleaseDont(childId, text);
+          void apply(next).then((ok) => {
+            if (ok) setSheet(null);
+          });
+        }}
+        onRemoveDont={(item) => {
+          void apply(removePleaseDontItem(childId, item.index)).then((ok) => {
             if (ok) setSheet(null);
           });
         }}
@@ -298,9 +330,15 @@ function SectionHead({ left, right }: { left: string; right?: string }) {
   );
 }
 
+function sheetKey(sheet: Sheet | null): string {
+  if (!sheet) return 'closed';
+  if (sheet.kind === 'dont') return `dont-${sheet.item?.index ?? 'new'}`;
+  if (sheet.kind === 'help' || sheet.kind === 'phrase') return `${sheet.kind}-${sheet.item?.id ?? 'new'}`;
+  return sheet.kind;
+}
+
 function CalmPlanSheet({
   sheet,
-  pleaseDont,
   onClose,
   onAddSign,
   onSaveHelp,
@@ -308,29 +346,30 @@ function CalmPlanSheet({
   onSavePhrase,
   onRemovePhrase,
   onSaveDont,
+  onRemoveDont,
 }: {
   sheet: Sheet | null;
-  pleaseDont: string;
   onClose: () => void;
   onAddSign: (label: string) => void;
   onSaveHelp: (draft: { title: string; detail: string; childCaption: string }, existing?: WhatHelps | null) => void;
   onRemoveHelp: (item: WhatHelps) => void;
   onSavePhrase: (phrase: string, existing?: TrySaying | null) => void;
   onRemovePhrase: (item: TrySaying) => void;
-  onSaveDont: (text: string) => void;
+  onSaveDont: (text: string, existing?: { index: number; text: string } | null) => void;
+  onRemoveDont: (item: { index: number; text: string }) => void;
 }) {
   return (
     <BottomSheet visible={Boolean(sheet)} onClose={onClose}>
       <SheetBody
-        key={sheet ? `${sheet.kind}-${'item' in sheet ? sheet.item?.id ?? 'new' : 'x'}` : 'closed'}
+        key={sheetKey(sheet)}
         sheet={sheet}
-        pleaseDont={pleaseDont}
         onAddSign={onAddSign}
         onSaveHelp={onSaveHelp}
         onRemoveHelp={onRemoveHelp}
         onSavePhrase={onSavePhrase}
         onRemovePhrase={onRemovePhrase}
         onSaveDont={onSaveDont}
+        onRemoveDont={onRemoveDont}
         onClose={onClose}
       />
     </BottomSheet>
@@ -339,33 +378,34 @@ function CalmPlanSheet({
 
 function SheetBody({
   sheet,
-  pleaseDont,
   onAddSign,
   onSaveHelp,
   onRemoveHelp,
   onSavePhrase,
   onRemovePhrase,
   onSaveDont,
+  onRemoveDont,
   onClose,
 }: {
   sheet: Sheet | null;
-  pleaseDont: string;
   onAddSign: (label: string) => void;
   onSaveHelp: (draft: { title: string; detail: string; childCaption: string }, existing?: WhatHelps | null) => void;
   onRemoveHelp: (item: WhatHelps) => void;
   onSavePhrase: (phrase: string, existing?: TrySaying | null) => void;
   onRemovePhrase: (item: TrySaying) => void;
-  onSaveDont: (text: string) => void;
+  onSaveDont: (text: string, existing?: { index: number; text: string } | null) => void;
+  onRemoveDont: (item: { index: number; text: string }) => void;
   onClose: () => void;
 }) {
   const help = sheet?.kind === 'help' ? sheet.item : null;
   const saying = sheet?.kind === 'phrase' ? sheet.item : null;
+  const dontItem = sheet?.kind === 'dont' ? sheet.item : null;
   const [sign, setSign] = useState('');
   const [title, setTitle] = useState(help?.title ?? '');
   const [detail, setDetail] = useState(help?.detail ?? '');
   const [caption, setCaption] = useState(help?.childCaption ?? '');
   const [phrase, setPhrase] = useState(saying?.phrase ?? '');
-  const [dont, setDont] = useState(pleaseDont);
+  const [dont, setDont] = useState(dontItem?.text ?? '');
 
   if (!sheet) return null;
 
@@ -424,10 +464,24 @@ function SheetBody({
 
   return (
     <View>
-      <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>Please don't</Text>
-      <TextField label="Guidance for carers" value={dont} onChangeText={setDont} placeholder="Don't raise voices…" multiline autoFocus />
+      <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>
+        {dontItem ? "Edit please don't" : "Add please don't"}
+      </Text>
+      <TextField
+        label="Guidance for carers"
+        value={dont}
+        onChangeText={setDont}
+        placeholder="Don't raise voices…"
+        multiline
+        autoFocus
+      />
       <View style={{ marginTop: 16, gap: 8 }}>
-        <Button label="Save" onPress={() => onSaveDont(dont)} />
+        <Button
+          label={dontItem ? 'Save' : 'Add'}
+          onPress={() => dont.trim() && onSaveDont(dont, dontItem)}
+          disabled={!dont.trim()}
+        />
+        {dontItem ? <Button label="Remove" variant="secondary" onPress={() => onRemoveDont(dontItem)} /> : null}
         <Button label="Cancel" variant="secondary" onPress={onClose} />
       </View>
     </View>

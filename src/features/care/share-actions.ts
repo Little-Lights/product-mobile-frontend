@@ -3,8 +3,6 @@ import { Share } from 'react-native';
 import { shareLinkUrl } from '@/api/endpoints/care-share';
 import {
   createShareLink,
-  expiryLabel,
-  selectedSections,
   type LighthouseRecord,
   type ShareDraft,
   type ShareRecord,
@@ -14,16 +12,17 @@ export async function createAndShareLink(
   draft: ShareDraft,
   _record: LighthouseRecord,
   _createdBy: string,
-): Promise<ShareRecord[]> {
-  const { shares, token } = await createShareLink(draft);
-  if (!token) throw new Error('Could not create that share link.');
-  const sections = selectedSections(draft.sections)
-    .map((row) => row.hidden)
-    .join(', ');
-  const who = draft.recipient.trim() || 'a carer';
+): Promise<{ shares: ShareRecord[]; token: string; created: ShareRecord }> {
+  const result = await createShareLink(draft);
+  if (!result.token) throw new Error('Could not create that share link.');
+  return result;
+}
+
+export async function shareExistingLink(token: string): Promise<void> {
+  const url = shareLinkUrl(token);
   await Share.share({
-    title: 'Lighthouse share link',
-    message: `Lighthouse for a carer (${who}). View only · ${expiryLabel(draft.expiry)}. Includes: ${sections}. ${shareLinkUrl(token)}`,
+    title: 'Lighthouse',
+    message: url,
+    url,
   });
-  return shares;
 }

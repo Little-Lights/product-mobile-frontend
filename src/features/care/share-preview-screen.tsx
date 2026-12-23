@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -21,6 +21,7 @@ import {
   selectedSections,
   talksTabLabel,
   useLighthouse,
+  useLighthouseShares,
   type ShareSectionKey,
 } from '@/features/care/lighthouse-store';
 import { medicinesSummaryLine, useMedicines } from '@/features/care/medicines-store';
@@ -48,7 +49,17 @@ export function SharePreviewScreen() {
   const medicinesSummary = medicines.data ? medicinesSummaryLine(medicines.data) : record?.medicinesSummary;
   const sharedFoods = food.data ? foodShareFoods(food.data) : (record?.foodSummary.safeFoods ?? []);
   const sharedTip = food.data ? foodShareTip(food.data) : (record?.foodSummary.tip ?? '');
-  const draft = readShareDraft(activeChild?.id ?? 0);
+  const params = useLocalSearchParams<{ shareId?: string }>();
+  const sharesQuery = useLighthouseShares();
+  const saved = params.shareId ? sharesQuery.data?.find((row) => row.id === params.shareId) : undefined;
+  const draft = saved
+    ? {
+        childId: saved.childId,
+        recipient: saved.recipient,
+        expiry: saved.expiry,
+        sections: saved.sections,
+      }
+    : readShareDraft(activeChild?.id ?? 0);
   const sections = selectedSections(draft.sections);
   const scrollRef = useRef<{ scrollTo: (opts: { y: number; animated?: boolean }) => void } | null>(null);
   const offsets = useRef<Partial<Record<ShareSectionKey, number>>>({});
@@ -80,10 +91,18 @@ export function SharePreviewScreen() {
     );
   }
 
-  if (!record) {
+  if (!record || (params.shareId && sharesQuery.isLoading)) {
     return (
       <View style={{ flex: 1, backgroundColor: parent.color.bg, paddingTop: layout.insets.top + 12, paddingHorizontal: 20 }}>
         <Text>Loading preview…</Text>
+      </View>
+    );
+  }
+
+  if (params.shareId && !saved) {
+    return (
+      <View style={{ flex: 1, backgroundColor: parent.color.bg, paddingTop: layout.insets.top + 12, paddingHorizontal: 20 }}>
+        <Text>This share link could not be found.</Text>
       </View>
     );
   }
@@ -356,6 +375,44 @@ export function SharePreviewScreen() {
             </WhiteCard>
           </View>
         ) : null}
+
+        {cards.includes('allergies') ? (
+          <View
+            onLayout={(event) => {
+              offsets.current.allergies = event.nativeEvent.layout.y;
+            }}
+            style={{ marginBottom: 12 }}>
+            <WhiteCard tint="#FDF1EE">
+              <View style={{ padding: 14 }}>
+                <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink }}>Allergies</Text>
+                {(record?.allergies ?? []).map((row) => (
+                  <Text key={row.id} variant="small" style={{ marginTop: 8, color: parent.color.ink2 }}>
+                    {row.name}
+                    {row.severity ? ` · ${row.severity}` : ''}
+                    {row.note ? ` · ${row.note}` : ''}
+                  </Text>
+                ))}
+              </View>
+            </WhiteCard>
+          </View>
+        ) : null}
+
+        {cards.includes('seizure') ? (
+          <View
+            onLayout={(event) => {
+              offsets.current.seizure = event.nativeEvent.layout.y;
+            }}
+            style={{ marginBottom: 12 }}>
+            <WhiteCard tint="#FDF1EE">
+              <View style={{ padding: 14 }}>
+                <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink }}>Seizure plan</Text>
+                <Text variant="small" style={{ marginTop: 8, color: parent.color.ink2 }}>
+                  Stay calm, time the seizure, and follow the saved response steps.
+                </Text>
+              </View>
+            </WhiteCard>
+          </View>
+        ) : null}
       </ScrollView>
 
       <View
@@ -376,7 +433,7 @@ export function SharePreviewScreen() {
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Edit selection"
+            accessibilityLabel={saved ? 'Back' : 'Edit selection'}
             onPress={() => router.back()}
             style={({ pressed }) => ({
               flex: 1,
@@ -389,15 +446,17 @@ export function SharePreviewScreen() {
               justifyContent: 'center',
               opacity: pressed ? 0.85 : 1,
             })}>
-            <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>Edit selection</Text>
+            <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>{saved ? 'Back' : 'Edit selection'}</Text>
           </Pressable>
+          {saved ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Share link"
             onPress={() => {
-              void createAndShareLink(draft, record, parentName).then((shares) => {
+              void createAndShareLink(draft, record, parentName).then(({ shares, created }) => {
                 if (activeChild) client.setQueryData(keys.lighthouseShares(activeChild.id), shares);
                 toast.show({ title: 'Share link ready', tick: true });
+                router.push(`/(tabs)/care/share-qr?shareId=${created.id}` as Href);
               });
             }}
             style={({ pressed }) => ({
@@ -414,6 +473,7 @@ export function SharePreviewScreen() {
             <Icon name="share" size={16} color={parent.color.onPrimary} />
             <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.onPrimary }}>Share link</Text>
           </Pressable>
+          )}
         </View>
       </View>
     </View>

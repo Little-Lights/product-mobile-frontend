@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ApiError, messageFor } from '@/api/errors';
@@ -47,7 +47,17 @@ export function ShareLighthouseScreen() {
   const medicines = useMedicines();
   const medicinesDetail = medicines.data ? medicinesSummaryLine(medicines.data) : 'Medicine schedule';
   const childId = activeChild?.id ?? 0;
-  const [draft, setDraft] = useState<ShareDraft>(() => readShareDraft(childId));
+  const params = useLocalSearchParams<{ seizure?: string }>();
+  const [draft, setDraft] = useState<ShareDraft>(() => {
+    const current = readShareDraft(childId);
+    if (params.seizure === '1') {
+      return { ...current, sections: { ...current.sections, seizure: true } };
+    }
+    return current;
+  });
+  useEffect(() => {
+    if (params.seizure === '1') writeShareDraft(draft);
+  }, [draft, params.seizure]);
   const count = selectedCount(draft.sections);
   const canShare = count > 0;
   const peanut = foodAllergyName(lighthouse.data);
@@ -115,9 +125,10 @@ export function ShareLighthouseScreen() {
                 return;
               }
               void createAndShareLink(draft, lighthouse.data, firstWord(me?.profile.name) || 'Parent')
-                .then((shares) => {
+                .then(({ shares, created }) => {
                   client.setQueryData(keys.lighthouseShares(childId), shares);
                   toast.show({ title: 'Share link ready', detail: 'View only. You can stop it any time.', tick: true });
+                  router.push(`/(tabs)/care/share-qr?shareId=${created.id}` as Href);
                 })
                 .catch((caught) => {
                   toast.show({
@@ -188,7 +199,7 @@ export function ShareLighthouseScreen() {
 
       <View style={{ marginTop: 18, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ ...geist('600'), fontSize: 12, letterSpacing: 0.6, color: parent.color.ink3 }}>CHOOSE WHAT TO SHARE</Text>
-        <Text style={{ ...geist('600'), fontSize: 12, color: parent.color.success }}>{count} of 7 selected</Text>
+        <Text style={{ ...geist('600'), fontSize: 12, color: parent.color.success }}>{`${count} of ${SHARE_SECTIONS.length} selected`}</Text>
       </View>
       <WhiteCard>
         {SHARE_SECTIONS.map((row, index) => (

@@ -26,6 +26,7 @@ export function toHeldInvite(raw: InvitePreviewRaw, code: string): HeldInvite {
     role: text(raw.role),
     label: text(raw.label),
     emailMasked: text(raw.invited_email_masked) || text(raw.email_hint),
+    expiresAt: text(raw.expires_at) || undefined,
     flagsKnown: known,
     canDay: raw.can_day === true,
     canNotes: raw.can_notes === true,

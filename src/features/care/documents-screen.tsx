@@ -302,6 +302,22 @@ function DocumentSheetBody({
     if (!title.trim()) setTitle('Scanned document');
   };
 
+  const pickGallery = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return;
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    const asset = result.assets?.[0];
+    if (result.canceled || !asset?.uri) return;
+    setKind('photo');
+    setUri(asset.uri);
+    setFileName(asset.fileName ?? 'photo.jpg');
+    setMime(asset.mimeType ?? 'image/jpeg');
+    setSizeBytes(asset.fileSize ?? 0);
+    setSource('Photo');
+    setPageCount(undefined);
+    if (!title.trim()) setTitle(asset.fileName ?? 'Photo');
+  };
+
   const pickFile = async () => {
     const result = await DocumentPicker.getDocumentAsync({
       type: ['application/pdf', 'image/*'],
@@ -345,8 +361,11 @@ function DocumentSheetBody({
       />
 
       {editing ? null : (
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
-          <SourceCard title="Scan with camera" detail="Take a photo of a page" onPress={() => void pickCamera()} />
+        <View style={{ gap: 10, marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <SourceCard title="Scan with camera" detail="Take a photo of a page" onPress={() => void pickCamera()} />
+            <SourceCard title="Choose from gallery" detail="A photo already on this phone" onPress={() => void pickGallery()} />
+          </View>
           <SourceCard title="Choose PDF or photo" detail="From this phone" onPress={() => void pickFile()} />
         </View>
       )}

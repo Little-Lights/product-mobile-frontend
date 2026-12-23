@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/toast';
 import { ConfirmDeleteDialog } from '@/features/care/confirm-dialog';
 import { isCarer, useCareAccess } from '@/features/care/carer-access';
 import { WhiteCard } from '@/features/care/lighthouse-parts';
-import { useLighthouseShares, type ShareRecord } from '@/features/care/lighthouse-store';
+import { sharedSectionsLine, useLighthouseShares, type ShareRecord } from '@/features/care/lighthouse-store';
 import { CarePageHeader, SectionHead } from '@/features/care/page-header';
 import {
   activeShares,
@@ -154,12 +154,19 @@ export function SafetyScreen() {
                 alignItems: 'center',
                 gap: 10,
               }}>
-              <View style={{ flex: 1 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${share.recipient}. ${sharedSectionsLine(share.sections, activeChild)}`}
+                onPress={() => router.push(`/(tabs)/care/share-qr?shareId=${share.id}` as Href)}
+                style={{ flex: 1 }}>
                 <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>{share.recipient}</Text>
                 <Text variant="small" style={{ marginTop: 2, color: parent.color.ink2 }}>
                   {shareStatusLine(share)}
                 </Text>
-              </View>
+                <Text variant="small" style={{ marginTop: 2, color: parent.color.ink2 }}>
+                  {sharedSectionsLine(share.sections, activeChild)}
+                </Text>
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Revoke ${share.recipient}`}
@@ -204,7 +211,7 @@ export function SafetyScreen() {
               key={share.id}
               accessibilityRole="button"
               accessibilityLabel={`${share.recipient} revoked`}
-              onPress={() => router.push('/(tabs)/care/safety/revoked' as Href)}
+              onPress={() => router.push(`/(tabs)/care/safety/${share.id}` as Href)}
               style={{
                 paddingHorizontal: 14,
                 paddingVertical: 12,
@@ -214,6 +221,9 @@ export function SafetyScreen() {
               <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink3 }}>{share.recipient}</Text>
               <Text variant="small" style={{ marginTop: 2, color: parent.color.ink3 }}>
                 {shareStatusLine(share)}
+              </Text>
+              <Text variant="small" style={{ marginTop: 2, color: parent.color.ink3 }}>
+                {sharedSectionsLine(share.sections, activeChild)}
               </Text>
             </Pressable>
           ))}
@@ -229,6 +239,33 @@ export function SafetyScreen() {
           Preview revoked link
         </Text>
       </Pressable>
+
+      {!isCarer(access) ? (
+        <>
+          <SectionHead left="ACCESS" />
+          <WhiteCard>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Access history"
+              onPress={() => router.push('/(tabs)/care/access-history' as Href)}
+              style={{
+                paddingHorizontal: 14,
+                paddingVertical: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}>
+              <View>
+                <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>Access history</Text>
+                <Text variant="small" style={{ marginTop: 2, color: parent.color.ink2 }}>
+                  Who can see Care, and recent activity
+                </Text>
+              </View>
+              <Icon name="chevron-right" size={16} color={parent.color.ink3} />
+            </Pressable>
+          </WhiteCard>
+        </>
+      ) : null}
 
       <SectionHead left="DEVICE PROTECTION" />
       <WhiteCard>

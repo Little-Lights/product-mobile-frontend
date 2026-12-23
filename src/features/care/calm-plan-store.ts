@@ -44,6 +44,27 @@ export type CalmPlanRecord = {
   permissions?: { canEdit: boolean; canLogMedicines: boolean };
 };
 
+const PLEASE_DONT_LIMIT = 40;
+
+export function pleaseDontItems(pleaseDont: string): string[] {
+  return pleaseDont
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function normalizePleaseDontItem(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+export function joinPleaseDont(items: string[]): string {
+  return items
+    .map(normalizePleaseDontItem)
+    .filter(Boolean)
+    .slice(0, PLEASE_DONT_LIMIT)
+    .join('\n');
+}
+
 const CHUNK = 1600;
 const memory = new Map<number, CalmPlanRecord>();
 
@@ -282,9 +303,29 @@ export async function removeTrySaying(childId: number, id: string): Promise<Calm
   return saveCalmPlan({ ...record, trySaying: record.trySaying.filter((row) => row.id !== id) });
 }
 
-export async function updatePleaseDont(childId: number, pleaseDont: string): Promise<CalmPlanRecord> {
+export async function addPleaseDont(childId: number, text: string): Promise<CalmPlanRecord> {
   const record = requirePlan(childId);
-  return saveCalmPlan({ ...record, pleaseDont: pleaseDont.trim() });
+  const trimmed = normalizePleaseDontItem(text);
+  if (!trimmed) return record;
+  const items = pleaseDontItems(record.pleaseDont);
+  if (items.length >= PLEASE_DONT_LIMIT) return record;
+  return saveCalmPlan({ ...record, pleaseDont: joinPleaseDont([...items, trimmed]) });
+}
+
+export async function updatePleaseDontItem(childId: number, index: number, text: string): Promise<CalmPlanRecord> {
+  const record = requirePlan(childId);
+  const trimmed = normalizePleaseDontItem(text);
+  if (!trimmed) return record;
+  const items = pleaseDontItems(record.pleaseDont);
+  if (index < 0 || index >= items.length) return record;
+  items[index] = trimmed;
+  return saveCalmPlan({ ...record, pleaseDont: joinPleaseDont(items) });
+}
+
+export async function removePleaseDontItem(childId: number, index: number): Promise<CalmPlanRecord> {
+  const record = requirePlan(childId);
+  const items = pleaseDontItems(record.pleaseDont).filter((_, itemIndex) => itemIndex !== index);
+  return saveCalmPlan({ ...record, pleaseDont: joinPleaseDont(items) });
 }
 
 export function useCalmPlan() {

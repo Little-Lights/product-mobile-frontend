@@ -51,11 +51,14 @@ export function Radio({ on }: { on: boolean }) {
         width: 24,
         height: 24,
         borderRadius: 12,
-        borderWidth: on ? 7 : 1.5,
-        borderColor: on ? parent.color.ink : parent.color.border2,
-        backgroundColor: '#FFFFFF',
-      }}
-    />
+        borderWidth: on ? 0 : 1.5,
+        borderColor: parent.color.border2,
+        backgroundColor: on ? parent.color.accent : '#FFFFFF',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      {on ? <Icon name="tick" size={12} color="#FFFFFF" /> : null}
+    </View>
   );
 }
 

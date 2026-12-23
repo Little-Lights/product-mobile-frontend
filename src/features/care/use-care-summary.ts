@@ -9,6 +9,7 @@ import { foodTileSubtitle, useFood, type FoodRecord } from '@/features/care/food
 import { foodAllergyName, useLighthouse, type LighthouseRecord } from '@/features/care/lighthouse-store';
 import { journeyTileSubtitle, useJourney, type JourneyRecord } from '@/features/care/journey-store';
 import { notesTileSubtitle, useCareNotes, type CareNotesRecord } from '@/features/care/notes-store';
+import { observationsTileSubtitle, useObservations, type ObservationsRecord } from '@/features/care/observations-store';
 import {
   medicinesTileSubtitle,
   todayLogs,
@@ -22,7 +23,7 @@ import { firstWord } from '@/utils/name';
 export type CareBadgeTone = 'ok' | 'stone' | 'allergy';
 
 export type CareTile = {
-  key: 'medicines' | 'calm-plan' | 'food' | 'documents' | 'notes' | 'journey';
+  key: 'medicines' | 'calm-plan' | 'food' | 'documents' | 'notes' | 'journey' | 'observations';
   title: string;
   subtitle: string;
   href: Href;
@@ -76,6 +77,7 @@ export function careSummaryFor(
     food?: FoodRecord | null;
     calm?: CalmPlanRecord | null;
     lighthouse?: LighthouseRecord | null;
+    observations?: ObservationsRecord | null;
   },
 ): CareSummary {
   const childName = child?.name?.trim() || '';
@@ -152,6 +154,14 @@ export function careSummaryFor(
         art: careArt.journey,
         tint: '#FBF0F0',
       },
+      {
+        key: 'observations',
+        title: 'Observations',
+        subtitle: observationsTileSubtitle(extras?.observations),
+        href: '/(tabs)/care/observations' as Href,
+        art: careArt.note,
+        tint: '#F3F0E8',
+      },
     ],
   };
 }
@@ -165,6 +175,7 @@ export function useCareSummary(): CareSummary {
   const journey = useJourney();
   const food = useFood();
   const calm = useCalmPlan();
+  const observations = useObservations();
   return careSummaryFor(activeChild, medicines.data, {
     documents: documents.data,
     notes: notes.data,
@@ -172,5 +183,6 @@ export function useCareSummary(): CareSummary {
     food: food.data,
     calm: calm.data,
     lighthouse: lighthouse.data,
+    observations: observations.data,
   });
 }

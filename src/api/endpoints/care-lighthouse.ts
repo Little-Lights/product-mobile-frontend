@@ -39,6 +39,7 @@ export const careContactSchema = z.object({
   name: z.string(),
   role: z.string(),
   phone: z.string(),
+  clinic: omittedString,
   sort_order: z.number().int().optional(),
   created_at: omittedString,
   updated_at: omittedString,
@@ -128,7 +129,7 @@ export type MappedTalkRow = {
 };
 export type MappedPhraseRow = { id: string; phrase: string; meaning: string };
 export type MappedStep = { id: string; text: string };
-export type MappedContact = { id: string; name: string; role: string; phone: string };
+export type MappedContact = { id: string; name: string; role: string; phone: string; clinic?: string };
 
 export type MappedLighthouse = {
   childId: number;
@@ -173,6 +174,7 @@ export type ContactWriteBody = {
   name: string;
   role: string;
   phone: string;
+  clinic?: string | null;
   sort_order?: number;
 };
 
@@ -208,7 +210,7 @@ export function mapStep(row: CareStepRead): MappedStep {
 }
 
 export function mapContact(row: CareContactRead): MappedContact {
-  return { id: String(row.id), name: row.name, role: row.role, phone: row.phone };
+  return { id: String(row.id), name: row.name, role: row.role, phone: row.phone, clinic: row.clinic ?? undefined };
 }
 
 export function mapLighthouse(row: LighthouseRead): MappedLighthouse {

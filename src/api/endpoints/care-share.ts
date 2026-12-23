@@ -7,7 +7,17 @@ import { careItemId } from '@/api/endpoints/care-lighthouse';
 
 const omittedString = z.string().nullable().optional();
 
-export const shareSectionKeySchema = z.enum(['about', 'talks', 'medical', 'food', 'calm', 'daily', 'medicines']);
+export const shareSectionKeySchema = z.enum([
+  'about',
+  'talks',
+  'medical',
+  'food',
+  'calm',
+  'daily',
+  'medicines',
+  'allergies',
+  'seizure',
+]);
 
 export const shareReadSchema = z.object({
   id: z.number().int(),
@@ -22,7 +32,8 @@ export const shareReadSchema = z.object({
   last_opened_at: omittedString,
   created_at: omittedString,
   created_by_name: z.string().optional(),
-  token: z.string().optional(),
+  token: omittedString,
+  url: omittedString,
 });
 
 export const shareListSchema = z.object({
@@ -67,12 +78,14 @@ export type ShareWrite = {
   sections: Record<string, boolean>;
 };
 
+export type SharePatch = Partial<ShareWrite>;
+
 export type MappedShare = {
   id: string;
   childId: number;
   recipient: string;
   expiry: ShareRead['expiry'];
-  sections: Record<'about' | 'talks' | 'medical' | 'food' | 'calm' | 'daily' | 'medicines', boolean>;
+  sections: Record<'about' | 'talks' | 'medical' | 'food' | 'calm' | 'daily' | 'medicines' | 'allergies' | 'seizure', boolean>;
   createdAt: string;
   createdBy: string;
   revoked?: boolean;
@@ -80,9 +93,10 @@ export type MappedShare = {
   expiresLabel?: string;
   activityLabel?: string;
   token?: string;
+  url?: string;
 };
 
-const SECTION_KEYS = ['about', 'talks', 'medical', 'food', 'calm', 'daily', 'medicines'] as const;
+const SECTION_KEYS = ['about', 'talks', 'medical', 'food', 'calm', 'daily', 'medicines', 'allergies', 'seizure'] as const;
 
 function expiryLabel(expiresAt: string | null | undefined, expiry: ShareRead['expiry']): string {
   if (expiry === 'until-revoked') return 'Until revoked';
@@ -109,6 +123,8 @@ export function mapShare(row: ShareRead): MappedShare {
     calm: false,
     daily: false,
     medicines: false,
+    allergies: false,
+    seizure: false,
   };
   for (const key of SECTION_KEYS) {
     sections[key] = Boolean(row.sections?.[key]);
@@ -125,12 +141,13 @@ export function mapShare(row: ShareRead): MappedShare {
     revokedAt: row.revoked_at ?? undefined,
     expiresLabel: expiryLabel(row.expires_at, row.expiry),
     activityLabel: activityLabel(row),
-    token: row.token,
+    token: row.token ?? undefined,
+    url: row.url ?? undefined,
   };
 }
 
 export function shareLinkUrl(token: string): string {
-  return `${assertApiConfig()}/api/share/${encodeURIComponent(token)}`;
+  return `${assertApiConfig()}/share/${encodeURIComponent(token)}`;
 }
 
 function sharesPath(childId: number): string {
@@ -143,6 +160,14 @@ export function listShares(childId: number, signal?: AbortSignal) {
 
 export function createShare(childId: number, body: ShareWrite, signal?: AbortSignal) {
   return apiFetch('POST', sharesPath(childId), { body, schema: shareReadSchema, signal });
+}
+
+export function patchShare(childId: number, shareId: string | number, body: SharePatch, signal?: AbortSignal) {
+  return apiFetch('PATCH', `${sharesPath(childId)}/${careItemId(shareId)}`, {
+    body,
+    schema: shareReadSchema,
+    signal,
+  });
 }
 
 export function revokeShareLink(childId: number, shareId: string | number, signal?: AbortSignal) {

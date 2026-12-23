@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 
-import { peekInvite } from '@/session/invite-hold';
+import { clearInvite, emailMatchesHint, peekInvite } from '@/session/invite-hold';
 import { useSession } from '@/session/SessionProvider';
 import { parent } from '@/theme/tokens';
 
@@ -11,7 +11,7 @@ export default function Index() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!session.ready) return;
+    if (!session.ready || session.status === 'restoring') return;
     if (session.status !== 'signed-in') {
       router.replace('/(auth)/welcome' as Href);
       return;
@@ -20,19 +20,24 @@ export default function Index() {
       router.replace('/child' as Href);
       return;
     }
-    if (peekInvite()) {
-      if (!session.me?.profile.name?.trim()) {
+    const held = peekInvite();
+    if (held) {
+      const email = session.me?.user.email ?? '';
+      if (email && held.emailMasked && !emailMatchesHint(email, held.emailMasked)) {
+        clearInvite();
+      } else if (!session.me?.profile.name?.trim()) {
         router.replace({ pathname: '/(auth)/your-name', params: { invite: '1' } } as Href);
+        return;
       } else {
         router.replace('/(invite)/hi' as Href);
+        return;
       }
-      return;
     }
     if (!session.me?.profile.name?.trim()) {
       router.replace('/(auth)/your-name' as Href);
       return;
     }
-    if (session.children.length === 0) {
+    if (session.children.length === 0 && !peekInvite()) {
       router.replace('/(setup)/about' as Href);
       return;
     }
@@ -42,6 +47,7 @@ export default function Index() {
     session.childMode,
     session.children.length,
     session.me?.profile.name,
+    session.me?.user.email,
     session.ready,
     session.status,
   ]);

@@ -36,6 +36,7 @@ export function TabBar() {
   const bare =
     pathname === '/today/story' ||
     pathname === '/today/recap' ||
+    pathname.startsWith('/today/observations') ||
     pathname.startsWith('/today/routine/') ||
     pathname === '/learn/browse' ||
     pathname.startsWith('/learn/lesson') ||
@@ -125,12 +126,14 @@ export function TabBar() {
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: on }}
               onPress={() => router.navigate(tab.href as Href)}
+              android_ripple={{ color: 'rgba(27,24,21,0.08)', borderless: true, radius: 28 }}
               style={{ width: 66, alignItems: 'center', gap: 4 }}>
               <View
                 style={{
-                  width: 48,
-                  height: 30,
-                  borderRadius: 15,
+                  width: 52,
+                  height: 32,
+                  borderRadius: 16,
+                  overflow: 'hidden',
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: on ? parent.color.tabActivePill : 'transparent',

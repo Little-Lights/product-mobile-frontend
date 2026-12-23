@@ -12,6 +12,8 @@ export function CarePageHeader({
   onBack,
   onAdd,
   onEdit,
+  addLabel,
+  showChildLine = true,
 }: {
   title: string;
   childName: string;
@@ -19,6 +21,8 @@ export function CarePageHeader({
   onBack: () => void;
   onAdd?: () => void;
   onEdit?: () => void;
+  addLabel?: string;
+  showChildLine?: boolean;
 }) {
   return (
     <View style={{ paddingBottom: 8 }}>
@@ -32,14 +36,17 @@ export function CarePageHeader({
           {title}
         </Text>
         <View style={{ width: 108, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
-          {onAdd ? <IconButton name="plus-2" label="Add" onPress={onAdd} size={36} iconSize={18} /> : null}
+          {onAdd && addLabel ? <HeaderPill label={addLabel} onPress={onAdd} /> : null}
+          {onAdd && !addLabel ? <IconButton name="plus-2" label="Add" onPress={onAdd} size={36} iconSize={18} /> : null}
           {onEdit ? <HeaderPill label="Edit" onPress={onEdit} /> : null}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2 }}>
-        <Avatar name={childName} size={18} />
-        <Text style={{ ...geist('500'), fontSize: 13, color: parent.color.ink2 }}>For {childName}</Text>
-      </View>
+      {showChildLine ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2 }}>
+          <Avatar name={childName} size={18} />
+          <Text style={{ ...geist('500'), fontSize: 13, color: parent.color.ink2 }}>For {childName}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

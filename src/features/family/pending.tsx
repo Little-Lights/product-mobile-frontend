@@ -44,7 +44,7 @@ export function PendingInvite() {
   const name = invite?.label?.trim() || invite?.email?.trim() || '';
   const who = firstWord(name) || name;
   const paint = roleColors(invite?.role);
-  const code = (cached.data ?? '').trim();
+  const code = (invite?.code ?? cached.data ?? '').trim();
   const link = code ? inviteLink(code) : '';
   const loading = family.isPending && !family.data;
   const missing = !loading && !family.isError && !invite;
@@ -57,7 +57,8 @@ export function PendingInvite() {
   };
 
   const share = async () => {
-    const message = link || (invite?.email ? `An invite is waiting at ${invite.email}.` : 'An invite is waiting in your email.');
+    const message = [link, code ? `Code ${code}` : ''].filter(Boolean).join('\n')
+      || (invite?.email ? `An invite is waiting at ${invite.email}.` : 'An invite is waiting in your email.');
     try {
       await Share.share({ message });
     } catch {
@@ -186,9 +187,7 @@ export function PendingInvite() {
             </View>
             {code ? <CodeBoxes code={code} /> : null}
             <Text variant="small" style={{ textAlign: 'center', marginTop: 10 }}>
-              {code
-                ? 'She can tap the link in her email, or type this code.'
-                : 'She can tap the link in her email. The code was not sent back to this phone.'}
+              She can tap the link in her email, or type this code.
             </Text>
             {code ? (
               <Text variant="small" style={{ textAlign: 'center', marginTop: 4 }}>

@@ -15,6 +15,7 @@ import { Screen } from '@/components/ui/screen';
 import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { SettingsAvatar } from '@/components/ll/settings-avatar';
 import { IconButton } from '@/components/ui/top-bar';
+import { NotificationBell } from '@/features/notifications/bell';
 import { useToast } from '@/components/ui/toast';
 import { linesFor } from '@/features/child-lines';
 import {
@@ -156,6 +157,7 @@ export function LearnHome() {
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <IconButton name="settings-sliders" label="Filters" onPress={() => openBrowse()} />
+          <NotificationBell />
           <SettingsAvatar />
         </View>
       </View>

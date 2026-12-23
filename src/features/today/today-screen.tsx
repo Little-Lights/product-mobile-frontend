@@ -11,10 +11,12 @@ import { Avatar } from '@/components/ui/avatar';
 import { Icon } from '@/components/ui/icon';
 import { SettingsAvatar } from '@/components/ll/settings-avatar';
 import { IconButton } from '@/components/ui/top-bar';
+import { NotificationBell } from '@/features/notifications/bell';
 import { Screen } from '@/components/ui/screen';
 import { useToast } from '@/components/ui/toast';
 import { ErrorState, OfflineBanner, TodaySkeleton } from '@/components/ui/states';
 import { AttentionCards } from '@/features/today/attention';
+import { ObservationCards } from '@/features/today/observation-cards';
 import { itemArt, sproutArt, starterArt } from '@/features/today/art';
 import { clock, greeting, listDetail } from '@/features/today/format';
 import { useCachedDay, useDay, usePeople } from '@/queries/use-day';
@@ -90,7 +92,7 @@ export function TodayScreen() {
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <IconButton name="calendar" label="Calendar" onPress={() => router.push('/(tabs)/today/week' as Href)} />
-          <IconButton name="bell-reminder" label="Notifications" />
+          <NotificationBell />
           <SettingsAvatar />
         </View>
       </View>
@@ -155,6 +157,7 @@ export function TodayScreen() {
       </Pressable>
 
       {!loading && !failed && childId > 0 ? <AttentionCards childId={childId} childName={childName} /> : null}
+      {!loading && !failed && childId > 0 ? <ObservationCards childName={childName} /> : null}
 
       {loading ? <TodaySkeleton /> : null}
 

@@ -4,8 +4,11 @@ import {
   loadShares,
   revokeShare,
   shareStatusLine,
+  updateShareLink,
   useLighthouseShares,
+  type ShareExpiry,
   type ShareRecord,
+  type ShareSectionKey,
 } from '@/features/care/lighthouse-store';
 import { keys } from '@/queries/keys';
 import { useOnline } from '@/queries/use-online';
@@ -99,6 +102,27 @@ export function useRevokeShare() {
   const { activeChild } = useSession();
   return useMutation({
     mutationFn: (id: string) => revokeShare(activeChild?.id ?? 0, id),
+    onSuccess: (shares) => {
+      if (activeChild) client.setQueryData(keys.lighthouseShares(activeChild.id), shares);
+    },
+  });
+}
+
+export function useUpdateShare() {
+  const client = useQueryClient();
+  const { activeChild } = useSession();
+  return useMutation({
+    mutationFn: ({
+      id,
+      recipient,
+      expiry,
+      sections,
+    }: {
+      id: string;
+      recipient?: string;
+      expiry?: ShareExpiry;
+      sections?: Record<ShareSectionKey, boolean>;
+    }) => updateShareLink(activeChild?.id ?? 0, id, { recipient, expiry, sections }),
     onSuccess: (shares) => {
       if (activeChild) client.setQueryData(keys.lighthouseShares(activeChild.id), shares);
     },

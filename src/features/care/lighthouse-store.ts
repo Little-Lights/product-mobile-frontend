@@ -17,7 +17,7 @@ import {
   type MappedLighthouse,
 } from '@/api/endpoints/care-lighthouse';
 import { getChild } from '@/api/endpoints/children';
-import { createShare, listShares, mapShare, revokeShareLink } from '@/api/endpoints/care-share';
+import { createShare, listShares, mapShare, patchShare, revokeShareLink } from '@/api/endpoints/care-share';
 import { ApiError } from '@/api/errors';
 import type { ChildRead } from '@/api/schemas';
 import { canFallbackCareRead } from '@/features/care/care-fallback';
@@ -42,7 +42,7 @@ export type Allergy = {
 };
 export type EmergencyStep = { id: string; text: string };
 export type GpInfo = { name: string; phone: string };
-export type EmergencyContact = { id: string; name: string; role: string; phone: string };
+export type EmergencyContact = { id: string; name: string; role: string; phone: string; clinic?: string };
 export type FoodSummary = { safeFoods: string[]; tip: string };
 
 export type CarePermissions = {
@@ -80,7 +80,9 @@ export type ShareSectionKey =
   | 'food'
   | 'calm'
   | 'daily'
-  | 'medicines';
+  | 'medicines'
+  | 'allergies'
+  | 'seizure';
 
 export type ShareDraft = {
   childId: number;
@@ -98,6 +100,7 @@ export type ShareRecord = ShareDraft & {
   expiresLabel?: string;
   activityLabel?: string;
   token?: string;
+  url?: string;
 };
 
 export const SHARE_SECTIONS: {
@@ -114,6 +117,8 @@ export const SHARE_SECTIONS: {
   { key: 'calm', title: 'Calm plan', detail: 'What helps when overwhelmed', jump: 'Calm', hidden: 'Calm plan' },
   { key: 'daily', title: 'Daily care & bedtime', detail: 'Bedtime routine, toilet & blue bag', jump: 'Daily care', hidden: 'Daily care' },
   { key: 'medicines', title: 'Medicines', detail: 'Melatonin & paracetamol schedule', jump: 'Medicines', hidden: 'Medicines' },
+  { key: 'allergies', title: 'Allergies', detail: 'Allergies, conditions & notes', jump: 'Allergies', hidden: 'Allergies' },
+  { key: 'seizure', title: 'Seizure plan', detail: 'What to do if a seizure starts', jump: 'Seizure', hidden: 'Seizure plan' },
 ];
 
 export const DEFAULT_SHARE_SECTIONS: Record<ShareSectionKey, boolean> = {
@@ -124,6 +129,8 @@ export const DEFAULT_SHARE_SECTIONS: Record<ShareSectionKey, boolean> = {
   calm: true,
   daily: false,
   medicines: false,
+  allergies: true,
+  seizure: false,
 };
 
 const CHUNK = 1600;
@@ -253,6 +260,28 @@ export function selectedCount(sections: Record<ShareSectionKey, boolean>): numbe
   return SHARE_SECTIONS.filter((row) => sections[row.key]).length;
 }
 
+export function shareSectionTitle(key: ShareSectionKey, child: ChildRead | null | undefined, fallback: string): string {
+  if (key === 'about') return `${aboutTabLabel(child)} & sensory`;
+  if (key === 'talks') return talksTabLabel(child);
+  return fallback;
+}
+
+export function sharedSectionLabels(
+  sections: Record<ShareSectionKey, boolean>,
+  child: ChildRead | null | undefined,
+): string[] {
+  return SHARE_SECTIONS.filter((row) => sections[row.key]).map((row) => shareSectionTitle(row.key, child, row.title));
+}
+
+export function sharedSectionsLine(
+  sections: Record<ShareSectionKey, boolean>,
+  child: ChildRead | null | undefined,
+): string {
+  const labels = sharedSectionLabels(sections, child);
+  if (!labels.length) return 'Nothing shared';
+  return labels.join(' · ');
+}
+
 export const PREVIEW_SECTION_ORDER: ShareSectionKey[] = [
   'medical',
   'food',
@@ -261,6 +290,8 @@ export const PREVIEW_SECTION_ORDER: ShareSectionKey[] = [
   'about',
   'daily',
   'medicines',
+  'allergies',
+  'seizure',
 ];
 
 export function selectedSections(sections: Record<ShareSectionKey, boolean>) {
@@ -469,11 +500,11 @@ async function syncContacts(childId: number, previous: EmergencyContact[], next:
   for (const [index, row] of next.entries()) {
     const before = prevById.get(row.id);
     if (!before || !isServerId(row.id)) {
-      await createContact(childId, { name: row.name, role: row.role, phone: row.phone, sort_order: index });
+      await createContact(childId, { name: row.name, role: row.role, phone: row.phone, clinic: row.clinic, sort_order: index });
       continue;
     }
-    if (before.name !== row.name || before.role !== row.role || before.phone !== row.phone) {
-      await patchContact(childId, row.id, { name: row.name, role: row.role, phone: row.phone, sort_order: index });
+    if (before.name !== row.name || before.role !== row.role || before.phone !== row.phone || before.clinic !== row.clinic) {
+      await patchContact(childId, row.id, { name: row.name, role: row.role, phone: row.phone, clinic: row.clinic, sort_order: index });
     }
   }
 }
@@ -592,6 +623,19 @@ export async function createShareLink(draft: ShareDraft): Promise<{ shares: Shar
 
 export async function revokeShare(childId: number, id: string): Promise<ShareRecord[]> {
   await revokeShareLink(childId, id);
+  return loadShares(childId);
+}
+
+export async function updateShareLink(
+  childId: number,
+  id: string,
+  patch: { recipient?: string; expiry?: ShareExpiry; sections?: Record<ShareSectionKey, boolean> },
+): Promise<ShareRecord[]> {
+  await patchShare(childId, id, {
+    recipient: patch.recipient?.trim(),
+    expiry: patch.expiry,
+    sections: patch.sections,
+  });
   return loadShares(childId);
 }
 

@@ -15,7 +15,7 @@ import { localDay, readRecord, writeRecord } from '@/features/care/device-record
 import { keys } from '@/queries/keys';
 import { useSession } from '@/session/SessionProvider';
 
-export const JOURNEY_TAGS = ['Milestone', 'From Today', 'School', 'Home', 'Therapy'] as const;
+export const JOURNEY_TAGS = ['Milestone', 'From Today', 'School', 'Home', 'Therapy', 'Medical', 'Progress'] as const;
 export type JourneyTag = (typeof JOURNEY_TAGS)[number];
 
 export type JourneyMoment = {
@@ -110,7 +110,7 @@ export function momentWhen(dateISO: string): string {
 export function monthHeading(dateISO: string): string {
   const date = new Date(`${dateISO}T12:00:00`);
   if (Number.isNaN(date.getTime())) return dateISO;
-  return date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }).toUpperCase();
+  return date.toLocaleDateString('en-GB', { month: 'long' }).toUpperCase();
 }
 
 export function journeyGroups(record: JourneyRecord | null | undefined): { heading: string; moments: JourneyMoment[] }[] {
