@@ -1,98 +1,56 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { clearInvite, emailMatchesHint, peekInvite } from '@/session/invite-hold';
+import { useSession } from '@/session/SessionProvider';
+import { parent } from '@/theme/tokens';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+export default function Index() {
+  const session = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!session.ready || session.status === 'restoring') return;
+    if (session.status !== 'signed-in') {
+      router.replace('/(auth)/welcome' as Href);
+      return;
+    }
+    if (session.childMode) {
+      router.replace('/child' as Href);
+      return;
+    }
+    const held = peekInvite();
+    if (held) {
+      const email = session.me?.user.email ?? '';
+      if (email && held.emailMasked && !emailMatchesHint(email, held.emailMasked)) {
+        clearInvite();
+      } else if (!session.me?.profile.name?.trim()) {
+        router.replace({ pathname: '/(auth)/your-name', params: { invite: '1' } } as Href);
+        return;
+      } else {
+        router.replace('/(invite)/hi' as Href);
+        return;
+      }
+    }
+    if (!session.me?.profile.name?.trim()) {
+      router.replace('/(auth)/your-name' as Href);
+      return;
+    }
+    if (session.children.length === 0 && !peekInvite()) {
+      router.replace('/(setup)/about' as Href);
+      return;
+    }
+    router.replace('/(tabs)/today' as Href);
+  }, [
+    router,
+    session.childMode,
+    session.children.length,
+    session.me?.profile.name,
+    session.me?.user.email,
+    session.ready,
+    session.status,
+  ]);
+
+  return <View style={{ flex: 1, backgroundColor: parent.color.bg }} />;
 }
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
