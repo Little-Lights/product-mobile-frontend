@@ -1,5 +1,5 @@
-import { MedicinesScreen } from '@/features/care/medicines-screen';
-import { useSession } from '@/session/SessionProvider';
+import { MedicinesScreen } from '@/features/care/screens/medicines-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareMedicines() {
   const { activeChild } = useSession();

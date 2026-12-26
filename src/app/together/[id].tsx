@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { TogetherScreen } from '@/features/today/together-screen';
+import { TogetherScreen } from '@/features/today/screens/together-screen';
 
 export default function TogetherRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, on } = useLocalSearchParams<{ id: string; on?: string }>();
   const itemId = Number(id);
-  return <TogetherScreen itemId={Number.isInteger(itemId) ? itemId : 0} />;
+  const onDate = typeof on === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : undefined;
+  return <TogetherScreen itemId={Number.isInteger(itemId) ? itemId : 0} onDate={onDate} />;
 }

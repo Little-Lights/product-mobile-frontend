@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 
 import { clearInvite, emailMatchesHint, peekInvite } from '@/session/invite-hold';
-import { useSession } from '@/session/SessionProvider';
+import { useSession } from '@/providers/session-provider';
 import { parent } from '@/theme/tokens';
 
 export default function Index() {

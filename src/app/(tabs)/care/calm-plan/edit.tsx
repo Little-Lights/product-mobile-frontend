@@ -1,8 +1,8 @@
 import { Redirect, type Href } from 'expo-router';
 
-import { isCarer, useCareAccess } from '@/features/care/carer-access';
-import { CalmPlanEditScreen } from '@/features/care/calm-plan-edit-screen';
-import { useSession } from '@/session/SessionProvider';
+import { isCarer, useCareAccess } from '@/features/care/lib/carer-access';
+import { CalmPlanEditScreen } from '@/features/care/screens/calm-plan-edit-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareCalmPlanEdit() {
   const { activeChild } = useSession();

@@ -160,6 +160,8 @@ export const ROUTES = {
   },
   account: {
     export: { method: 'GET', path: '/api/account/export' },
+    consentGet: { method: 'GET', path: '/api/account/consent' },
+    consentPatch: { method: 'PATCH', path: '/api/account/consent' },
     deletionGet: { method: 'GET', path: '/api/account/deletion' },
     deletionPost: { method: 'POST', path: '/api/account/deletion' },
     deletionDelete: { method: 'DELETE', path: '/api/account/deletion' },

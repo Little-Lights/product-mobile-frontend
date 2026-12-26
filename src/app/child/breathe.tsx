@@ -1,4 +1,4 @@
-import { Breathe } from '@/features/kid/calm-flow';
+import { Breathe } from '@/features/child-mode/games/calm-flow';
 
 export default function Screen() {
   return <Breathe />;

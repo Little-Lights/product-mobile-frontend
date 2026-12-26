@@ -1,4 +1,4 @@
-import { HelpScreen } from '@/features/profile/help';
+import { HelpScreen } from '@/features/profile/screens/help';
 
 export default function HelpRoute() {
   return <HelpScreen />;

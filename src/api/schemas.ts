@@ -93,6 +93,7 @@ export const childReadSchema = z.object({
   avatar_url: omittedString,
   avatar_art_id: omittedString,
   access: z.string().optional(),
+  access_level: omittedString,
   birth_date: omittedDate,
   gender: z.union([z.enum(genders), z.string()]).nullable().optional(),
   pronouns: z.union([z.enum(pronouns), z.string()]).nullable().optional(),
@@ -550,6 +551,10 @@ export const rewardSchema = z.object({
   active: z.boolean().optional(),
 });
 
+export const rewardDeleteSchema = rewardSchema.extend({
+  kept_for_history: z.boolean().optional(),
+});
+
 export const rewardListSchema = z.object({
   child_id: z.number().int(),
   rewards: z.array(rewardSchema),
@@ -677,6 +682,11 @@ export const noteListSchema = z.object({
   notes: z.array(noteReadSchema),
 });
 
+export const noteDeleteSchema = z.object({
+  detail: z.string().optional(),
+  id: z.number().int().optional(),
+});
+
 export const dayItemListSchema = z.object({
   child_id: z.number().int(),
   items: z.array(dayItemSchema),
@@ -698,6 +708,14 @@ export const invitationSchema = z.object({
   detail: omittedString,
 });
 
+export const memberPermissionsSchema = z.object({
+  day: z.boolean(),
+  wins: z.boolean(),
+  notes: z.boolean(),
+  passport: z.boolean(),
+  documents: z.boolean(),
+});
+
 export const familyMemberSchema = z.object({
   member_id: omittedInt,
   user_id: omittedInt,
@@ -711,6 +729,8 @@ export const familyMemberSchema = z.object({
   avatar_url: omittedString,
   avatar_art_id: omittedString,
   joined_at: omittedString,
+  permissions: memberPermissionsSchema.optional(),
+  has_custom_permissions: z.boolean().optional(),
 });
 
 export const familyChildSchema = z.object({
@@ -721,6 +741,17 @@ export const familyChildSchema = z.object({
 });
 
 export const exportSchema = z.record(z.string(), z.unknown());
+
+export const accountConsentSchema = z.object({
+  current_policy_version: z.string(),
+  privacy_policy_version: omittedString,
+  terms_accepted_at: omittedString,
+  privacy_accepted_at: omittedString,
+  data_processing_agreed: z.boolean(),
+  product_updates_agreed: z.boolean(),
+  has_agreed: z.boolean(),
+  updated_at: omittedString,
+});
 
 export const accountDeletionSchema = z.object({
   pending: z.boolean(),
@@ -773,6 +804,11 @@ export const inviteApproveSchema = z.object({
 export const memberRemovedSchema = z.object({
   detail: omittedString,
   member_id: omittedInt,
+});
+
+export const familyLeftSchema = z.object({
+  detail: omittedString,
+  profile_id: omittedInt,
 });
 
 export type Me = z.infer<typeof meSchema>;

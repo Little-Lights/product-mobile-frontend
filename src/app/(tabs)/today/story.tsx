@@ -1,4 +1,4 @@
-import { WeekStoryScreen } from '@/features/today/week-story-screen';
+import { WeekStoryScreen } from '@/features/today/screens/week-story-screen';
 
 export default function StoryRoute() {
   return <WeekStoryScreen />;

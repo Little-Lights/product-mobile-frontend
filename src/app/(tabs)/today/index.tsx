@@ -1,4 +1,4 @@
-import { TodayScreen } from '@/features/today/today-screen';
+import { TodayScreen } from '@/features/today/screens/today-screen';
 
 export default function Today() {
   return <TodayScreen />;

@@ -1,4 +1,4 @@
-import { CalmDown } from '@/features/kid/calm-flow';
+import { CalmDown } from '@/features/child-mode/games/calm-flow';
 
 export default function Screen() {
   return <CalmDown />;

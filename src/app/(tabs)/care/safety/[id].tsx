@@ -1,5 +1,5 @@
-import { ShareDetailScreen } from '@/features/care/share-detail-screen';
-import { useSession } from '@/session/SessionProvider';
+import { ShareDetailScreen } from '@/features/care/screens/share-detail-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareShareDetail() {
   const { activeChild } = useSession();

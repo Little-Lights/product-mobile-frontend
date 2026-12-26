@@ -1,4 +1,4 @@
-import { AskedWaiting } from '@/features/onboarding/invite-screens';
+import { AskedWaiting } from '@/features/invite/screens/asked-waiting-screen';
 
 export default function Waiting() {
   return <AskedWaiting />;

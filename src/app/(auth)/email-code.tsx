@@ -1,4 +1,4 @@
-import { EmailCodeScreen } from '@/features/onboarding/auth-screens';
+import { EmailCodeScreen } from '@/features/auth/screens/email-code-screen';
 
 export default function EmailCode() {
   return <EmailCodeScreen />;

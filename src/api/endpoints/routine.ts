@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { apiFetch } from '@/api/client';
 import { appendLocalFile } from '@/api/form-file';
 import { pathId } from '@/api/ids';
@@ -25,9 +26,9 @@ export type OccurrenceBody = {
   win?: boolean;
 };
 
-export function getDay(childId: number, tz: string, signal?: AbortSignal) {
+export function getDay(childId: number, tz: string, on?: string, signal?: AbortSignal) {
   return apiFetch('GET', `/api/routine/children/${pathId(childId)}/day`, {
-    query: { tz },
+    query: on ? { tz, on } : { tz },
     schema: daySchema,
     signal,
   });
@@ -175,8 +176,8 @@ export type DayItemPatch = {
   paused?: boolean;
   time_local?: string;
   timezone?: string;
-  on_date?: string;
-  days?: string[];
+  on_date?: string | null;
+  days?: string[] | null;
   location?: string | null;
   with_name?: string | null;
   notes?: string | null;
@@ -195,6 +196,18 @@ export function patchDayItem(itemId: number, body: DayItemPatch, signal?: AbortS
   return apiFetch('PATCH', `/api/routine/day-items/${pathId(itemId)}`, {
     body,
     schema: dayItemSchema,
+    signal,
+  });
+}
+
+const deleteDayItemSchema = z.object({
+  detail: z.string().optional(),
+  id: z.number().int().optional(),
+});
+
+export function deleteDayItem(itemId: number, signal?: AbortSignal) {
+  return apiFetch('DELETE', `/api/routine/day-items/${pathId(itemId)}`, {
+    schema: deleteDayItemSchema,
     signal,
   });
 }

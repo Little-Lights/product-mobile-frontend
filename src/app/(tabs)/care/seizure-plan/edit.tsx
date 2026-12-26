@@ -1,8 +1,8 @@
 import { Redirect, type Href } from 'expo-router';
 
-import { isCarer, useCareAccess } from '@/features/care/carer-access';
-import { SeizurePlanEditScreen } from '@/features/care/seizure-plan-edit-screen';
-import { useSession } from '@/session/SessionProvider';
+import { isCarer, useCareAccess } from '@/features/care/lib/carer-access';
+import { SeizurePlanEditScreen } from '@/features/care/screens/seizure-plan-edit-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareSeizurePlanEdit() {
   const { activeChild } = useSession();

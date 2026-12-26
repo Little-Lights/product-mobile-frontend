@@ -1,5 +1,5 @@
-import { DocumentsScreen } from '@/features/care/documents-screen';
-import { useSession } from '@/session/SessionProvider';
+import { DocumentsScreen } from '@/features/care/screens/documents-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareDocuments() {
   const { activeChild } = useSession();

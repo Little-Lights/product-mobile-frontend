@@ -1,5 +1,5 @@
-import { SeizurePlanScreen } from '@/features/care/seizure-plan-screen';
-import { useSession } from '@/session/SessionProvider';
+import { SeizurePlanScreen } from '@/features/care/screens/seizure-plan-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareSeizurePlan() {
   const { activeChild } = useSession();

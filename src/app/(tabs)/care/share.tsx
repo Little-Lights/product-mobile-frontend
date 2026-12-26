@@ -1,5 +1,5 @@
-import { ShareLighthouseScreen } from '@/features/care/share-lighthouse-screen';
-import { useSession } from '@/session/SessionProvider';
+import { ShareLighthouseScreen } from '@/features/care/screens/share-lighthouse-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareShare() {
   const { activeChild } = useSession();

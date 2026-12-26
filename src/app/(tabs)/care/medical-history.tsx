@@ -1,5 +1,5 @@
-import { MedicalHistoryScreen } from '@/features/care/medical-history-screen';
-import { useSession } from '@/session/SessionProvider';
+import { MedicalHistoryScreen } from '@/features/care/screens/medical-history-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareMedicalHistory() {
   const { activeChild } = useSession();

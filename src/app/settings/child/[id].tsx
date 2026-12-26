@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ChildProfile } from '@/features/child/profile';
+import { ChildProfile } from '@/features/child/screens/profile';
 
 export default function ChildProfileRoute() {
   const params = useLocalSearchParams<{ id?: string }>();

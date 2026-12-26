@@ -1,4 +1,4 @@
-import { AboutScreen } from '@/features/onboarding/setup-screens';
+import { AboutScreen } from '@/features/onboarding/screens/about-screen';
 
 export default function AboutChild() {
   return <AboutScreen />;

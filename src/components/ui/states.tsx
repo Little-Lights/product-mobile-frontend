@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
+import { isPermissionDenied } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { OfflineBanner } from '@/components/ui/banner';
@@ -119,15 +120,48 @@ export function EmptyState({
   );
 }
 
+export function AccessOffState({
+  title = 'This section is turned off',
+  body = 'Ask the family owner if you need access.',
+}: {
+  title?: string;
+  body?: string;
+}) {
+  return (
+    <View style={{ alignItems: 'center', paddingTop: 48, gap: 12 }}>
+      <View
+        style={{
+          width: 72,
+          height: 72,
+          borderRadius: 36,
+          backgroundColor: parent.color.surface2,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        <Icon name="lock-outline" size={28} color={parent.color.ink2} />
+      </View>
+      <Text variant="h3" style={{ color: parent.color.ink, textAlign: 'center' }}>
+        {title}
+      </Text>
+      <Text style={{ textAlign: 'center', paddingHorizontal: 24 }}>{body}</Text>
+    </View>
+  );
+}
+
 export function ErrorState({
   title = "Lessons didn't load",
   body = 'Check your internet. Lessons that are already on this phone still play.',
+  error,
   onRetry,
 }: {
   title?: string;
   body?: string;
+  error?: unknown;
   onRetry?: () => void;
 }) {
+  if (isPermissionDenied(error)) {
+    return <AccessOffState />;
+  }
   return (
     <View style={{ alignItems: 'center', paddingTop: 48, gap: 12 }}>
       <View

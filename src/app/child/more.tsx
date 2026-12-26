@@ -1,4 +1,4 @@
-import { MoreMenu } from '@/features/kid/calm-flow';
+import { MoreMenu } from '@/features/child-mode/games/calm-flow';
 
 export default function Screen() {
   return <MoreMenu />;

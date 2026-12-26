@@ -1,4 +1,4 @@
-import { LearnBrowse } from '@/features/learn/browse';
+import { LearnBrowse } from '@/features/learn/screens/browse';
 
 export default function BrowseRoute() {
   return <LearnBrowse />;

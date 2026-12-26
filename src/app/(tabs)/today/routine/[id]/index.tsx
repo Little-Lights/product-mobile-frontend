@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { RoutineSetup } from '@/features/routines/setup';
+import { RoutineSetup } from '@/features/routines/screens/setup';
 
 export default function RoutineSetupRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();

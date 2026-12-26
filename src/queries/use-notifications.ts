@@ -10,29 +10,33 @@ import {
 } from '@/api/endpoints/notifications';
 import type { NotificationPrefs } from '@/api/schemas';
 import { keys } from '@/queries/keys';
+import { useSession } from '@/providers/session-provider';
 
 export function useNotifications(enabled = true) {
+  const { status } = useSession();
   return useQuery({
     queryKey: keys.notifications,
     queryFn: ({ signal }) => listNotifications(signal),
-    enabled,
+    enabled: enabled && status === 'signed-in',
   });
 }
 
 export function useUnreadCount(enabled = true) {
+  const { status } = useSession();
   return useQuery({
     queryKey: keys.notificationUnread,
     queryFn: ({ signal }) => getUnreadCount(signal),
-    enabled,
+    enabled: enabled && status === 'signed-in',
     refetchInterval: 30_000,
   });
 }
 
 export function useNotificationPrefs(enabled = true) {
+  const { status } = useSession();
   return useQuery({
     queryKey: keys.notificationPrefs,
     queryFn: ({ signal }) => getNotificationPrefs(signal),
-    enabled,
+    enabled: enabled && status === 'signed-in',
   });
 }
 
