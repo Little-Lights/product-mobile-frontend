@@ -20,6 +20,13 @@ function dataOf(response: Notifications.NotificationResponse | null | undefined)
 }
 
 export function NotificationBridge() {
+  // useLastNotificationResponse is iOS/Android only. Calling it on web throws
+  // because ExpoNotifications.getLastNotificationResponse is not implemented.
+  if (Platform.OS === 'web') return null;
+  return <NativeNotificationBridge />;
+}
+
+function NativeNotificationBridge() {
   const router = useRouter();
   const client = useQueryClient();
   const { status, childMode, ready } = useSession();
@@ -27,12 +34,11 @@ export function NotificationBridge() {
   const last = Notifications.useLastNotificationResponse();
 
   useEffect(() => {
-    if (!ready || status !== 'signed-in' || childMode || Platform.OS === 'web') return;
+    if (!ready || status !== 'signed-in' || childMode) return;
     void registerForPush();
   }, [childMode, ready, status]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
     const received = Notifications.addNotificationReceivedListener(() => {
       void client.invalidateQueries({ queryKey: keys.notifications });
       void client.invalidateQueries({ queryKey: keys.notificationUnread });
