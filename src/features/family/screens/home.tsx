@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   approveInviteRequest,
@@ -41,6 +41,7 @@ import { queryClient } from '@/queries/client';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 import { mediaUrl } from '@/utils/media';
 
 function openSent(
@@ -163,11 +164,9 @@ export function FamilyHome() {
     const code = invite.code?.trim() ?? '';
     const link = invite.link?.trim() || (code ? inviteLink(code) : '');
     const message = [link, code ? `Code ${code}` : ''].filter(Boolean).join('\n') || 'An invite is waiting in your email.';
-    try {
-      await Share.share({ message });
-    } catch {
-      // The share sheet was dismissed.
-    }
+    const outcome = await shareContent({ message });
+    if (outcome === 'copied') toast.show(shareCopiedToast());
+    if (outcome === 'failed') toast.show(shareFailedToast());
   };
 
   const cancelInvite = async (invite: InvitationRead) => {

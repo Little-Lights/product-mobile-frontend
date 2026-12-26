@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Platform, Share, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 
@@ -29,6 +29,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent } from '@/utils/share';
 import { parseApiDate } from '@/utils/when';
 
 function formatAgreedDate(iso: string | null | undefined): string {
@@ -124,7 +125,7 @@ export function PrivacyScreen() {
         link.click();
         URL.revokeObjectURL(url);
       } else {
-        await Share.share({ message: text, title: filename });
+        await shareContent({ message: text, title: filename });
       }
       toast.show({ title: 'Your copy is ready', dock: 'screen' });
     } catch (error) {

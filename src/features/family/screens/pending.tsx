@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { cancelInvitation, resendInvitation } from '@/api/endpoints/family';
 import { ApiError, messageFor } from '@/api/errors';
@@ -23,6 +23,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
 export function PendingInvite() {
   const router = useRouter();
@@ -59,11 +60,9 @@ export function PendingInvite() {
   const share = async () => {
     const message = [link, code ? `Code ${code}` : ''].filter(Boolean).join('\n')
       || (invite?.email ? `An invite is waiting at ${invite.email}.` : 'An invite is waiting in your email.');
-    try {
-      await Share.share({ message });
-    } catch {
-      // The share sheet was dismissed.
-    }
+    const outcome = await shareContent({ message });
+    if (outcome === 'copied') toast.show(shareCopiedToast());
+    if (outcome === 'failed') toast.show(shareFailedToast());
   };
 
   const resend = async () => {

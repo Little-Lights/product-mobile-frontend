@@ -1,5 +1,3 @@
-import { Share } from 'react-native';
-
 import { shareLinkUrl } from '@/api/endpoints/care-share';
 import {
   createShareLink,
@@ -7,6 +5,7 @@ import {
   type ShareDraft,
   type ShareRecord,
 } from '@/features/care/stores/lighthouse-store';
+import { shareContent } from '@/utils/share';
 
 export async function createAndShareLink(
   draft: ShareDraft,
@@ -20,7 +19,7 @@ export async function createAndShareLink(
 
 export async function shareExistingLink(token: string): Promise<void> {
   const url = shareLinkUrl(token);
-  await Share.share({
+  await shareContent({
     title: 'Lighthouse',
     message: url,
     url,

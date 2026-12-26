@@ -92,10 +92,12 @@ export function LearnFade({
   show,
   children,
   style,
+  pointerEvents,
 }: {
   show: boolean;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only';
 }) {
   const reduced = useReducedMotion();
   const opacity = useSharedValue(show ? 1 : 0);
@@ -104,7 +106,7 @@ export function LearnFade({
   }, [opacity, reduced, show]);
   const anim = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <Animated.View pointerEvents={show ? 'auto' : 'none'} style={[style, anim]}>
+    <Animated.View pointerEvents={pointerEvents ?? (show ? 'auto' : 'none')} style={[style, anim]}>
       {children}
     </Animated.View>
   );

@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { createInvitation, type InviteRole } from '@/api/endpoints/family';
 import { ApiError, messageFor } from '@/api/errors';
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { OfflineBanner } from '@/components/ui/banner';
 import { Screen } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
+import { useToast } from '@/components/ui/toast';
 import { WhiteCard } from '@/features/care/components/lighthouse-parts';
 import { Art, Radio, art } from '@/features/family/components/parts';
 import { inviteLink, isEmail } from '@/features/family/lib/format';
@@ -20,6 +21,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
 const ROLES: { id: InviteRole; title: string; detail: string; art: keyof typeof art }[] = [
   { id: 'PARENT', title: 'Parent', detail: 'Co-parent — full access', art: 'family' },
@@ -31,6 +33,7 @@ const ROLES: { id: InviteRole; title: string; detail: string; art: keyof typeof 
 
 export function InviteSomeone() {
   const router = useRouter();
+  const toast = useToast();
   const online = useOnline();
   const refresh = useRefreshFamily();
   const { activeChild } = useSession();
@@ -77,11 +80,9 @@ export function InviteSomeone() {
 
   const share = async () => {
     const message = [link, code ? `Code ${code}` : ''].filter(Boolean).join('\n') || `An invite is waiting at ${email.trim()}.`;
-    try {
-      await Share.share({ message });
-    } catch {
-      // The share sheet was dismissed.
-    }
+    const outcome = await shareContent({ message });
+    if (outcome === 'copied') toast.show(shareCopiedToast());
+    if (outcome === 'failed') toast.show(shareFailedToast());
   };
 
   if (created) {

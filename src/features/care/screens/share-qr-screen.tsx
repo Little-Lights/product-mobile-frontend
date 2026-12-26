@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { shareLinkUrl } from '@/api/endpoints/care-share';
@@ -28,6 +28,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
 function statusPill(share: ShareRecord): string {
   if (share.revoked) return 'Revoked';
@@ -93,7 +94,9 @@ export function ShareQrScreen() {
 
   const shareLink = async () => {
     if (!qrValue) return;
-    await Share.share({ title: `${name}'s Lighthouse`, message: qrValue, url: qrValue });
+    const outcome = await shareContent({ title: `${name}'s Lighthouse`, message: qrValue, url: qrValue });
+    if (outcome === 'copied') toast.show(shareCopiedToast());
+    if (outcome === 'failed') toast.show(shareFailedToast());
   };
 
   return (
