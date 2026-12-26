@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, Switch, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 
 import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
@@ -23,6 +23,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
 export function DocumentDetailScreen() {
   const router = useRouter();
@@ -87,11 +88,13 @@ export function DocumentDetailScreen() {
   const fileUri = doc.localUri ?? doc.uri;
 
   const shareCopy = async () => {
-    await Share.share({
+    const outcome = await shareContent({
       title: doc.title,
       message: `${doc.title} · ${doc.category}${doc.source ? ` · ${doc.source}` : ''}`,
       url: fileUri,
     });
+    if (outcome === 'copied') toast.show(shareCopiedToast());
+    if (outcome === 'failed') toast.show(shareFailedToast());
   };
 
   return (

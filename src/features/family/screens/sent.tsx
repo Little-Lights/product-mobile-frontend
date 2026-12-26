@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
@@ -11,6 +11,7 @@ import { inviteLink, spacedCode } from '@/features/family/lib/format';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent } from '@/utils/share';
 
 export function InviteSent() {
   const router = useRouter();
@@ -38,10 +39,10 @@ export function InviteSent() {
   const share = async () => {
     const message = [link, code ? `Code ${code}` : ''].filter(Boolean).join('\n')
       || (email ? `An invite is waiting at ${email}.` : 'An invite is waiting in your email.');
-    try {
-      await Share.share({ message });
-    } catch {
-      // The share sheet was dismissed.
+    const outcome = await shareContent({ message });
+    if (outcome === 'copied') {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 

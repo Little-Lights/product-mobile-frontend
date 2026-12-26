@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getChildPin } from '@/api/endpoints/auth';
@@ -38,6 +38,7 @@ import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 import { mediaUrl } from '@/utils/media';
 import { firstWord } from '@/utils/name';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
 function paramOne(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -268,14 +269,14 @@ function LessonBody({ skillId }: { skillId: number }) {
           </View>
         </View>
       }>
-      <View style={{ height: 302 + layout.insets.top, backgroundColor: '#F4DFC2', overflow: 'hidden' }}>
+      <View style={{ height: 348 + layout.insets.top, backgroundColor: '#F4DFC2', overflow: 'hidden' }}>
         {lessonVideo ? (
           <LessonVideo
             uri={lessonVideo}
             poster={lessonPoster}
             autoPlay={false}
             fit="cover"
-            controlsBottom={52}
+            controlsBottom={64}
           />
         ) : lessonPoster ? (
           <Image source={{ uri: lessonPoster }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
@@ -299,7 +300,19 @@ function LessonBody({ skillId }: { skillId: number }) {
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/learn' as Href))}
           />
           <View style={{ flex: 1 }} />
-          <IconButton name="share" label="Share" onPress={() => void Share.share({ title: lesson.title, message: [lesson.title, overview].filter(Boolean).join('\n\n') + '\n\nShared from Little Lights' })} />
+          <IconButton
+            name="share"
+            label="Share"
+            onPress={() => {
+              void shareContent({
+                title: lesson.title,
+                message: [lesson.title, overview].filter(Boolean).join('\n\n') + '\n\nShared from Little Lights',
+              }).then((outcome) => {
+                if (outcome === 'copied') toast.show(shareCopiedToast());
+                if (outcome === 'failed') toast.show(shareFailedToast());
+              });
+            }}
+          />
         </View>
       </View>
 

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 
@@ -21,6 +21,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
 function MapThumb({ place }: { place: string }) {
   return (
@@ -120,7 +121,10 @@ export function VisitSheet({ itemId, onDate }: { itemId: number; onDate: string 
       goingLine,
       bring ? `Notes: ${bring}` : '',
     ].filter(Boolean);
-    void Share.share({ title: item.title, message: lines.join('\n') });
+    void shareContent({ title: item.title, message: lines.join('\n') }).then((outcome) => {
+      if (outcome === 'copied') toast.show(shareCopiedToast());
+      if (outcome === 'failed') toast.show(shareFailedToast());
+    });
   };
 
   const removeVisit = async () => {

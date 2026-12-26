@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 
 import { getSeizurePlan } from '@/api/endpoints/care-seizure-plan';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
+import { useToast } from '@/components/ui/toast';
 import { careArt } from '@/features/care/lib/art';
 import { isCarer, useCareAccess } from '@/features/care/lib/carer-access';
 import { SectionLabel, WhiteCard } from '@/features/care/components/lighthouse-parts';
@@ -18,6 +19,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
 export function seizurePlanText(plan: {
   banner_title?: string;
@@ -46,6 +48,7 @@ export function seizurePlanText(plan: {
 
 export function SeizurePlanScreen() {
   const router = useRouter();
+  const toast = useToast();
   const { activeChild, ready } = useSession();
   const access = useCareAccess();
   const carer = isCarer(access) || !access.canEditMedical;
@@ -131,7 +134,9 @@ export function SeizurePlanScreen() {
       router.push('/(tabs)/care/share-lighthouse?seizure=1' as Href);
       return;
     }
-    await Share.share({ title: `${name}'s seizure plan`, message: seizurePlanText(plan) });
+    const outcome = await shareContent({ title: `${name}'s seizure plan`, message: seizurePlanText(plan) });
+    if (outcome === 'copied') toast.show(shareCopiedToast());
+    if (outcome === 'failed') toast.show(shareFailedToast());
   };
 
   return (
