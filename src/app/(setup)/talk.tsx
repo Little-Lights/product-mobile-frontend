@@ -1,4 +1,4 @@
-import { TalkScreen } from '@/features/onboarding/flow-1b';
+import { TalkScreen } from '@/features/onboarding/screens/talk-screen';
 
 export default function Talk() {
   return <TalkScreen />;

@@ -4,19 +4,30 @@ import { pathId } from '@/api/ids';
 import { ROUTES } from '@/api/ROUTES';
 import { childListSchema, childReadSchema, messageSchema, peopleSchema } from '@/api/schemas';
 
-export function listChildren(signal?: AbortSignal) {
-  return apiFetch('GET', ROUTES.child.list.path, { schema: childListSchema, signal });
+export function listChildren(signal?: AbortSignal, timeoutMs?: number) {
+  return apiFetch('GET', ROUTES.child.list.path, { schema: childListSchema, signal, timeoutMs });
 }
 
 export function getChild(childId: number, signal?: AbortSignal) {
   return apiFetch('GET', `/api/child/${pathId(childId)}`, { schema: childReadSchema, signal });
 }
 
-export function createChild(
+export async function createChild(
   input: { name: string; birth_date?: string; pronouns?: string; calls_you?: string },
   signal?: AbortSignal,
 ) {
-  return apiFetch('POST', ROUTES.child.create.path, { body: input, schema: childReadSchema, signal });
+  const child = await apiFetch('POST', ROUTES.child.create.path, { body: input, schema: childReadSchema, signal });
+  // Older servers ignore pronouns and calls_you on create. Save them with the details update instead.
+  const missing: ChildDetailsPatch = {};
+  if (input.pronouns && (child.pronouns ?? '') !== input.pronouns) missing.pronouns = input.pronouns;
+  if (input.calls_you && (child.calls_you ?? '') !== input.calls_you) missing.calls_you = input.calls_you;
+  if (missing.pronouns === undefined && missing.calls_you === undefined) return child;
+  try {
+    return await patchChildDetails(child.id, missing, signal);
+  } catch {
+    // The child was created. Keep it so a retry does not create a duplicate.
+    return child;
+  }
 }
 
 export async function uploadChildAvatar(childId: number, uri: string, mime = 'image/jpeg', signal?: AbortSignal) {

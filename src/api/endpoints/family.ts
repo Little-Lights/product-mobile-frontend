@@ -2,6 +2,7 @@ import { apiFetch } from '@/api/client';
 import { pathId } from '@/api/ids';
 import { ROUTES } from '@/api/ROUTES';
 import {
+  familyLeftSchema,
   familyMemberSchema,
   familySchema,
   invitationSchema,
@@ -68,7 +69,12 @@ export function declineInviteRequest(requestId: number, signal?: AbortSignal) {
 
 export function patchFamilyMember(
   memberId: number,
-  body: { role?: string; label?: string },
+  body: {
+    role?: string;
+    label?: string;
+    permissions?: Partial<Record<'day' | 'wins' | 'notes' | 'passport' | 'documents', boolean>>;
+    reset_permissions?: boolean;
+  },
   signal?: AbortSignal,
 ): Promise<FamilyMember> {
   const path = ROUTES.child.familyMemberPatch.path.replace('{member_id}', pathId(memberId));
@@ -78,4 +84,12 @@ export function patchFamilyMember(
 export function removeFamilyMember(memberId: number, signal?: AbortSignal) {
   const path = ROUTES.child.familyMemberDelete.path.replace('{member_id}', pathId(memberId));
   return apiFetch('DELETE', path, { schema: memberRemovedSchema, signal });
+}
+
+export function leaveFamily(profileId: number, signal?: AbortSignal) {
+  return apiFetch('POST', ROUTES.child.familyLeave.path, {
+    body: { profile_id: profileId },
+    schema: familyLeftSchema,
+    signal,
+  });
 }

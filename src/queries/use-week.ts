@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { getWeek } from '@/api/endpoints/routine';
 import { isOffline } from '@/api/errors';
 import { weekSchema, type WeekPlan } from '@/api/schemas';
-import { deviceTimeZone } from '@/features/today/format';
+import { deviceTimeZone } from '@/features/today/lib/format';
+import { withWeekLessons } from '@/features/today/lib/lessons';
 import { cacheGet, cachePut } from '@/offline/store';
 import { keys } from '@/queries/keys';
 
@@ -20,7 +21,7 @@ function weekCacheKey(childId: number, start: string): string {
 
 export async function loadWeek(childId: number, tz: string, start: string, signal?: AbortSignal): Promise<WeekPlan> {
   try {
-    const week = await getWeek(childId, tz, start, signal);
+    const week = await withWeekLessons(childId, await getWeek(childId, tz, start, signal), signal);
     const savedAt = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     await cachePut(weekCacheKey(childId, start), JSON.stringify({ savedAt, week }));
     return week;
@@ -79,6 +80,9 @@ export function useRefreshPlans(childId: number) {
   return (itemId?: number) => {
     void client.invalidateQueries({ queryKey: ['week', childId] });
     void client.invalidateQueries({ queryKey: ['day', childId] });
+    void client.invalidateQueries({ queryKey: keys.dayItems(childId) });
+    void client.invalidateQueries({ queryKey: ['summary', childId] });
+    void client.invalidateQueries({ queryKey: ['coins', childId] });
     if (itemId) void client.invalidateQueries({ queryKey: keys.dayItem(itemId) });
   };
 }

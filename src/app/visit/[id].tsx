@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { VisitSheet } from '@/features/today/visit-sheet';
+import { VisitSheet } from '@/features/today/components/visit-sheet';
 
 export default function VisitRoute() {
   const { id, on } = useLocalSearchParams<{ id: string; on?: string }>();

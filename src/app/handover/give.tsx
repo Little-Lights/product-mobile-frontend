@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { GivePhone } from '@/features/kid/give';
+import { GivePhone } from '@/features/child-mode/screens/give';
 
 export default function GiveRoute() {
   const params = useLocalSearchParams<{ childId?: string }>();

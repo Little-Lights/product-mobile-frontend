@@ -1,5 +1,5 @@
-import { SharePreviewScreen } from '@/features/care/share-preview-screen';
-import { useSession } from '@/session/SessionProvider';
+import { SharePreviewScreen } from '@/features/care/screens/share-preview-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareSharePreview() {
   const { activeChild } = useSession();

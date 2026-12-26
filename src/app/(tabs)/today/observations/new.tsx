@@ -1,5 +1,5 @@
-import { ObservationFormScreen } from '@/features/care/observation-form-screen';
-import { useSession } from '@/session/SessionProvider';
+import { ObservationFormScreen } from '@/features/care/screens/observation-form-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function TodayObservationNew() {
   const { activeChild } = useSession();

@@ -1,5 +1,5 @@
-import { AccessHistoryScreen } from '@/features/care/access-history-screen';
-import { useSession } from '@/session/SessionProvider';
+import { AccessHistoryScreen } from '@/features/care/screens/access-history-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareAccessHistory() {
   const { activeChild } = useSession();

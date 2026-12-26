@@ -1,3 +1,5 @@
-import AddSheet from '../../add';
+import { AddMenu } from '@/features/add/screens/menu';
 
-export default AddSheet;
+export default function AddTab() {
+  return <AddMenu />;
+}

@@ -96,7 +96,12 @@ export function rewriteDevApiHost(url: string, runtime: DevRuntime): string {
     const packager = runtime.packagerHost?.toLowerCase();
     if (packager && !isLoopback(packager)) next = packager;
   } else if (runtime.platform === 'android') {
-    if (configured === 'localhost' || configured === '127.0.0.1') next = '10.0.2.2';
+    const packager = runtime.packagerHost?.toLowerCase();
+    const loadedThroughReverse = packager === '127.0.0.1' || packager === 'localhost';
+    // adb reverse makes the emulator's own loopback reach this computer.
+    // 10.0.2.2 is the fallback when the bundle was not loaded that way.
+    if (loadedThroughReverse && configured === '10.0.2.2') next = '127.0.0.1';
+    else if (!loadedThroughReverse && (configured === 'localhost' || configured === '127.0.0.1')) next = '10.0.2.2';
   } else if (configured === '10.0.2.2') {
     next = '127.0.0.1';
   }
@@ -106,7 +111,7 @@ export function rewriteDevApiHost(url: string, runtime: DevRuntime): string {
   return parsed.toString().replace(/\/$/, '');
 }
 
-function packagerHost(): string | undefined {
+function packagerHost(includeLoopback = false): string | undefined {
   if (Platform.OS === 'web') return undefined;
   try {
     const source = TurboModuleRegistry.get('SourceCode') as {
@@ -116,7 +121,7 @@ function packagerHost(): string | undefined {
     const scriptURL = source?.getConstants?.().scriptURL ?? source?.scriptURL;
     if (typeof scriptURL === 'string' && /^https?:/i.test(scriptURL)) {
       const host = new URL(scriptURL).hostname;
-      if (host && !isLoopback(host)) return host;
+      if (host && (includeLoopback || !isLoopback(host))) return host;
     }
   } catch {
     // The bundle URL is a fallback. Constants still names the packager.
@@ -124,7 +129,7 @@ function packagerHost(): string | undefined {
   const fromManifest =
     hostOf(Constants.expoConfig?.hostUri) ??
     hostOf((Constants.expoGoConfig as { debuggerHost?: string } | null)?.debuggerHost);
-  if (fromManifest && !isLoopback(fromManifest)) return fromManifest;
+  if (fromManifest && (includeLoopback || !isLoopback(fromManifest))) return fromManifest;
   return undefined;
 }
 
@@ -136,7 +141,7 @@ export function assertApiConfig(): string {
   const rewritten = rewriteDevApiHost(checked, {
     platform: Platform.OS,
     physicalDevice: Platform.OS !== 'web' && Device.isDevice,
-    packagerHost: packagerHost(),
+    packagerHost: packagerHost(true),
     pageHost: Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hostname : undefined,
   });
   if (

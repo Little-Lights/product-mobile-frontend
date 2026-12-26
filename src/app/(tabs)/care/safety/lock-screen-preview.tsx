@@ -1,5 +1,5 @@
-import { LockScreenPreviewScreen } from '@/features/care/lock-screen-preview-screen';
-import { useSession } from '@/session/SessionProvider';
+import { LockScreenPreviewScreen } from '@/features/care/screens/lock-screen-preview-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareLockScreenPreview() {
   const { activeChild } = useSession();

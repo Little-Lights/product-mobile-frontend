@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { PublicShareScreen } from '@/features/care/public-share-screen';
+import { PublicShareScreen } from '@/features/care/screens/public-share-screen';
 
 export default function PublicShareLink() {
   const params = useLocalSearchParams<{ token?: string }>();

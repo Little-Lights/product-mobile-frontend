@@ -1,4 +1,4 @@
-import { LessonProgress } from '@/features/learn/progress';
+import { LessonProgress } from '@/features/learn/screens/progress';
 
 export default function LessonProgressRoute() {
   return <LessonProgress />;

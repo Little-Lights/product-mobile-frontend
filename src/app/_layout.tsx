@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AppState, Appearance, Platform, StyleSheet, TurboModuleRegistry, View } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,14 +13,31 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider, useToast } from '@/components/ui/toast';
-import { NotificationBridge } from '@/features/notifications/bridge';
-import '@/features/notifications/push';
+import { NotificationBridge } from '@/features/notifications/components/bridge';
+import '@/features/notifications/lib/push';
 import { queryClient } from '@/queries/client';
 import { flushQueue, setQueueToast } from '@/offline/queue';
-import { SessionProvider, useSession } from '@/session/SessionProvider';
+import { ChildModeGate } from '@/features/child-mode/components/mode-gate';
+import { SessionProvider, useSession } from '@/providers/session-provider';
 import { colors, motion } from '@/theme';
+import { Text } from '@/theme/text';
+import { parent } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: parent.color.bg, gap: 12 }}>
+      <Text variant="h3" style={{ color: parent.color.ink, textAlign: 'center' }}>
+        Something went wrong
+      </Text>
+      <Text style={{ textAlign: 'center' }}>{error.message}</Text>
+      <Text onPress={retry} style={{ textAlign: 'center', color: parent.color.accent }}>
+        Try again
+      </Text>
+    </View>
+  );
+}
 
 function QueueBridge() {
   const { show } = useToast();
@@ -60,6 +77,59 @@ function SplashGate({ fontsReady }: { fontsReady: boolean }) {
   return null;
 }
 
+function RootStack({ reduceMotion }: { reduceMotion: boolean }) {
+  const { childMode } = useSession();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: reduceMotion ? 'fade' : 'slide_from_right',
+        animationDuration: reduceMotion ? motion.fade : motion.screen,
+        gestureEnabled: !childMode,
+        contentStyle: { flex: 1, backgroundColor: colors.background },
+      }}>
+      <Stack.Screen name="index" options={{ animation: 'none', gestureEnabled: false }} />
+      <Stack.Screen name="share/[token]" options={{ animation: 'none', gestureEnabled: false }} />
+      <Stack.Screen name="child" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="handover" options={{ gestureEnabled: !childMode }} />
+      <Stack.Screen
+        name="add"
+        options={{
+          presentation: 'transparentModal',
+          animation: 'slide_from_bottom',
+          animationDuration: motion.sheet,
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
+      />
+      <Stack.Screen
+        name="item/[id]"
+        options={{
+          presentation: 'transparentModal',
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
+      />
+      <Stack.Screen
+        name="visit/[id]"
+        options={{
+          presentation: 'transparentModal',
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
+      />
+      <Stack.Screen name="together/[id]" options={{ animation: 'slide_from_bottom' }} />
+      <Stack.Screen
+        name="moment"
+        options={{
+          presentation: 'transparentModal',
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
+      />
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   const reduceMotion = useReducedMotion();
   const [fontsReady] = useFonts({
@@ -94,54 +164,11 @@ export default function RootLayout() {
               <SessionProvider>
                 <QueueBridge />
                 <NotificationBridge />
+                <ChildModeGate />
                 <SplashGate fontsReady={fontsReady} />
                 <StatusBar style="dark" />
                 <View style={styles.frame}>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      animation: reduceMotion ? 'fade' : 'slide_from_right',
-                      animationDuration: reduceMotion ? motion.fade : motion.screen,
-                      gestureEnabled: true,
-                      contentStyle: { flex: 1, backgroundColor: colors.background },
-                    }}>
-                    <Stack.Screen name="index" options={{ animation: 'none', gestureEnabled: false }} />
-                    <Stack.Screen name="share/[token]" options={{ animation: 'none', gestureEnabled: false }} />
-                    <Stack.Screen
-                      name="add"
-                      options={{
-                        presentation: 'transparentModal',
-                        animation: 'slide_from_bottom',
-                        animationDuration: motion.sheet,
-                        contentStyle: { backgroundColor: 'transparent' },
-                      }}
-                    />
-                    <Stack.Screen
-                      name="item/[id]"
-                      options={{
-                        presentation: 'transparentModal',
-                        animation: 'fade',
-                        contentStyle: { backgroundColor: 'transparent' },
-                      }}
-                    />
-                    <Stack.Screen
-                      name="visit/[id]"
-                      options={{
-                        presentation: 'transparentModal',
-                        animation: 'fade',
-                        contentStyle: { backgroundColor: 'transparent' },
-                      }}
-                    />
-                    <Stack.Screen name="together/[id]" options={{ animation: 'slide_from_bottom' }} />
-                    <Stack.Screen
-                      name="moment"
-                      options={{
-                        presentation: 'transparentModal',
-                        animation: 'fade',
-                        contentStyle: { backgroundColor: 'transparent' },
-                      }}
-                    />
-                  </Stack>
+                  <RootStack reduceMotion={reduceMotion} />
                 </View>
               </SessionProvider>
             </ToastProvider>

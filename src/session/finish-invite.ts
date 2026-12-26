@@ -18,8 +18,20 @@ export async function finishHeldInvite(session: SessionApi, joinedChildId?: numb
       if (!already) throw error;
     }
   }
-  const kids = await session.refreshChildren();
-  const chosen = childId && kids.some((row) => row.id === childId) ? childId : kids[0]?.id;
+  // Accept already succeeded. A slow children list must not leave the join
+  // screen spinning, and the accepted child should open even if the list is late.
+  let kids = session.children;
+  try {
+    kids = await session.refreshChildren(childId ? 20_000 : undefined);
+  } catch (error) {
+    if (!childId) throw error;
+    try {
+      kids = await session.refreshChildren(20_000);
+    } catch {
+      kids = session.children;
+    }
+  }
+  const chosen = childId ?? kids[0]?.id;
   if (chosen) session.setActiveChildId(chosen);
   clearInvite();
 }

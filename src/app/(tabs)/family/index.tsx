@@ -1,4 +1,4 @@
-import { FamilyHome } from '@/features/family/home';
+import { FamilyHome } from '@/features/family/screens/home';
 
 export default function Family() {
   return <FamilyHome />;

@@ -1,5 +1,5 @@
-import { NotesScreen } from '@/features/care/notes-screen';
-import { useSession } from '@/session/SessionProvider';
+import { NotesScreen } from '@/features/care/screens/notes-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareNotes() {
   const { activeChild } = useSession();

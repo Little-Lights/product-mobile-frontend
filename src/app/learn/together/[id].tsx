@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { LessonTogether } from '@/features/learn/together';
+import { LessonTogether } from '@/features/learn/screens/together';
 
 function one(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;

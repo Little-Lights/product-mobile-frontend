@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { AddChildScreen } from '@/features/child/add-child';
+import { AddChildScreen } from '@/features/child/screens/add-child';
 
 export default function AddChildRoute() {
   const params = useLocalSearchParams<{ from?: string }>();

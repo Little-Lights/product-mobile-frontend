@@ -1,4 +1,4 @@
-import { StoryScreen } from '@/features/onboarding/flow-1b';
+import { StoryScreen } from '@/features/onboarding/screens/story-screen';
 
 export default function Story() {
   return <StoryScreen />;

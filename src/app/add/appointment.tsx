@@ -1,4 +1,4 @@
-import { NewAppointment } from '@/features/add/appointment';
+import { NewAppointment } from '@/features/add/screens/appointment';
 
 export default function AppointmentRoute() {
   return <NewAppointment />;

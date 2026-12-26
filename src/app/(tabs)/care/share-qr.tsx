@@ -1,5 +1,5 @@
-import { ShareQrScreen } from '@/features/care/share-qr-screen';
-import { useSession } from '@/session/SessionProvider';
+import { ShareQrScreen } from '@/features/care/screens/share-qr-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareShareQr() {
   const { activeChild } = useSession();

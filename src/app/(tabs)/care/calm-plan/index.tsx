@@ -1,5 +1,5 @@
-import { CalmPlanScreen } from '@/features/care/calm-plan-screen';
-import { useSession } from '@/session/SessionProvider';
+import { CalmPlanScreen } from '@/features/care/screens/calm-plan-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareCalmPlan() {
   const { activeChild } = useSession();

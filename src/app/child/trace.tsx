@@ -1,4 +1,4 @@
-import { TraceGame } from '@/features/kid/trace-game';
+import { TraceGame } from '@/features/child-mode/games/trace-game';
 
 export default function Screen() {
   return <TraceGame />;

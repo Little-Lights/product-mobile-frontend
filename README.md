@@ -1,57 +1,119 @@
-# Welcome to your Expo app 👋
+# Little Lights
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Little Lights is the family mobile app for daily routines, care notes, lessons, and child mode. This repository is the Expo client.
 
-## Get started
+## Requirements
 
-1. Install dependencies
+- Node.js 22.13 or newer
+- npm
+- A development build for native modules (`expo-dev-client`). Expo Go is not enough for this app.
+
+## Setup
+
+1. Copy the environment template and set the API URL.
+
+   ```bash
+   copy .env.example .env
+   ```
+
+2. Install dependencies.
 
    ```bash
    npm install
    ```
 
-2. Start the app
+3. Start Metro.
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+4. Create a native development build when you need to run on a device or emulator.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   ```bash
+   npx expo prebuild
+   npx expo run:android
+   ```
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   iOS local builds need macOS. Use EAS for cloud builds:
 
-## Get a fresh project
+   ```bash
+   npx eas-cli build --profile development --platform android
+   ```
 
-When you're ready, run:
+## Scripts
 
-```bash
-npm run reset-project
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Start the Expo dev server |
+| `npm run android` | Compile and run the Android development build |
+| `npm run ios` | Compile and run the iOS development build |
+| `npm run web` | Start the web bundler |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run the TypeScript checker |
+
+## Project structure
+
+Expo Router owns navigation. Every file in `src/app` is a route. Screens, data access, and UI live outside that folder.
+
+```
+src/
+  app/                 Expo Router routes and layouts only
+  api/                 HTTP client, endpoint functions, and Zod schemas
+  components/
+    ui/                Shared design-system components
+    navigation/        Tab bar and other app chrome
+  constants/           Shared catalogs used by more than one feature
+  features/            Product features, grouped by domain
+    auth/
+    invite/
+    onboarding/
+    today/
+    care/
+    learn/
+    family/
+    child/             Parent-facing child profile
+    child-mode/        Child-facing home, games, and PIN handover
+    add/
+    routines/
+    rewards/
+    notifications/
+    photo/
+    profile/
+    together/
+  offline/             Local queue for writes made while offline
+  providers/           App-wide React providers
+  queries/             TanStack Query hooks and cache keys
+  session/             Session storage, invite hold, and preferences
+  theme/               Colors, type, spacing, and layout helpers
+  utils/               Small shared helpers
+assets/                Fonts, icons, and images
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Each feature folder uses the same internal layout when it needs it:
 
-### Other setup steps
+- `screens/` — full screens rendered by route files
+- `components/` — UI used only by that feature
+- `hooks/` — feature hooks
+- `stores/` — feature state that is not a server query
+- `lib/` — formatting, artwork maps, and other feature helpers
+- `games/` — child-mode games
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Route files stay thin. They read params if needed and render a feature screen.
 
-## Learn more
+## Architecture rules
 
-To learn more about developing your project with Expo, look at the following resources:
+- Call the backend through `src/api`. Screens and components do not call `fetch` directly.
+- Keep server state in TanStack Query (`src/queries`).
+- Keep auth and child-mode state in `SessionProvider`.
+- Put shared visual primitives in `src/components/ui`.
+- Configure native permissions and plugins in `app.json`. Do not edit generated `android/` or `ios/` folders by hand.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Environment
 
-## Join the community
+| Variable | Purpose |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | Base URL of the Little Lights API |
+| `EXPO_PUBLIC_EAS_PROJECT_ID` | Expo project id used for push tokens |
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-# product-mobile-frontend
+See `.env.example` for local and emulator API URLs.

@@ -1,5 +1,5 @@
-import { JourneyScreen } from '@/features/care/journey-screen';
-import { useSession } from '@/session/SessionProvider';
+import { JourneyScreen } from '@/features/care/screens/journey-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareJourney() {
   const { activeChild } = useSession();

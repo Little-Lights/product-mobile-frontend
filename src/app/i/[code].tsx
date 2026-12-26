@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { normalizeInviteCode } from '@/api/invite-code';
-import { InviteLanding } from '@/features/onboarding/invite-screens';
+import { InviteLanding } from '@/features/invite/screens/invite-landing-screen';
 
 export default function InviteLink() {
   const params = useLocalSearchParams<{ code?: string }>();

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ExpiredInvite } from '@/features/onboarding/invite-screens';
+import { ExpiredInvite } from '@/features/invite/screens/expired-invite-screen';
 
 export default function Expired() {
   const params = useLocalSearchParams<{ who?: string }>();

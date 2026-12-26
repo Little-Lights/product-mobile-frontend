@@ -8,7 +8,7 @@ import {
   rememberCatalogue,
 } from '@/api/catalogue-cache';
 import { assertApiConfig } from '@/api/config';
-import { ApiError, messageFor } from '@/api/errors';
+import { ApiError, messageFor, rateLimitMessage } from '@/api/errors';
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 export type AuthMode = 'session' | 'none';
@@ -29,10 +29,24 @@ export type RequestOptions<T> = {
 type Call<T> = RequestOptions<T> & { auth: AuthMode; skipCatalogue?: boolean };
 
 let onRevoked: () => void = () => undefined;
+let onChildModeLocked: () => void = () => undefined;
 let revoking = false;
+let sessionRevoked = false;
+
+export function markSessionLive(): void {
+  sessionRevoked = false;
+}
+
+export function markSessionSignedOut(): void {
+  sessionRevoked = true;
+}
 
 export function setSessionRevokedHandler(handler: () => void): void {
   onRevoked = handler;
+}
+
+export function setChildModeLockHandler(handler: () => void): void {
+  onChildModeLocked = handler;
 }
 
 function pathOnly(path: string): string {
@@ -190,8 +204,9 @@ function badResponse(status: number, id: string): ApiError {
 }
 
 async function revoke(): Promise<void> {
-  if (revoking) return;
+  if (revoking || sessionRevoked) return;
   revoking = true;
+  sessionRevoked = true;
   try {
     onRevoked();
   } finally {
@@ -206,7 +221,7 @@ function devLog(method: string, path: string, status: number, started: number, i
 
 async function send<T>(method: Method, path: string, options: Call<T>): Promise<T> {
   const id = requestId();
-  const timeoutMs = options.timeoutMs ?? (options.form ? 60_000 : __DEV__ ? 30_000 : 15_000);
+  const timeoutMs = options.timeoutMs ?? (options.form ? 60_000 : __DEV__ ? 120_000 : 15_000);
   const linked = linkSignal(options.signal, timeoutMs);
   const started = Date.now();
   const headers = new Headers();
@@ -240,6 +255,7 @@ async function send<T>(method: Method, path: string, options: Call<T>): Promise<
     }
     const text = response.status === 204 ? '' : await response.text();
     if (response.status >= 200 && response.status < 300) {
+      if (options.auth === 'session') sessionRevoked = false;
       if (response.status === 204 || text === '') {
         const parsed = options.schema.safeParse(null);
         if (!parsed.success) throw badResponse(response.status, id);
@@ -260,13 +276,14 @@ async function send<T>(method: Method, path: string, options: Call<T>): Promise<
     const failure = readError(text);
     const code = failure.code ?? codeForStatus(response.status);
     const headerWait = response.status === 429 ? retryAfterMs(response.headers.get('Retry-After')) : undefined;
+    const waitMs = headerWait ?? (failure.resendAfterSeconds !== undefined ? failure.resendAfterSeconds * 1000 : undefined);
     throw new ApiError({
       status: response.status,
       code,
-      message: messageFor(code, failure.detail),
+      message: code === 'rate_limited' ? rateLimitMessage(waitMs) : messageFor(code, failure.detail),
       fields: failure.fields,
       requestId: id,
-      retryAfterMs: headerWait ?? (failure.resendAfterSeconds !== undefined ? failure.resendAfterSeconds * 1000 : undefined),
+      retryAfterMs: waitMs,
       resendAfterSeconds: failure.resendAfterSeconds,
       payload: failure.payload,
     });
@@ -323,6 +340,9 @@ async function dispatch<T>(method: Method, path: string, options: Call<T>): Prom
         requestId: error.requestId,
         payload: error.payload,
       });
+    }
+    if (error instanceof ApiError && error.code === 'child_mode') {
+      onChildModeLocked();
     }
     throw error;
   }

@@ -1,4 +1,4 @@
-import { PracticeScreen } from '@/features/onboarding/flow-1b';
+import { PracticeScreen } from '@/features/onboarding/screens/practice-screen';
 
 export default function Practice() {
   return <PracticeScreen />;

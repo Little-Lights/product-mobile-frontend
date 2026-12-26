@@ -9,11 +9,12 @@ export const keys = {
   step: (id: number) => ['learning', 'step', id] as const,
   game: (id: number) => ['learning', 'game', id] as const,
   play: (skillId: number, childId: number) => ['learning', 'play', skillId, childId] as const,
+  liveQuestions: (childId: number, kind: string) => ['child-live-questions', childId, kind] as const,
   schedule: (id: number) => ['schedule', id] as const,
   progress: (id: number) => ['learning', 'progress', id] as const,
   cheers: (id: number) => ['cheers', id] as const,
   invitePreview: (code: string) => ['invite-preview', code] as const,
-  day: (id: number, tz: string) => ['day', id, tz] as const,
+  day: (id: number, tz: string, on?: string) => ['day', id, tz, on ?? 'today'] as const,
   week: (id: number, start: string, tz: string) => ['week', id, start, tz] as const,
   dayItem: (id: number) => ['day-item', id] as const,
   history: (id: number) => ['history', id] as const,
@@ -28,6 +29,7 @@ export const keys = {
   shop: ['coins', 'shop'] as const,
   rewards: (id: number) => ['coins', id, 'rewards'] as const,
   accountDeletion: ['account', 'deletion'] as const,
+  accountConsent: ['account', 'consent'] as const,
   notes: (id: number, skillId?: number) =>
     skillId != null ? (['notes', id, skillId] as const) : (['notes', id] as const),
   family: ['family'] as const,
@@ -53,3 +55,4 @@ export const keys = {
   notificationUnread: ['notifications', 'unread'] as const,
   notificationPrefs: ['notifications', 'prefs'] as const,
 };
+

@@ -1,5 +1,5 @@
-import { SafetyScreen } from '@/features/care/safety-screen';
-import { useSession } from '@/session/SessionProvider';
+import { SafetyScreen } from '@/features/care/screens/safety-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareSafety() {
   const { activeChild } = useSession();

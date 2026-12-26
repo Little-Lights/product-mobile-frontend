@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { StepEditor } from '@/features/routines/step';
+import { StepEditor } from '@/features/routines/screens/step';
 
 export default function StepRoute() {
   const { id, index } = useLocalSearchParams<{ id: string; index: string }>();

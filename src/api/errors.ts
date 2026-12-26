@@ -35,6 +35,10 @@ export function isOffline(error: unknown): error is ApiError {
   return error instanceof ApiError && error.code === 'offline';
 }
 
+export function isPermissionDenied(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 403 && error.code === 'permission_denied';
+}
+
 const COPY = {
   offline: "You're offline. We'll keep trying.",
   rate_limited: 'Too many tries. Please wait a minute and try again.',
@@ -52,6 +56,7 @@ const COPY = {
   internal_error: 'Something went wrong. Please try again.',
   bad_response: 'Something went wrong. Please try again.',
   unauthorized: 'Please sign in again.',
+  permission_denied: 'This section is turned off for your account.',
 } as const;
 
 type CopyCode = keyof typeof COPY;
@@ -94,9 +99,20 @@ function copyFor(code: CopyCode): string {
       return COPY.bad_response;
     case 'unauthorized':
       return COPY.unauthorized;
+    case 'permission_denied':
+      return COPY.permission_denied;
     default:
       return assertNever(code);
   }
+}
+
+export function rateLimitMessage(retryAfterMs?: number): string {
+  if (!retryAfterMs || retryAfterMs <= 0) return 'Too many tries. Please wait and try again.';
+  const seconds = Math.max(1, Math.ceil(retryAfterMs / 1000));
+  if (seconds < 90) return `Too many tries. Please wait ${seconds} seconds and try again.`;
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  if (minutes === 1) return 'Too many tries. Please wait a minute and try again.';
+  return `Too many tries. Please wait ${minutes} minutes and try again.`;
 }
 
 export function messageFor(code: string, detail?: string): string {

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { LighthouseScreen } from '@/features/care/lighthouse-screen';
-import { useSession } from '@/session/SessionProvider';
+import { LighthouseScreen } from '@/features/care/screens/lighthouse-screen';
+import { useSession } from '@/providers/session-provider';
 
 export default function CareLighthouse() {
   const { activeChild } = useSession();

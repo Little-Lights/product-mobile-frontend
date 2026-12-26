@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { PinFlow, type PinIntent } from '@/features/kid/pin-flow';
+import { PinFlow, type PinIntent } from '@/features/child-mode/screens/pin-flow';
 
 const INTENTS: PinIntent[] = ['set', 'exit', 'change', 'reset'];
 

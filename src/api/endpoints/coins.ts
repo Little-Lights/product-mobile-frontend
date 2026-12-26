@@ -10,6 +10,7 @@ import {
   itemsSchema,
   jarReadSchema,
   prefsSchema,
+  rewardDeleteSchema,
   rewardListSchema,
   rewardSchema,
   shopSchema,
@@ -83,6 +84,25 @@ export function createReward(
   return apiFetch('POST', '/api/coins/rewards', {
     body,
     schema: rewardSchema,
+    signal,
+  });
+}
+
+export function patchReward(
+  rewardId: number,
+  changes: { name?: string; pic?: string; cost?: number; giver_label?: string; active?: boolean },
+  signal?: AbortSignal,
+) {
+  return apiFetch('PATCH', `/api/coins/rewards/${pathId(rewardId)}`, {
+    body: changes,
+    schema: rewardSchema,
+    signal,
+  });
+}
+
+export function deleteReward(rewardId: number, signal?: AbortSignal) {
+  return apiFetch('DELETE', `/api/coins/rewards/${pathId(rewardId)}`, {
+    schema: rewardDeleteSchema,
     signal,
   });
 }

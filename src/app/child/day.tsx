@@ -1,4 +1,4 @@
-import { MyDay } from '@/features/kid/day-screen';
+import { MyDay } from '@/features/child-mode/screens/day-screen';
 
 export default function Screen() {
   return <MyDay />;
