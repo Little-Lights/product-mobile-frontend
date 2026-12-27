@@ -30,7 +30,6 @@ import { keys } from '@/queries/keys';
 import { refreshChildPlans } from '@/queries/refresh-plans';
 import { useSchedule } from '@/queries/use-kid';
 import { useOnline } from '@/queries/use-online';
-import { useMe } from '@/queries/use-me';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
@@ -49,9 +48,8 @@ export function LearnBrowse() {
   const online = useOnline();
   const layout = useLayout();
   const params = useLocalSearchParams<{ categoryId?: string; q?: string }>();
-  const { activeChild } = useSession();
-  const me = useMe();
-  const userId = me.data?.user.id ?? 0;
+  const { activeChild, me } = useSession();
+  const userId = me?.user.id ?? 0;
   const childId = activeChild?.id ?? 0;
   const name = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
   const words = linesFor(activeChild?.pronouns, name || 'your child');
@@ -77,15 +75,9 @@ export function LearnBrowse() {
     queryKey: keys.categories,
     queryFn: ({ signal }) => listCategories(signal),
   });
-  const authoredOnly = categoryIds.length === 1 && categoryIds[0] === -1;
   const library = useQuery({
-    queryKey: childId > 0 ? keys.libraryChild(childId, authoredOnly ? -1 : undefined) : keys.library,
-    queryFn: ({ signal }) =>
-      listLibrary(signal, {
-        childId: childId > 0 ? childId : undefined,
-        ageFit: childId > 0,
-        categoryId: authoredOnly ? -1 : undefined,
-      }),
+    queryKey: childId > 0 ? keys.libraryChild(childId) : keys.library,
+    queryFn: ({ signal }) => listLibrary(signal, childId > 0 ? { childId, ageFit: true } : undefined),
   });
   const schedule = useSchedule(childId);
 
@@ -114,10 +106,10 @@ export function LearnBrowse() {
 
   const filtered = useMemo(() => {
     let rows = skills;
-    if (categoryIds.length && !authoredOnly) {
+    if (categoryIds.length) {
       const set = new Set(categoryIds);
       rows = rows.filter((skill) => {
-        if (set.has(-1) && Number(skill.created_by) === Number(userId)) return true;
+        if (set.has(-1) && userId > 0 && Number(skill.created_by) === userId) return true;
         return set.has(skill.category_id) || (skill.category_ids ?? []).some((id) => set.has(id));
       });
     }
@@ -131,7 +123,7 @@ export function LearnBrowse() {
       );
     }
     return rows;
-  }, [skills, categoryIds, debounced, userId, authoredOnly]);
+  }, [skills, categoryIds, debounced, userId]);
 
   const ready = !!categories.data && !!library.data;
   const loading = (categories.isLoading || library.isLoading) && !ready;
