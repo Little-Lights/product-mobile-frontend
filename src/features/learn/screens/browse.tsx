@@ -77,9 +77,15 @@ export function LearnBrowse() {
     queryKey: keys.categories,
     queryFn: ({ signal }) => listCategories(signal),
   });
+  const authoredOnly = categoryIds.length === 1 && categoryIds[0] === -1;
   const library = useQuery({
-    queryKey: childId > 0 ? keys.libraryChild(childId) : keys.library,
-    queryFn: ({ signal }) => listLibrary(signal, childId > 0 ? { childId, ageFit: true } : undefined),
+    queryKey: childId > 0 ? keys.libraryChild(childId, authoredOnly ? -1 : undefined) : keys.library,
+    queryFn: ({ signal }) =>
+      listLibrary(signal, {
+        childId: childId > 0 ? childId : undefined,
+        ageFit: childId > 0,
+        categoryId: authoredOnly ? -1 : undefined,
+      }),
   });
   const schedule = useSchedule(childId);
 
@@ -108,10 +114,10 @@ export function LearnBrowse() {
 
   const filtered = useMemo(() => {
     let rows = skills;
-    if (categoryIds.length) {
+    if (categoryIds.length && !authoredOnly) {
       const set = new Set(categoryIds);
       rows = rows.filter((skill) => {
-        if (set.has(-1) && skill.created_by === userId) return true;
+        if (set.has(-1) && Number(skill.created_by) === Number(userId)) return true;
         return set.has(skill.category_id) || (skill.category_ids ?? []).some((id) => set.has(id));
       });
     }
@@ -125,7 +131,7 @@ export function LearnBrowse() {
       );
     }
     return rows;
-  }, [skills, categoryIds, debounced, userId]);
+  }, [skills, categoryIds, debounced, userId, authoredOnly]);
 
   const ready = !!categories.data && !!library.data;
   const loading = (categories.isLoading || library.isLoading) && !ready;

@@ -5,7 +5,8 @@ export const keys = {
   childMode: ['child-mode'] as const,
   categories: ['learning', 'categories'] as const,
   library: ['learning', 'library'] as const,
-  libraryChild: (id: number) => ['learning', 'library', id] as const,
+  libraryChild: (id: number, categoryId?: number) =>
+    categoryId != null ? (['learning', 'library', id, categoryId] as const) : (['learning', 'library', id] as const),
   feed: (id: number) => ['learning', 'feed', id] as const,
   skill: (id: number) => ['learning', 'skill', id] as const,
   step: (id: number) => ['learning', 'step', id] as const,

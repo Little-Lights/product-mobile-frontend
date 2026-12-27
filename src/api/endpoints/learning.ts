@@ -167,11 +167,15 @@ async function skillsFromSteps(signal?: AbortSignal) {
 
 export async function listLibrary(
   signal?: AbortSignal,
-  options?: { childId?: number; ageFit?: boolean },
+  options?: { childId?: number; ageFit?: boolean; categoryId?: number },
 ) {
   const query =
-    options?.childId && options.childId > 0
-      ? { child_id: options.childId, age_fit: options.ageFit ? true : undefined }
+    (options?.childId && options.childId > 0) || options?.categoryId != null
+      ? {
+          child_id: options?.childId && options.childId > 0 ? options.childId : undefined,
+          age_fit: options?.ageFit ? true : undefined,
+          category_id: options?.categoryId,
+        }
       : undefined;
   try {
     return await apiFetch('GET', ROUTES.learning.library.path, { schema: librarySchema, signal, query });
