@@ -168,6 +168,7 @@ export const skillReadSchema = z.object({
   age_max: omittedInt,
   age_range: omittedString,
   age_fit: z.boolean().optional(),
+  created_by: omittedInt,
   steps: z.array(skillStepSchema).optional(),
 });
 

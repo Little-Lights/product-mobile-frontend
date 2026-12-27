@@ -39,6 +39,7 @@ export function categoryArt(name: string): ImageSource | null {
   if (key.includes('feel') || key.includes('calm')) return art.feelings;
   if (key.includes('play') || key.includes('turn')) return art.play;
   if (key.includes('out') || key.includes('about') || key.includes('road') || key.includes('shop')) return art.out;
+  if (key.includes('authored')) return art.note;
   return null;
 }
 
@@ -51,6 +52,7 @@ export function categoryTileColor(name: string, index: number): string {
   if (key.includes('feel') || key.includes('calm')) return parent.tile.blush;
   if (key.includes('play') || key.includes('turn')) return parent.tile.lilac;
   if (key.includes('out') || key.includes('about')) return parent.tile.sky;
+  if (key.includes('authored')) return parent.tile.lilac;
   return TILES[index % TILES.length] ?? parent.tile.butter;
 }
 

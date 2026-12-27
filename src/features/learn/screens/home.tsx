@@ -472,7 +472,11 @@ export function LearnHome() {
               const width = layout.device === 'tablet' ? '31.5%' : '31.5%';
               const color = categoryTileColor(category.name, index);
               const local = categoryArt(category.name);
-              const count = category.skill_count ?? skills.filter((skill) => skill.category_id === category.id).length;
+              const count = category.skill_count ?? (
+                category.id === -1
+                  ? 0
+                  : skills.filter((skill) => skill.category_id === category.id).length
+              );
               return (
                 <LearnEnter key={category.id} delay={160 + Math.min(index, 8) * 35} style={{ width }}>
                 <LearnPress

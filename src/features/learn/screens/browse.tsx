@@ -30,6 +30,7 @@ import { keys } from '@/queries/keys';
 import { refreshChildPlans } from '@/queries/refresh-plans';
 import { useSchedule } from '@/queries/use-kid';
 import { useOnline } from '@/queries/use-online';
+import { useMe } from '@/queries/use-me';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
@@ -49,6 +50,8 @@ export function LearnBrowse() {
   const layout = useLayout();
   const params = useLocalSearchParams<{ categoryId?: string; q?: string }>();
   const { activeChild } = useSession();
+  const me = useMe();
+  const userId = me.data?.user.id ?? 0;
   const childId = activeChild?.id ?? 0;
   const name = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
   const words = linesFor(activeChild?.pronouns, name || 'your child');
@@ -57,7 +60,7 @@ export function LearnBrowse() {
   const [query, setQuery] = useState(paramOne(params.q) ?? '');
   const [debounced, setDebounced] = useState(query.trim());
   const [categoryIds, setCategoryIds] = useState<number[]>(
-    Number.isInteger(initialCategory) && initialCategory > 0 ? [initialCategory] : [],
+    Number.isInteger(initialCategory) && initialCategory !== 0 ? [initialCategory] : [],
   );
   const [picked, setPicked] = useState<number[]>([]);
   const [sheet, setSheet] = useState(false);
@@ -107,7 +110,10 @@ export function LearnBrowse() {
     let rows = skills;
     if (categoryIds.length) {
       const set = new Set(categoryIds);
-      rows = rows.filter((skill) => set.has(skill.category_id) || (skill.category_ids ?? []).some((id) => set.has(id)));
+      rows = rows.filter((skill) => {
+        if (set.has(-1) && skill.created_by === userId) return true;
+        return set.has(skill.category_id) || (skill.category_ids ?? []).some((id) => set.has(id));
+      });
     }
     if (debounced.length >= 2) {
       const needle = debounced.toLowerCase();
@@ -119,7 +125,7 @@ export function LearnBrowse() {
       );
     }
     return rows;
-  }, [skills, categoryIds, debounced]);
+  }, [skills, categoryIds, debounced, userId]);
 
   const ready = !!categories.data && !!library.data;
   const loading = (categories.isLoading || library.isLoading) && !ready;
