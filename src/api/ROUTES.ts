@@ -114,6 +114,7 @@ export const ROUTES = {
     categories: { method: 'GET', path: '/api/learning/categories' },
     category: { method: 'GET', path: '/api/learning/categories/{category_id}' },
     library: { method: 'GET', path: '/api/learning/library' },
+    feed: { method: 'GET', path: '/api/learning/children/{child_id}/feed' },
     schedule: { method: 'POST', path: '/api/learning/schedule' },
     scheduleBulk: { method: 'POST', path: '/api/learning/schedule/bulk' },
     scheduleList: { method: 'GET', path: '/api/learning/children/{child_id}/schedule' },

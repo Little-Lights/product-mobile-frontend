@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { getChildPin } from '@/api/endpoints/auth';
-import { listCategories, listLibrary } from '@/api/endpoints/learning';
+import { getFeed, listCategories, listLibrary } from '@/api/endpoints/learning';
 import { ApiError, messageFor } from '@/api/errors';
 import { OfflineBanner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -58,17 +58,26 @@ export function LearnHome() {
     queryKey: keys.library,
     queryFn: ({ signal }) => listLibrary(signal),
   });
+  const feed = useQuery({
+    queryKey: keys.feed(childId),
+    queryFn: ({ signal }) => getFeed(childId, signal),
+    enabled: childId > 0,
+  });
   const schedule = useSchedule(childId);
 
   const refetchCategories = categories.refetch;
   const refetchLibrary = library.refetch;
+  const refetchFeed = feed.refetch;
   const refetchSchedule = schedule.refetch;
   useFocusEffect(
     useCallback(() => {
       void refetchCategories();
       void refetchLibrary();
-      if (childId > 0) void refetchSchedule();
-    }, [refetchCategories, refetchLibrary, refetchSchedule, childId]),
+      if (childId > 0) {
+        void refetchSchedule();
+        void refetchFeed();
+      }
+    }, [refetchCategories, refetchLibrary, refetchFeed, refetchSchedule, childId]),
   );
 
   const cats = categories.data?.categories ?? [];
@@ -85,6 +94,7 @@ export function LearnHome() {
   }, [library.data?.skills, schedule.data]);
   const skillById = useMemo(() => new Map(skills.map((row) => [row.id, row])), [skills]);
   const upcoming = byPosition(schedule.data?.schedule ?? []);
+  const recommended = feed.data?.recommended ?? [];
   const totalLessons = cats.reduce((sum, row) => sum + (row.skill_count ?? 0), 0) || skills.length;
 
   const ready = !!categories.data && !!library.data;
@@ -101,7 +111,10 @@ export function LearnHome() {
   function retry() {
     void categories.refetch();
     void library.refetch();
-    if (childId > 0) void schedule.refetch();
+    if (childId > 0) {
+      void schedule.refetch();
+      void feed.refetch();
+    }
   }
 
   function openBrowse(categoryId?: number) {
@@ -333,6 +346,82 @@ export function LearnHome() {
             </View>
           )}
           </LearnEnter>
+
+          {recommended.length ? (
+            <LearnEnter delay={70}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginHorizontal: 2, marginBottom: 10 }}>
+                <Text style={{ ...geist('600'), fontSize: 18, lineHeight: 24, letterSpacing: -0.4, color: parent.color.ink }}>
+                  {feed.data?.headline || (name ? `Picked for ${name}` : 'Picked for you')}
+                </Text>
+              </View>
+              <View
+                style={{
+                  backgroundColor: parent.color.surface,
+                  borderWidth: 1,
+                  borderColor: parent.color.border,
+                  borderRadius: 22,
+                  overflow: 'hidden',
+                  ...shadow('e1'),
+                }}>
+                {recommended.slice(0, 3).map((skill, index) => {
+                  const categoryName = cats.find((row) => row.id === skill.category_id)?.name ?? '';
+                  return (
+                    <LearnPress
+                      key={skill.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={skill.title}
+                      onPress={() =>
+                        router.push({ pathname: '/learn/lesson/[id]', params: { id: String(skill.id) } } as Href)
+                      }
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        minHeight: 72,
+                        paddingVertical: 10,
+                        paddingHorizontal: 14,
+                        borderTopWidth: index === 0 ? 0 : 1,
+                        borderTopColor: parent.color.border,
+                      }}>
+                      <View
+                        style={{
+                          width: 44,
+                          height: 44,
+                          borderRadius: 13,
+                          backgroundColor: categoryTileColor(categoryName, index),
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          overflow: 'hidden',
+                        }}>
+                        <LessonMark
+                          title={skill.title}
+                          categoryName={categoryName}
+                          uri={mediaUrl(skill.thumbnail_url)}
+                          size={37}
+                          letter={
+                            <Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink2 }}>
+                              {(skill.title || '?').slice(0, 1)}
+                            </Text>
+                          }
+                        />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ ...geist('600'), fontSize: 15, lineHeight: 20, letterSpacing: -0.2 }} numberOfLines={1}>
+                          {skill.title}
+                        </Text>
+                        {skill.reason ? (
+                          <Text style={{ marginTop: 2, ...geist('400'), fontSize: 13, lineHeight: 17, color: parent.color.ink3 }} numberOfLines={2}>
+                            {skill.reason}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Icon name="chevron-right" size={16} color={parent.color.ink3} />
+                    </LearnPress>
+                  );
+                })}
+              </View>
+            </LearnEnter>
+          ) : null}
 
           <LearnEnter delay={90}>
           <LearnPress

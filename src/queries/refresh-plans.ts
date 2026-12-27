@@ -11,4 +11,6 @@ export function refreshChildPlans(client: QueryClient, childId: number): void {
   void client.invalidateQueries({ queryKey: ['summary', childId] });
   void client.invalidateQueries({ queryKey: ['coins', childId] });
   void client.invalidateQueries({ queryKey: keys.progress(childId) });
+  void client.invalidateQueries({ queryKey: keys.feed(childId) });
+  void client.invalidateQueries({ queryKey: keys.libraryChild(childId) });
 }

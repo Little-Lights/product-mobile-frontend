@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, {
   Easing,
@@ -16,7 +16,7 @@ import Animated, {
 import { checkAnswer, getPlay, recordHint, submitPlay, type WireAnswer } from '@/api/endpoints/games';
 import { getSkill } from '@/api/endpoints/learning';
 import { ApiError, messageFor } from '@/api/errors';
-import type { GameQuestion } from '@/api/schemas';
+import type { FeedSkill, GameQuestion } from '@/api/schemas';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/top-bar';
 import { Screen } from '@/components/ui/screen';
@@ -105,6 +105,7 @@ export function LessonQuiz({
   const [right, setRight] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [coins, setCoins] = useState(0);
+  const [nextSkills, setNextSkills] = useState<FeedSkill[]>([]);
   const [busy, setBusy] = useState(false);
   const [wrongTick, setWrongTick] = useState(0);
   const lock = useRef(false);
@@ -145,8 +146,10 @@ export function LessonQuiz({
       const result = await submitPlay({ child_id: childId, skill_id: skillId, answers: list });
       setCoins(result.coins_earned ?? 0);
       setFinishedScore(result.points_earned ?? result.score ?? null);
+      setNextSkills(result.next_skills ?? []);
       void client.invalidateQueries({ queryKey: keys.coinJar(childId) });
       void client.invalidateQueries({ queryKey: keys.play(skillId, childId) });
+      void client.invalidateQueries({ queryKey: keys.feed(childId) });
       setDone(true);
     } catch (caught) {
       setNote(caught instanceof ApiError ? messageFor(caught.code, caught.message) : messageFor('offline'));
@@ -294,6 +297,33 @@ export function LessonQuiz({
             <Text style={{ marginTop: 6, ...geist('400'), fontSize: 16, lineHeight: 22, color: parent.color.ink2 }}>
               {`+${coins} coins for finishing.`}
             </Text>
+          ) : null}
+          {nextSkills.length ? (
+            <View style={{ marginTop: 22, gap: 8 }}>
+              <Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink }}>Next lesson</Text>
+              {nextSkills.slice(0, 2).map((row) => (
+                <Pressable
+                  key={row.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={row.title}
+                  onPress={() => router.push({ pathname: '/learn/lesson/[id]', params: { id: String(row.id) } } as Href)}
+                  style={{
+                    paddingVertical: 12,
+                    paddingHorizontal: 14,
+                    borderRadius: 18,
+                    backgroundColor: parent.color.surface,
+                    borderWidth: 1,
+                    borderColor: parent.color.border,
+                  }}>
+                  <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>{row.title}</Text>
+                  {row.reason ? (
+                    <Text style={{ marginTop: 2, ...geist('400'), fontSize: 13, lineHeight: 17, color: parent.color.ink3 }}>
+                      {row.reason}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
           ) : null}
         </LearnEnter>
       </Screen>

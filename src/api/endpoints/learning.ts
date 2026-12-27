@@ -6,6 +6,7 @@ import { ROUTES } from '@/api/ROUTES';
 import {
   categoryListSchema,
   feedbackResultSchema,
+  feedSchema,
   librarySchema,
   messageSchema,
   progressSchema,
@@ -164,9 +165,16 @@ async function skillsFromSteps(signal?: AbortSignal) {
     .sort((a, b) => a.id - b.id);
 }
 
-export async function listLibrary(signal?: AbortSignal) {
+export async function listLibrary(
+  signal?: AbortSignal,
+  options?: { childId?: number; ageFit?: boolean },
+) {
+  const query =
+    options?.childId && options.childId > 0
+      ? { child_id: options.childId, age_fit: options.ageFit ? true : undefined }
+      : undefined;
   try {
-    return await apiFetch('GET', ROUTES.learning.library.path, { schema: librarySchema, signal });
+    return await apiFetch('GET', ROUTES.learning.library.path, { schema: librarySchema, signal, query });
   } catch (error) {
     if (!(error instanceof ApiError) || error.status < 500) throw error;
     try {
@@ -192,6 +200,20 @@ export async function getSkill(skillId: number, signal?: AbortSignal): Promise<S
     const skill = skills.find((row) => row.id === skillId);
     if (!skill) throw error;
     return skill;
+  }
+}
+
+export async function getFeed(childId: number, signal?: AbortSignal) {
+  try {
+    return await apiFetch('GET', `/api/learning/children/${pathId(childId)}/feed`, {
+      schema: feedSchema,
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return { child_id: childId, continue: [], recommended: [] };
+    }
+    throw error;
   }
 }
 

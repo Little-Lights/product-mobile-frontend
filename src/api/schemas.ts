@@ -166,12 +166,32 @@ export const skillReadSchema = z.object({
   minutes: omittedInt,
   age_min: omittedInt,
   age_max: omittedInt,
+  age_range: omittedString,
+  age_fit: z.boolean().optional(),
   steps: z.array(skillStepSchema).optional(),
 });
 
 export const librarySchema = z.object({
   child_id: z.number().int().nullable().optional(),
+  age: omittedInt,
   skills: z.array(skillReadSchema),
+});
+
+export const feedSkillSchema = skillReadSchema.extend({
+  game_id: omittedInt,
+  added: z.boolean().optional(),
+  done: z.boolean().optional(),
+  reason: omittedString,
+  suggest_schedule: z.boolean().optional(),
+});
+
+export const feedSchema = z.object({
+  child_id: z.number().int(),
+  child_name: omittedString,
+  age: omittedInt,
+  headline: omittedString,
+  continue: z.array(feedSkillSchema).optional().default([]),
+  recommended: z.array(feedSkillSchema).optional().default([]),
 });
 
 export const categoryReadSchema = z.object({
@@ -325,6 +345,7 @@ export const gameSubmitResultSchema = z.object({
       }),
     )
     .optional(),
+  next_skills: z.array(feedSkillSchema).optional(),
 });
 
 export const feedbackResultSchema = z.object({
@@ -818,6 +839,8 @@ export type PinResult = z.infer<typeof pinResultSchema>;
 export type PinCodeSent = z.infer<typeof pinCodeSentSchema>;
 export type EmailStartResult = z.infer<typeof emailStartResultSchema>;
 export type SkillRead = z.infer<typeof skillReadSchema>;
+export type FeedSkill = z.infer<typeof feedSkillSchema>;
+export type FeedRead = z.infer<typeof feedSchema>;
 export type SkillStep = z.infer<typeof skillStepSchema>;
 export type CategoryRead = z.infer<typeof categoryReadSchema>;
 export type ScheduleRead = z.infer<typeof scheduleReadSchema>;

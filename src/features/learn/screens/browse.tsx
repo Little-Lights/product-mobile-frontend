@@ -75,8 +75,8 @@ export function LearnBrowse() {
     queryFn: ({ signal }) => listCategories(signal),
   });
   const library = useQuery({
-    queryKey: keys.library,
-    queryFn: ({ signal }) => listLibrary(signal),
+    queryKey: childId > 0 ? keys.libraryChild(childId) : keys.library,
+    queryFn: ({ signal }) => listLibrary(signal, childId > 0 ? { childId, ageFit: true } : undefined),
   });
   const schedule = useSchedule(childId);
 
