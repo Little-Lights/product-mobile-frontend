@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import { apiFetch } from '@/api/client';
-import { assertApiConfig } from '@/api/config';
 import { pathId } from '@/api/ids';
 import { careItemId } from '@/api/endpoints/care-lighthouse';
+import { shareLinkUrl as publicShareLinkUrl } from '@/constants/public-url';
 
 const omittedString = z.string().nullable().optional();
 
@@ -147,7 +147,7 @@ export function mapShare(row: ShareRead): MappedShare {
 }
 
 export function shareLinkUrl(token: string): string {
-  return `${assertApiConfig()}/share/${encodeURIComponent(token)}`;
+  return publicShareLinkUrl(token);
 }
 
 function sharesPath(childId: number): string {

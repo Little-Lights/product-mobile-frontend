@@ -149,10 +149,12 @@ function ObservationFormBody({
   const [behaviour, setBehaviour] = useState<ObservationBehaviour | ''>(existing?.behaviour ?? '');
   const [note, setNote] = useState(existing?.note ?? '');
   const [saving, setSaving] = useState(false);
-  const canSave = Boolean(mood && sleep && communication && meals && behaviour) && !saving;
+  // Every check-in is optional. Save needs at least one check-in or some note text.
+  const canSave =
+    Boolean(mood || sleep || communication || meals || behaviour || note.trim()) && !saving;
 
   const save = async () => {
-    if (!mood || !sleep || !communication || !meals || !behaviour) return;
+    if (!canSave) return;
     setSaving(true);
     try {
       const next = await saveObservation(
@@ -160,11 +162,11 @@ function ObservationFormBody({
         {
           kind,
           period_start: existing?.periodStart ?? currentPeriodStart(kind),
-          mood,
-          sleep,
-          communication,
-          meals,
-          behaviour,
+          mood: mood || null,
+          sleep: sleep || null,
+          communication: communication || null,
+          meals: meals || null,
+          behaviour: behaviour || null,
           note,
         },
         existing?.id,
@@ -220,7 +222,7 @@ function Field<T extends string>({
   label: string;
   options: T[];
   value: T | '';
-  onChange: (next: T) => void;
+  onChange: (next: T | '') => void;
 }) {
   return (
     <View style={{ marginTop: 16 }}>
@@ -229,7 +231,12 @@ function Field<T extends string>({
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {options.map((option) => (
-          <Chip key={option} label={option} selected={value === option} onPress={() => onChange(option)} />
+          <Chip
+            key={option}
+            label={option}
+            selected={value === option}
+            onPress={() => onChange(value === option ? '' : option)}
+          />
         ))}
       </View>
     </View>

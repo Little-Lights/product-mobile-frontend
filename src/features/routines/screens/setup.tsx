@@ -7,7 +7,7 @@ import { useRouter, type Href } from 'expo-router';
 import { patchRoutine } from '@/api/endpoints/routine';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
-import { ErrorState, OfflineBanner, SkeletonRows } from '@/components/ui/states';
+import { ErrorState, MissingState, OfflineBanner, SkeletonRows } from '@/components/ui/states';
 import { IconButton, TopBar } from '@/components/ui/top-bar';
 import { itemArt, stepArt } from '@/features/today/lib/art';
 import { HELP, explain, helpId, type HelpId } from '@/features/routines/lib/shared';
@@ -18,6 +18,8 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { mediaUrl } from '@/utils/media';
+import { selfWord } from '@/constants/profile-catalog';
+import { firstWord } from '@/utils/name';
 
 export function RoutineSetup({ routineId }: { routineId: number }) {
   const router = useRouter();
@@ -57,6 +59,7 @@ export function RoutineSetup({ routineId }: { routineId: number }) {
   return (
     <Screen>
       <TopBar title={data?.name ?? 'Routine'} onBack={back} rightLabel="Save" onRight={() => void save()} />
+      {routineId < 1 ? <MissingState title="This routine is missing" body="Open the routine from Today." /> : null}
       {!online && data ? (
         <OfflineBanner onRetry={() => void routine.refetch()} tone="saved" />
       ) : null}
@@ -209,7 +212,7 @@ export function RoutineSetup({ routineId }: { routineId: number }) {
               onPlus={() => edit({ coins: Math.min(100, coins + 1) })}
             />
             <Stepper
-              label="Extra if he does it by himself"
+              label={`Extra if they do it by ${selfWord(activeChild?.pronouns, firstWord(activeChild?.name) || '')}`}
               value={`+${bonus}`}
               border
               onMinus={() => edit({ bonus: Math.max(0, bonus - 1) })}

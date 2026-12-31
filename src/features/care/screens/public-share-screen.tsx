@@ -57,7 +57,7 @@ function EndedShare() {
           paddingHorizontal: 16,
         }}>
         <Text style={{ ...geist('600'), fontSize: 14, color: parent.color.onPrimary, textAlign: 'center' }}>
-          If this is an emergency, call 999 right away.
+          If this is an emergency, call 911 right away.
         </Text>
       </View>
     </View>

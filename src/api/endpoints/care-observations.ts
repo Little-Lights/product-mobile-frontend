@@ -25,11 +25,11 @@ export const observationSchema = z.object({
   child_id: z.number().int().optional(),
   kind: observationKindSchema,
   period_start: z.string(),
-  mood: observationMoodSchema,
-  sleep: observationSleepSchema,
-  communication: observationCommunicationSchema,
-  meals: observationMealsSchema,
-  behaviour: observationBehaviourSchema,
+  mood: observationMoodSchema.nullable().optional(),
+  sleep: observationSleepSchema.nullable().optional(),
+  communication: observationCommunicationSchema.nullable().optional(),
+  meals: observationMealsSchema.nullable().optional(),
+  behaviour: observationBehaviourSchema.nullable().optional(),
   note: z.string().optional(),
   author_id: omittedInt,
   author_name: z.string().optional(),
@@ -56,11 +56,11 @@ export type ObservationList = z.infer<typeof observationListSchema>;
 export type ObservationWrite = {
   kind: ObservationKind;
   period_start?: string;
-  mood: ObservationMood;
-  sleep: ObservationSleep;
-  communication: ObservationCommunication;
-  meals: ObservationMeals;
-  behaviour: ObservationBehaviour;
+  mood: ObservationMood | null;
+  sleep: ObservationSleep | null;
+  communication: ObservationCommunication | null;
+  meals: ObservationMeals | null;
+  behaviour: ObservationBehaviour | null;
   note: string;
 };
 
@@ -70,11 +70,11 @@ export type MappedObservation = {
   id: string;
   kind: ObservationKind;
   periodStart: string;
-  mood: ObservationMood;
-  sleep: ObservationSleep;
-  communication: ObservationCommunication;
-  meals: ObservationMeals;
-  behaviour: ObservationBehaviour;
+  mood: ObservationMood | null;
+  sleep: ObservationSleep | null;
+  communication: ObservationCommunication | null;
+  meals: ObservationMeals | null;
+  behaviour: ObservationBehaviour | null;
   note: string;
   author: string;
 };
@@ -84,11 +84,11 @@ export function mapObservation(row: ObservationRead): MappedObservation {
     id: String(row.id),
     kind: row.kind,
     periodStart: row.period_start,
-    mood: row.mood,
-    sleep: row.sleep,
-    communication: row.communication,
-    meals: row.meals,
-    behaviour: row.behaviour,
+    mood: row.mood ?? null,
+    sleep: row.sleep ?? null,
+    communication: row.communication ?? null,
+    meals: row.meals ?? null,
+    behaviour: row.behaviour ?? null,
     note: row.note ?? '',
     author: row.author_name ?? '',
   };

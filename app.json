@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "product-mobile-frontend",
+    "name": "Little Lights",
     "slug": "product-mobile-frontend",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,11 @@
     "scheme": "littlelights",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "space.littlelights.app",
+      "icon": "./assets/images/icon.png",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "NSCameraUsageDescription": "Little Lights uses the camera so you can add a photo of your child.",
         "NSPhotoLibraryUsageDescription": "Little Lights uses your photo library so you can choose a photo of your child."
@@ -16,7 +20,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#08090B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -26,7 +30,6 @@
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
@@ -55,11 +58,17 @@
         "expo-image-picker",
         {
           "photosPermission": "Little Lights uses your photo library so you can choose a photo of your child.",
-          "cameraPermission": "Little Lights uses the camera so you can add a photo of your child."
+          "cameraPermission": "Little Lights uses the camera so you can add a photo of your child.",
+          "microphonePermission": false
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
       "expo-video",
       [
         "expo-notifications",
@@ -68,7 +77,8 @@
           "defaultChannel": "reminders",
           "enableRemoteNotifications": true
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

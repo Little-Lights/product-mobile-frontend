@@ -9,8 +9,8 @@ import { geist, parent, shadow } from '@/theme/tokens';
 
 export function NotificationBell({ size = 44, iconSize = 22 }: { size?: number; iconSize?: number }) {
   const router = useRouter();
-  const { status, childMode } = useSession();
-  const unread = useUnreadCount(status === 'signed-in' && !childMode);
+  const { status } = useSession();
+  const unread = useUnreadCount(status === 'signed-in');
   const count = unread.data?.unread_count ?? 0;
   const label = count > 0 ? `Notifications, ${count} unread` : 'Notifications';
   return (

@@ -29,14 +29,14 @@ export function NotificationBridge() {
 function NativeNotificationBridge() {
   const router = useRouter();
   const client = useQueryClient();
-  const { status, childMode, ready } = useSession();
+  const { status, ready } = useSession();
   const handled = useRef('');
   const last = Notifications.useLastNotificationResponse();
 
   useEffect(() => {
-    if (!ready || status !== 'signed-in' || childMode) return;
+    if (!ready || status !== 'signed-in') return;
     void registerForPush();
-  }, [childMode, ready, status]);
+  }, [ready, status]);
 
   useEffect(() => {
     const received = Notifications.addNotificationReceivedListener(() => {
@@ -47,7 +47,7 @@ function NativeNotificationBridge() {
   }, [client]);
 
   useEffect(() => {
-    if (!ready || status !== 'signed-in' || childMode) return;
+    if (!ready || status !== 'signed-in') return;
     const data = dataOf(last);
     const key = last?.notification.request.identifier ?? '';
     if (!key || handled.current === key) return;
@@ -58,7 +58,7 @@ function NativeNotificationBridge() {
     void client.invalidateQueries({ queryKey: keys.notificationUnread });
     const href = hrefFromNotification(data) ?? '/notifications';
     router.push(href as Href);
-  }, [childMode, client, last, ready, router, status]);
+  }, [client, last, ready, router, status]);
 
   return null;
 }

@@ -113,30 +113,7 @@ export const childListSchema = z.object({
   children: z.array(childReadSchema),
 });
 
-export const childModeSchema = z.object({
-  active: z.boolean(),
-  started_at: z.unknown().nullable().optional(),
-  child: childReadSchema.nullable().optional(),
-});
 
-export const pinResultSchema = z.object({
-  profile_id: z.number().int().optional(),
-  pin_set: z.boolean().optional(),
-  updated_at: z.string().nullable().optional(),
-  locked: z.boolean().optional(),
-  retry_after_seconds: z.number().optional(),
-  locked_until: z.string().nullable().optional(),
-  child_mode_ended: z.boolean().optional(),
-  detail: z.string().optional(),
-  message: z.string().optional(),
-});
-
-export const pinCodeSentSchema = z.object({
-  message: z.string().optional(),
-  email: z.string(),
-  resend_after_seconds: z.number(),
-  expires_in_seconds: z.number().optional(),
-});
 
 export const unknownRecordSchema = z.unknown();
 
@@ -597,34 +574,6 @@ export const jarReadSchema = z.object({
   goal: rewardSchema.nullable().optional(),
 });
 
-export const shopItemSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  cost: z.number().int(),
-  for: z.string(),
-});
-
-export const shopSchema = z.object({
-  items: z.array(shopItemSchema),
-});
-
-export const ownedItemSchema = z.object({
-  item_id: z.string(),
-  bought_at: omittedString,
-});
-
-export const itemsSchema = z.object({
-  child_id: z.number().int(),
-  owned: z.array(ownedItemSchema),
-  wear: omittedString,
-  jar: jarSchema,
-});
-
-export const buyResultSchema = z.object({
-  jar: jarSchema,
-  owned: z.array(ownedItemSchema),
-});
-
 export const treatSchema = z.object({
   id: z.string(),
   child_id: z.number().int(),
@@ -836,8 +785,6 @@ export const familyLeftSchema = z.object({
 export type Me = z.infer<typeof meSchema>;
 export type AuthResult = z.infer<typeof authResultSchema>;
 export type ChildRead = z.infer<typeof childReadSchema>;
-export type PinResult = z.infer<typeof pinResultSchema>;
-export type PinCodeSent = z.infer<typeof pinCodeSentSchema>;
 export type EmailStartResult = z.infer<typeof emailStartResultSchema>;
 export type SkillRead = z.infer<typeof skillReadSchema>;
 export type FeedSkill = z.infer<typeof feedSkillSchema>;
@@ -870,9 +817,6 @@ export type TreatRead = z.infer<typeof treatSchema>;
 export type CoinPrefs = z.infer<typeof prefsSchema>;
 export type JarRead = z.infer<typeof jarReadSchema>;
 export type RewardRead = z.infer<typeof rewardSchema>;
-export type ShopItem = z.infer<typeof shopItemSchema>;
-export type OwnedItem = z.infer<typeof ownedItemSchema>;
-export type ChildItems = z.infer<typeof itemsSchema>;
 export type NoteRead = z.infer<typeof noteReadSchema>;
 export type NoteList = z.infer<typeof noteListSchema>;
 export type InvitationRead = z.infer<typeof invitationSchema>;
@@ -1049,4 +993,149 @@ export type CareConditionRead = z.infer<typeof careConditionSchema>;
 export type SeizurePlanRead = z.infer<typeof seizurePlanSchema>;
 export type AccessHistoryRead = z.infer<typeof accessHistorySchema>;
 
+// ---------------------------------------------------------------------------
+// Games (Learn > Games). Strict schemas: unknown keys are rejected.
+// ---------------------------------------------------------------------------
+
+export const gamesStarsTodaySchema = z.strictObject({
+  earned: z.number().int().nonnegative(),
+  cap: z.number().int().positive(),
+  /** The child's one Stars balance. */
+  balance: z.number().int().nonnegative(),
+});
+
+export const gamesKindSchema = z.enum(['pick_one', 'order', 'pairs', 'look_learn']);
+/** Live servers may still send old kinds. Unknown kinds play as pick_one. */
+const gamesKindInputSchema = z.preprocess((value) => {
+  if (value === 'pick_one' || value === 'order' || value === 'pairs' || value === 'look_learn') return value;
+  return 'pick_one';
+}, gamesKindSchema);
+export const gamesStatusSchema = z.enum(['live', 'coming_soon', 'hidden']);
+export const gamesChildStateSchema = z.enum(['new', 'played_today', 'played', 'sleeping']);
+
+export const gamesCatalogGameSchema = z.strictObject({
+  slug: z.string().min(1),
+  name: z.string(),
+  short_description: z.string(),
+  kind: gamesKindInputSchema,
+  tile_url: z.string().nullable(),
+  status: gamesStatusSchema,
+  uses_lessons: z.boolean(),
+  is_path: z.boolean(),
+  child_state: gamesChildStateSchema,
+  progress_label: z.string().nullable(),
+});
+
+export const gamesCatalogTopicSchema = z.strictObject({
+  slug: z.string().min(1),
+  name: z.string(),
+  icon_url: z.string().nullable(),
+  games: z.array(gamesCatalogGameSchema),
+});
+
+export const gamesCatalogSchema = z.strictObject({
+  stars_today: gamesStarsTodaySchema,
+  topics: z.array(gamesCatalogTopicSchema),
+});
+
+export const gamesStopSchema = z.strictObject({
+  index: z.number().int().positive(),
+  slug: z.string(),
+  title: z.string(),
+  parent_description: z.string(),
+  levels: z.number().int().positive(),
+  rules: z.record(z.string(), z.unknown()),
+});
+
+export const gamesProgressSchema = z.strictObject({
+  current_stop: z.number().int().nonnegative(),
+  current_level: z.number().int().nonnegative(),
+  completed_stops: z.array(z.number().int()),
+});
+
+export const gamesPackSchema = z.strictObject({
+  id: z.number().int().positive(),
+  kind: z.string().min(1),
+  slug: z.string(),
+  title: z.string(),
+  parent_description: z.string(),
+  scope: z.string(),
+  payload: z.record(z.string(), z.unknown()),
+});
+
+export const gamesDetailSchema = z.strictObject({
+  game: gamesCatalogGameSchema,
+  stops: z.array(gamesStopSchema),
+  packs: z.array(gamesPackSchema).optional().default([]),
+  progress: gamesProgressSchema,
+});
+
+export const gamesPathStopSchema = z.strictObject({
+  index: z.number().int().positive(),
+  title: z.string(),
+  state: z.enum(['done', 'current', 'next', 'later']),
+});
+
+export const gamesPathSchema = z.strictObject({
+  game_name: z.string(),
+  total_stops: z.number().int().nonnegative(),
+  done_count: z.number().int().nonnegative(),
+  stops: z.array(gamesPathStopSchema),
+  current: z.strictObject({
+    index: z.number().int().positive(),
+    title: z.string(),
+    learning_now: z.string(),
+    how_doing: z.string(),
+  }),
+});
+
+export const playSessionModeSchema = z.enum(['together', 'hand_to_child']);
+
+export const playSessionStartSchema = z.strictObject({
+  session_id: z.string().min(1),
+  started_at: z.string(),
+});
+
+export const playSessionEventsResultSchema = z.strictObject({
+  stars_awarded: z.number().int().nonnegative(),
+  stars_today: gamesStarsTodaySchema,
+  progress: gamesProgressSchema,
+  level_changed: z.enum(['up', 'down']).nullable(),
+  stop_opened: z.number().int().nullable(),
+});
+
+export const playSessionEndSchema = z.strictObject({
+  game_name: z.string().nullable(),
+  minutes_played: z.number().nonnegative(),
+  stars_earned: z.number().int().nonnegative(),
+  balance: z.number().int().nonnegative(),
+  start_stop: z.number().int().nullable(),
+  end_stop: z.number().int().nullable(),
+  end_stop_title: z.string().nullable(),
+});
+
+export const learnSettingsSchema = z.strictObject({
+  default_play_minutes: z.number().int().min(5).max(60),
+});
+
+export type GamesStarsToday = z.infer<typeof gamesStarsTodaySchema>;
+export type GamesCatalogGame = z.infer<typeof gamesCatalogGameSchema>;
+export type GamesCatalogTopic = z.infer<typeof gamesCatalogTopicSchema>;
+export type GamesCatalog = z.infer<typeof gamesCatalogSchema>;
+export type GamesDetail = z.infer<typeof gamesDetailSchema>;
+export type GamesPath = z.infer<typeof gamesPathSchema>;
+export type PlaySessionMode = z.infer<typeof playSessionModeSchema>;
+export type PlaySessionStart = z.infer<typeof playSessionStartSchema>;
+export type PlaySessionEventsResult = z.infer<typeof playSessionEventsResultSchema>;
+export type PlaySessionEnd = z.infer<typeof playSessionEndSchema>;
+export type LearnSettings = z.infer<typeof learnSettingsSchema>;
+
 void apiRoles;
+
+export const grownUpResetSentSchema = z.strictObject({
+  sent: z.literal(true),
+});
+
+export const grownUpResetVerifySchema = z.strictObject({
+  ok: z.boolean(),
+});

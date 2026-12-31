@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
+import { AndroidImportance, IosAuthorizationStatus, PermissionStatus } from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { LogBox, Platform } from 'react-native';
 
 import { registerPushToken, unregisterPushToken } from '@/api/endpoints/push';
+import { isAllowedAppHref } from '@/session/public-path';
 
 const DEVICE_KEY = 'll.deviceId';
 const TOKEN_KEY = 'll.pushToken';
@@ -88,12 +89,25 @@ export async function ensureAndroidChannels(): Promise<void> {
   }
 }
 
+function permissionGranted(status: Notifications.NotificationPermissionsStatus): boolean {
+  if (Platform.OS === 'ios') {
+    const iosStatus = status.ios?.status;
+    return (
+      status.granted ||
+      iosStatus === IosAuthorizationStatus.AUTHORIZED ||
+      iosStatus === IosAuthorizationStatus.PROVISIONAL ||
+      iosStatus === IosAuthorizationStatus.EPHEMERAL
+    );
+  }
+  return status.granted;
+}
+
 export async function notificationPermission(): Promise<Notifications.PermissionStatus> {
   try {
     const current = await Notifications.getPermissionsAsync();
-    return current.status;
+    return permissionGranted(current) ? PermissionStatus.GRANTED : current.status;
   } catch {
-    return 'undetermined' as Notifications.PermissionStatus;
+    return PermissionStatus.UNDETERMINED;
   }
 }
 
@@ -101,9 +115,9 @@ export async function requestNotificationPermission(): Promise<boolean> {
   await ensureAndroidChannels();
   try {
     const current = await Notifications.getPermissionsAsync();
-    if (current.granted) return true;
+    if (permissionGranted(current)) return true;
     const next = await Notifications.requestPermissionsAsync();
-    return next.granted;
+    return permissionGranted(next);
   } catch {
     return false;
   }
@@ -116,7 +130,7 @@ export async function registerForPush(): Promise<string | null> {
   }
   let granted = false;
   try {
-    granted = (await Notifications.getPermissionsAsync()).granted;
+    granted = permissionGranted(await Notifications.getPermissionsAsync());
   } catch {
     return null;
   }
@@ -147,7 +161,7 @@ export async function unregisterForPush(): Promise<void> {
 
 export function hrefFromNotification(data: Record<string, unknown> | undefined): string | null {
   const href = data?.href;
-  return typeof href === 'string' && href.startsWith('/') ? href : null;
+  return typeof href === 'string' && isAllowedAppHref(href) ? href : null;
 }
 
 export function notificationIdFrom(data: Record<string, unknown> | undefined): number | null {

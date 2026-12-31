@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 
+import { getAccountConsent } from '@/api/endpoints/account';
 import { clearInvite, emailMatchesHint, peekInvite } from '@/session/invite-hold';
 import { useSession } from '@/providers/session-provider';
 import { parent } from '@/theme/tokens';
@@ -16,10 +17,7 @@ export default function Index() {
       router.replace('/(auth)/welcome' as Href);
       return;
     }
-    if (session.childMode) {
-      router.replace('/child' as Href);
-      return;
-    }
+    if (!session.childrenReady) return;
     const held = peekInvite();
     if (held) {
       const email = session.me?.user.email ?? '';
@@ -38,14 +36,20 @@ export default function Index() {
       return;
     }
     if (session.children.length === 0 && !peekInvite()) {
-      router.replace('/(setup)/about' as Href);
+      void getAccountConsent()
+        .then((consent) => {
+          router.replace((consent.has_agreed ? '/(setup)/about' : '/(setup)/privacy') as Href);
+        })
+        .catch(() => {
+          router.replace('/(setup)/privacy' as Href);
+        });
       return;
     }
     router.replace('/(tabs)/today' as Href);
   }, [
     router,
-    session.childMode,
     session.children.length,
+    session.childrenReady,
     session.me?.profile.name,
     session.me?.user.email,
     session.ready,

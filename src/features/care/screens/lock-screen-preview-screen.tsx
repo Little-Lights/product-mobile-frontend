@@ -56,7 +56,7 @@ export function LockScreenPreviewScreen() {
         EMERGENCY MEDICAL CARD
       </Text>
       <Text style={{ ...geist('400'), marginTop: 6, fontSize: 13, color: 'rgba(245,242,236,0.72)' }}>
-        In-app preview only · Lock-screen access coming soon · No notes or documents shown
+        In-app preview only · No notes or documents shown
       </Text>
 
       <View

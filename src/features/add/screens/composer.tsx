@@ -56,15 +56,9 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
   const [photo, setPhoto] = useState<{ uri: string; mime: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [touched, setTouched] = useState(false);
-  const upNext = useMemo((): About | null => {
-    const nextId = day.data?.up_next_id;
-    if (!nextId) return null;
-    const next = day.data?.items.find((item) => item.id === nextId);
-    if (!next?.title.trim()) return null;
-    return { type: 'item', id: next.id, title: next.title.trim(), icon: next.icon ?? null };
-  }, [day.data]);
-  const selected = touched ? about : upNext;
+  // A new note or win starts with no tag. The parent picks one only if they want to.
+  const selected = about;
+  const nothingLabel = kind === 'win' ? 'Nothing, just a win' : 'Nothing, just a note';
   const title = kind === 'note' ? 'Note' : 'Little win';
   const familyLabel = kind === 'note' ? 'Family can see' : 'Family can cheer';
   const when = `Today · ${clockFromIso(new Date().toISOString())}`;
@@ -125,8 +119,8 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
     };
     if (selected) {
       payload.tag = selected.title.slice(0, 40);
-      if (selected.type === 'item') payload.day_item_id = selected.id;
-      else payload.skill_id = selected.id;
+      if (selected.type === 'item' && selected.id > 0) payload.day_item_id = selected.id;
+      else if (selected.type === 'skill') payload.skill_id = selected.id;
     }
     try {
       const created = await createNote(payload);
@@ -156,7 +150,6 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
   }
 
   function choose(link: Link) {
-    setTouched(true);
     if (selected && selected.type === link.type && selected.id === link.id) {
       setAbout(null);
     } else if (link.type === 'item') {
@@ -164,6 +157,11 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
     } else {
       setAbout({ type: 'skill', id: link.id, title: link.title, icon: null });
     }
+    setPicking(false);
+  }
+
+  function clearAbout() {
+    setAbout(null);
     setPicking(false);
   }
 
@@ -263,11 +261,16 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
             {selected && art.source ? (
               <Image source={art.source} style={{ width: 26, height: 26 }} contentFit="contain" />
             ) : null}
-            {selected ? (
-              <Text numberOfLines={1} style={{ ...geist('500'), fontSize: 13.5, color: parent.color.ink, maxWidth: 180 }}>
-                {selected.title}
-              </Text>
-            ) : null}
+            <Text
+              numberOfLines={1}
+              style={{
+                ...geist('500'),
+                fontSize: 13.5,
+                color: selected ? parent.color.ink : parent.color.ink2,
+                maxWidth: 180,
+              }}>
+              {selected ? selected.title : 'Choose what this is about'}
+            </Text>
             <Icon name="chevron-down-2" size={12} color={parent.color.ink3} />
           </Pressable>
         ) : null}
@@ -327,7 +330,26 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
             borderWidth: 1,
             borderColor: parent.color.border,
           }}>
-          {links.map((link, index) => {
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: !selected }}
+            accessibilityLabel={nothingLabel}
+            onPress={clearAbout}
+            style={{
+              minHeight: 48,
+              paddingHorizontal: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: !selected ? parent.color.surface2 : 'transparent',
+            }}>
+            <View style={{ width: 26, height: 26 }} />
+            <Text numberOfLines={1} style={{ flex: 1, ...geist('500'), fontSize: 15, color: parent.color.ink }}>
+              {nothingLabel}
+            </Text>
+            {!selected ? <Icon name="tick" size={14} color={parent.color.ink} /> : null}
+          </Pressable>
+          {links.map((link) => {
             const on = selected?.type === link.type && selected.id === link.id;
             const tile = link.type === 'skill' ? starterArt.lessons : itemArt(link.icon);
             return (
@@ -343,7 +365,7 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 10,
-                  borderTopWidth: index === 0 ? 0 : 1,
+                  borderTopWidth: 1,
                   borderTopColor: parent.color.border,
                   backgroundColor: on ? parent.color.surface2 : 'transparent',
                 }}>

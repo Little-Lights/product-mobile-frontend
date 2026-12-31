@@ -29,7 +29,6 @@ export type RequestOptions<T> = {
 type Call<T> = RequestOptions<T> & { auth: AuthMode; skipCatalogue?: boolean };
 
 let onRevoked: () => void = () => undefined;
-let onChildModeLocked: () => void = () => undefined;
 let revoking = false;
 let sessionRevoked = false;
 
@@ -43,10 +42,6 @@ export function markSessionSignedOut(): void {
 
 export function setSessionRevokedHandler(handler: () => void): void {
   onRevoked = handler;
-}
-
-export function setChildModeLockHandler(handler: () => void): void {
-  onChildModeLocked = handler;
 }
 
 function pathOnly(path: string): string {
@@ -340,9 +335,6 @@ async function dispatch<T>(method: Method, path: string, options: Call<T>): Prom
         requestId: error.requestId,
         payload: error.payload,
       });
-    }
-    if (error instanceof ApiError && error.code === 'child_mode') {
-      onChildModeLocked();
     }
     throw error;
   }

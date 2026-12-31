@@ -18,22 +18,26 @@ import { keys } from '@/queries/keys';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
+import { wordsFor } from '@/constants/profile-catalog';
 import { firstWord } from '@/utils/name';
 import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
-export function seizurePlanText(plan: {
-  banner_title?: string;
-  banner_body?: string;
-  looks_like?: string[];
-  steps?: { title: string; detail?: string | null }[];
-  medicine_location?: string | null;
-  rescue_medicine?: { name: string; dose?: string | null } | null;
-}): string {
+export function seizurePlanText(
+  plan: {
+    banner_title?: string;
+    banner_body?: string;
+    looks_like?: string[];
+    steps?: { title: string; detail?: string | null }[];
+    medicine_location?: string | null;
+    rescue_medicine?: { name: string; dose?: string | null } | null;
+  },
+  possessive = 'their',
+): string {
   const lines = [
     plan.banner_title || 'Stay calm · Time the seizure',
-    plan.banner_body || 'Never put anything in his mouth',
+    plan.banner_body || 'Never put anything in their mouth',
     '',
-    'What his seizures look like',
+    `What ${possessive} seizures look like`,
     ...(plan.looks_like ?? []).map((item) => `• ${item}`),
     '',
     'Step-by-step response',
@@ -126,7 +130,8 @@ export function SeizurePlanScreen() {
   const looksLike = plan.looks_like ?? [];
   const steps = plan.steps ?? [];
   const bannerTitle = plan.banner_title || 'Stay calm · Time the seizure';
-  const bannerBody = plan.banner_body || 'Never put anything in his mouth';
+  const words = wordsFor(activeChild?.pronouns, name);
+  const bannerBody = plan.banner_body || 'Never put anything in their mouth';
 
   const shareCard = async () => {
     const live = activeShares(sharesQuery.data);
@@ -134,7 +139,7 @@ export function SeizurePlanScreen() {
       router.push('/(tabs)/care/share-lighthouse?seizure=1' as Href);
       return;
     }
-    const outcome = await shareContent({ title: `${name}'s seizure plan`, message: seizurePlanText(plan) });
+    const outcome = await shareContent({ title: `${name}'s seizure plan`, message: seizurePlanText(plan, words.possessive) });
     if (outcome === 'copied') toast.show(shareCopiedToast());
     if (outcome === 'failed') toast.show(shareFailedToast());
   };
@@ -184,7 +189,7 @@ export function SeizurePlanScreen() {
         </View>
       </View>
 
-      <SectionLabel>WHAT HIS SEIZURES LOOK LIKE</SectionLabel>
+      <SectionLabel>{`WHAT ${words.possessive.toUpperCase()} SEIZURES LOOK LIKE`}</SectionLabel>
       <WhiteCard>
         {looksLike.length ? (
           looksLike.map((item, index) => (

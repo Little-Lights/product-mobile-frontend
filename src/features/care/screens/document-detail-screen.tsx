@@ -118,7 +118,9 @@ export function DocumentDetailScreen() {
               </Text>
             </View>
             {doc.pageCount ? (
-              <Text style={{ ...geist('500'), fontSize: 12, color: parent.color.ink3 }}>{`Page 1 of ${doc.pageCount}`}</Text>
+              <Text style={{ ...geist('500'), fontSize: 12, color: parent.color.ink3 }}>
+                {doc.pageCount === 1 ? '1 page' : `${doc.pageCount} pages`}
+              </Text>
             ) : null}
           </View>
 

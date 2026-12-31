@@ -99,7 +99,7 @@ export function JoinFamily() {
             {'Look for "invited you to Little Lights"'}
           </Text>
           <Text style={{ marginTop: 2, fontFamily: fontFamily.geist400, fontSize: 13.5, lineHeight: 18, color: ink3 }}>
-            It comes from hello@littlelights.app
+            It comes from noreply@littlelights.space
           </Text>
         </View>
       </View>

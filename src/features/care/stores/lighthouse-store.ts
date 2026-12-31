@@ -110,8 +110,8 @@ export const SHARE_SECTIONS: {
   jump: string;
   hidden: string;
 }[] = [
-  { key: 'about', title: 'About him & sensory', detail: 'Loves, noise triggers & comfort item', jump: 'About', hidden: 'About' },
-  { key: 'talks', title: 'How he talks', detail: 'Key phrases & best way to communicate', jump: 'Talks', hidden: 'Talks' },
+  { key: 'about', title: 'About & sensory', detail: 'Loves, noise triggers & comfort item', jump: 'About', hidden: 'About' },
+  { key: 'talks', title: 'How they talk', detail: 'Key phrases & best way to communicate', jump: 'Talks', hidden: 'Talks' },
   { key: 'medical', title: 'Medical & allergies', detail: 'EpiPen steps, GP & emergency contacts', jump: 'Medical', hidden: 'Medical' },
   { key: 'food', title: 'Food & meals', detail: 'Safe foods & mealtime tips', jump: 'Food', hidden: 'Food & meals' },
   { key: 'calm', title: 'Calm plan', detail: 'What helps when overwhelmed', jump: 'Calm', hidden: 'Calm plan' },

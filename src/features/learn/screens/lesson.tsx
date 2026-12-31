@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { getChildPin } from '@/api/endpoints/auth';
 import { getGame } from '@/api/endpoints/games';
 import {
   createSchedule,
@@ -64,7 +63,7 @@ function LessonBody({ skillId }: { skillId: number }) {
   const client = useQueryClient();
   const online = useOnline();
   const layout = useLayout();
-  const { activeChild, children } = useSession();
+  const { activeChild } = useSession();
   const childId = activeChild?.id ?? 0;
   const name = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
   const words = linesFor(activeChild?.pronouns, name || 'your child');
@@ -87,7 +86,6 @@ function LessonBody({ skillId }: { skillId: number }) {
   const [days, setDays] = useState<string[]>([...ALL_DAYS]);
   const [time, setTime] = useState<TimeId>('AFTER_DINNER');
   const [saving, setSaving] = useState(false);
-  const [handing, setHanding] = useState(false);
 
   const saved = (schedule.data?.schedule ?? []).find((row) => row.skill_id === skillId);
   const lesson = useMemo(() => {
@@ -184,25 +182,6 @@ function LessonBody({ skillId }: { skillId: number }) {
     }
   }
 
-  function preview() {
-    if (!activeChild || handing) return;
-    if (children.length > 1) {
-      router.push('/handover/who' as Href);
-      return;
-    }
-    setHanding(true);
-    void getChildPin(activeChild.id)
-      .then((status) => {
-        const params = { childId: String(activeChild.id) };
-        if (status.pin_set) router.push({ pathname: '/handover/give', params });
-        else router.push({ pathname: '/handover/pin', params: { ...params, intent: 'set' } });
-      })
-      .catch((caught: unknown) => {
-        toast.show({ title: caught instanceof ApiError ? caught.message : messageFor('internal_error') });
-      })
-      .finally(() => setHanding(false));
-  }
-
   if (skill.isPending && !lesson) {
     return (
       <Screen>
@@ -251,13 +230,17 @@ function LessonBody({ skillId }: { skillId: number }) {
             gap: 10,
           }}>
           <Button
+            label={name ? `Hand to ${name}` : 'Hand to child'}
+            icon="lock-outline"
+            onPress={() => router.push({ pathname: '/learn/hand-to-lesson/[id]', params: { id: String(skillId) } } as Href)}
+          />
+          <Button
             label="Do it together"
             icon="help-hand-heart"
             variant="white"
             onPress={() => router.push(`/learn/together/${skillId}` as Href)}
           />
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <IconButton name="eye-preview" label={name ? `See what ${name} sees` : 'Preview'} size={56} iconSize={22} onPress={preview} />
             <Button
               label={saved ? 'Added' : name ? `Add to ${name}` : 'Add'}
               icon={saved ? undefined : 'plus-2'}

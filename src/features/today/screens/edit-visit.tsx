@@ -11,7 +11,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
-import { ErrorState, SkeletonRows } from '@/components/ui/states';
+import { ErrorState, MissingState, SkeletonRows } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { TopBar } from '@/components/ui/top-bar';
 import { useToast } from '@/components/ui/toast';
@@ -141,6 +141,15 @@ export function EditVisit({ itemId, onDate }: { itemId: number; onDate: string }
   const itemQuery = useDayItem(itemId);
   const item = itemQuery.data;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/today/week' as Href));
+
+  if (itemId < 1) {
+    return (
+      <Screen>
+        <TopBar title="Edit visit" close onBack={close} />
+        <MissingState title="This visit is missing" body="Open the visit from Today or Week." />
+      </Screen>
+    );
+  }
 
   if (!item) {
     return (

@@ -12,7 +12,7 @@ import { OfflineBanner } from '@/components/ui/banner';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
-import { ErrorState, SkeletonRows } from '@/components/ui/states';
+import { ErrorState, MissingState, SkeletonRows } from '@/components/ui/states';
 import { IconButton } from '@/components/ui/top-bar';
 import { linesFor } from '@/utils/child-lines';
 import { categoryTileColor, learnArt } from '@/features/learn/lib/catalog';
@@ -66,7 +66,7 @@ export function ProgressHome() {
   const loading = progress.isLoading && !ready;
   const failed = progress.isError && !ready;
 
-  const title = name ? `How ${name}'s getting on` : `How ${words.subject}'s getting on`;
+  const title = name ? `How ${name} is getting on` : `How ${words.subject} is getting on`;
   const lightCaption =
     words.subject === 'he' || words.subject === 'she' || words.subject === 'they'
       ? `A light for each day ${words.subject} played or practised`
@@ -237,6 +237,7 @@ export function LessonProgress() {
   const online = useOnline();
   const params = useLocalSearchParams<{ id?: string }>();
   const skillId = Number(params.id);
+  const missing = !Number.isInteger(skillId) || skillId < 1;
   const { activeChild, me } = useSession();
   const childId = activeChild?.id ?? 0;
   const name = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
@@ -273,6 +274,15 @@ export function LessonProgress() {
   function back() {
     if (router.canGoBack()) router.back();
     else router.replace('/learn/progress' as Href);
+  }
+
+  if (missing) {
+    return (
+      <Screen>
+        <Chrome title="Lesson" onBack={back} />
+        <MissingState title="This lesson is missing" body="Open the lesson from Learn progress." />
+      </Screen>
+    );
   }
 
   if (failed) {
@@ -597,7 +607,7 @@ export function WhatHelped() {
   if (failed) {
     return (
       <Screen>
-        <Chrome title={name ? `How ${name}'s getting on` : `How ${words.subject}'s getting on`} onBack={back} />
+        <Chrome title={name ? `How ${name} is getting on` : `How ${words.subject} is getting on`} onBack={back} />
         <ErrorState title="Couldn't load" body="Check your internet and try again." onRetry={() => void progress.refetch()} />
       </Screen>
     );
@@ -605,7 +615,7 @@ export function WhatHelped() {
 
   return (
     <Screen>
-      <Chrome title={name ? `How ${name}'s getting on` : `How ${words.subject}'s getting on`} onBack={back} />
+      <Chrome title={name ? `How ${name} is getting on` : `How ${words.subject} is getting on`} onBack={back} />
       {!online ? <OfflineBanner onRetry={() => void progress.refetch()} /> : null}
       {loading ? <SkeletonRows rows={4} /> : null}
 

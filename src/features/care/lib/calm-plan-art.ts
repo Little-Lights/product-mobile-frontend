@@ -1,7 +1,7 @@
 import type { ImageSource } from 'expo-image';
 
 import { careArt } from '@/features/care/lib/art';
-import { photo, sprite } from '@/features/child-mode/lib/sprites';
+import { photo, sprite } from '@/shared/pip-art';
 
 export function helpArt(icon?: string, title?: string): ImageSource {
   const key = `${icon ?? ''} ${title ?? ''}`.toLowerCase();

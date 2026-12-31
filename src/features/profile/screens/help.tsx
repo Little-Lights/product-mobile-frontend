@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 
 import { sendIdea } from '@/api/endpoints/learning';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/legal';
+import { openUrl } from '@/utils/open-url';
 import { ApiError, messageFor } from '@/api/errors';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
@@ -30,7 +32,6 @@ const ABOUT_CONTENT: Record<AboutTopic, { title: string; subtitle: string; items
     subtitle: 'Recent improvements in Little Lights',
     items: [
       'Custom per-member family access switches so parents can choose exactly which sections each invited person can see.',
-      'Live lesson games in Child Mode with shuffled questions, drawing pad, spelling board, and replayable lessons.',
       'Offline document caching on your phone and persistent offline syncing for Today actions.',
       'Inline routine editing, flexible scheduling (every day, specific days, or one date), and visit deletion.',
     ],
@@ -70,7 +71,6 @@ export function HelpScreen() {
   const [sending, setSending] = useState(false);
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const questions: [string, string][] = [
-    ['How do I get out of child mode?', 'Tap the lock in the corner, then type the grown-up PIN.'],
     [
       'How do coins and treats work?',
       `You say yes before coins go in. They are spent only when ${words.subject} ${chooses(words)} a treat or something in Pip's shop. Coins are never taken away.`,
@@ -132,7 +132,11 @@ export function HelpScreen() {
             title="Talk to a person"
             detail="A real person answers, usually the same day."
             leading={<Image source={require('../../../../assets/images/profile/v12-screens-ico-lifebuoy.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
-            onPress={() => void Linking.openURL(`mailto:${SUPPORT}`)}
+            onPress={() => {
+              void openUrl(`mailto:${SUPPORT}`).then((opened) => {
+                if (!opened) toast.show({ title: 'Could not open mail' });
+              });
+            }}
           />
           <InfoRow
             title="Write to us"
@@ -147,8 +151,23 @@ export function HelpScreen() {
       <List>
         <InfoRow title={`Version ${version}`} />
         <InfoRow title="What's new" onPress={() => setAbout('whats-new')} />
-        <InfoRow title="Terms of use" onPress={() => setAbout('terms')} />
-        <InfoRow title="Privacy policy" last onPress={() => setAbout('privacy')} />
+        <InfoRow
+          title="Terms of use"
+          onPress={() => {
+            void openUrl(TERMS_URL).then((opened) => {
+              if (!opened) setAbout('terms');
+            });
+          }}
+        />
+        <InfoRow
+          title="Privacy policy"
+          last
+          onPress={() => {
+            void openUrl(PRIVACY_POLICY_URL).then((opened) => {
+              if (!opened) setAbout('privacy');
+            });
+          }}
+        />
       </List>
       <BottomSheet visible={idea} onClose={() => setIdea(false)}>
         <Text variant="h3">Write to us</Text>

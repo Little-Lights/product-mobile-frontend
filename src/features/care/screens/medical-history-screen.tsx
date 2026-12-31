@@ -10,7 +10,7 @@ import {
   patchCondition,
   patchVisitOutcome,
 } from '@/api/endpoints/care-medical-history';
-import { createContact, patchAllergy, patchContact, patchLighthouse } from '@/api/endpoints/care-lighthouse';
+import { createAllergy, createContact, patchAllergy, patchContact, patchLighthouse } from '@/api/endpoints/care-lighthouse';
 import { createDayItem, patchDayItem } from '@/api/endpoints/routine';
 import { ApiError } from '@/api/errors';
 import type { MedicalHistoryRead } from '@/api/schemas';
@@ -37,7 +37,7 @@ type NoteRow = MedicalHistoryRead['conditions_and_notes'][number];
 type VisitRow = MedicalHistoryRead['past_visits'][number];
 type DoctorRow = MedicalHistoryRead['doctors'][number];
 
-type AddKind = 'pick' | 'condition' | 'visit' | 'doctor';
+type AddKind = 'pick' | 'condition' | 'allergy' | 'visit' | 'doctor';
 type EditTarget =
   | { kind: 'condition'; row: NoteRow }
   | { kind: 'allergy'; row: NoteRow }
@@ -145,7 +145,7 @@ export function MedicalHistoryScreen() {
                   ? () => setEdit(row.source === 'allergy' ? { kind: 'allergy', row } : { kind: 'condition', row })
                   : undefined
               }
-              right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />}
+              right={canEdit ? <Icon name="chevron-right" size={16} color={parent.color.ink3} /> : undefined}
             />
           ))
         ) : (
@@ -164,7 +164,7 @@ export function MedicalHistoryScreen() {
               art={careArt.folder}
               last={index === record.past_visits.length - 1}
               onPress={canEdit ? () => setEdit({ kind: 'visit', row }) : undefined}
-              right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />}
+              right={canEdit ? <Icon name="chevron-right" size={16} color={parent.color.ink3} /> : undefined}
             />
           ))
         ) : (
@@ -183,7 +183,7 @@ export function MedicalHistoryScreen() {
               art={doctorArt}
               last={index === record.doctors.length - 1}
               onPress={canEdit ? () => setEdit({ kind: 'doctor', row }) : undefined}
-              right={row.phone ? <CallPill label="Call" phone={row.phone} filled /> : <Icon name="chevron-right" size={16} color={parent.color.ink3} />}
+              right={row.phone ? <CallPill label="Call" phone={row.phone} filled /> : canEdit ? <Icon name="chevron-right" size={16} color={parent.color.ink3} /> : undefined}
             />
           ))
         ) : (
@@ -224,7 +224,11 @@ export function MedicalHistoryScreen() {
             if (payload.kind === 'condition') {
               await createCondition(childId, { name: payload.name, note: payload.note, kind: payload.noteKind });
             } else if (payload.kind === 'allergy') {
-              return;
+              await createAllergy(childId, {
+                name: payload.name,
+                note: payload.note,
+                severity: payload.severity,
+              });
             } else if (payload.kind === 'visit') {
               const created = await createDayItem({
                 child_id: childId,
@@ -332,6 +336,7 @@ function AddSheet({
           <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>Add to medical history</Text>
           <WhiteCard>
             <GroupRow title="Condition" detail="A diagnosis, sensitivity, or note" art={careArt.note} onPress={() => onPick('condition')} right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />} />
+            <GroupRow title="Allergy" detail="A food, medicine, or other allergy" art={careArt.shield} onPress={() => onPick('allergy')} right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />} />
             <GroupRow title="Past visit" detail="A previous appointment and how it went" art={careArt.folder} onPress={() => onPick('visit')} right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />} />
             <GroupRow title="Doctor" detail="Clinic, GP, or specialist" art={doctorArt} last onPress={() => onPick('doctor')} right={<Icon name="chevron-right" size={16} color={parent.color.ink3} />} />
           </WhiteCard>
@@ -429,7 +434,7 @@ function HistoryForm({
   return (
     <View>
       <SheetTopBar
-        title={target ? 'Edit' : mode === 'visit' ? 'Past visit' : mode === 'doctor' ? 'Doctor' : 'Condition'}
+        title={target ? 'Edit' : mode === 'visit' ? 'Past visit' : mode === 'doctor' ? 'Doctor' : mode === 'allergy' ? 'Allergy' : 'Condition'}
         childName={childName}
         canSave={canSave && !busy}
         onCancel={onClose}

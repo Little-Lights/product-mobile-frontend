@@ -95,33 +95,11 @@ export function checkAnswer(
   });
 }
 
-export function submitMini(
-  input: { child_id: number; game_key: string; won: boolean },
-  signal?: AbortSignal,
-) {
-  return apiFetch('POST', '/api/game/mini/submit', {
-    body: input,
-    schema: miniPlaySchema,
-    signal,
-  });
-}
-
 export function grantPoint(
   input: { child_id: number; game_key: string; ref_id: string },
   signal?: AbortSignal,
 ) {
   return apiFetch('POST', '/api/game/mini/point', {
-    body: input,
-    schema: miniPlaySchema,
-    signal,
-  });
-}
-
-export function spendHint(
-  input: { child_id: number; game_key: string; ref_id: string },
-  signal?: AbortSignal,
-) {
-  return apiFetch('POST', '/api/game/mini/hint', {
     body: input,
     schema: miniPlaySchema,
     signal,

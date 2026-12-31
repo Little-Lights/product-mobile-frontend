@@ -20,6 +20,7 @@ import { useWeek } from '@/queries/use-week';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
+import { objectWord, ownPhrase, selfWord } from '@/constants/profile-catalog';
 import { firstWord } from '@/utils/name';
 
 function dotKind(iso: string, routineId: number, week: WeekPlan | undefined, daysLit: string[]): DotKind {
@@ -39,6 +40,9 @@ export function WeekStoryScreen() {
   const { activeChild } = useSession();
   const childId = activeChild?.id ?? 0;
   const childName = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
+  const own = ownPhrase(activeChild?.pronouns, childName);
+  const self = selfWord(activeChild?.pronouns, childName);
+  const object = objectWord(activeChild?.pronouns, childName);
   const query = useSummary(childId, 'week');
   const cached = useCachedSummary(childId, 'week');
   const summary = query.data ?? (!online ? cached?.summary : undefined);
@@ -90,7 +94,7 @@ export function WeekStoryScreen() {
             {summary.more_on_his_own ? (
               <>
                 {childName ? `${childName} is doing ` : 'Doing '}
-                <Text style={{ ...geist('600'), fontSize: 28, lineHeight: 33, color: parent.color.ink }}>more on his own</Text>
+                <Text style={{ ...geist('600'), fontSize: 28, lineHeight: 33, color: parent.color.ink }}>{`more on ${own}`}</Text>
               </>
             ) : (
               childName ? `${childName}'s week` : 'This week'
@@ -99,7 +103,7 @@ export function WeekStoryScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
             {(
               [
-                ['full', 'By himself'],
+                ['full', `By ${self}`],
                 ['half', 'A little help'],
                 ['tog', 'Together'],
               ] as const
@@ -190,7 +194,7 @@ export function WeekStoryScreen() {
                 <Button label="Not yet" variant="secondary" size="sm" onPress={() => setHidden(true)} style={{ flex: 1, alignSelf: 'stretch' }} />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={movedId === candidate.routine_id ? 'Moved up' : 'Move him up'}
+                  accessibilityLabel={movedId === candidate.routine_id ? 'Moved up' : `Move ${object} up`}
                   disabled={move.isPending || movedId === candidate.routine_id}
                   onPress={() => {
                     const id = candidate.routine_id;
@@ -212,7 +216,7 @@ export function WeekStoryScreen() {
                     justifyContent: 'center',
                   }}>
                   <Text style={{ ...geist('600'), fontSize: 15, color: '#FFFFFF' }}>
-                    {movedId === candidate.routine_id ? 'Moved up' : 'Move him up'}
+                    {movedId === candidate.routine_id ? 'Moved up' : `Move ${object} up`}
                   </Text>
                 </Pressable>
               </View>

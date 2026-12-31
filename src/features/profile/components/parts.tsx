@@ -78,22 +78,8 @@ export function InfoRow({
   leading?: ReactNode;
 }) {
   const label = [title, value, detail].filter(Boolean).join('. ');
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 60,
-        paddingVertical: 12,
-        paddingHorizontal: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: parent.color.border,
-        backgroundColor: pressed && onPress ? parent.color.surface2 : 'transparent',
-      })}>
+  const body = (
+    <>
       {leading}
       <View style={{ flex: 1 }}>
         <Text variant="t1" style={danger ? { color: parent.color.dangerInk } : undefined}>
@@ -105,6 +91,35 @@ export function InfoRow({
         <Text style={{ ...geist('500'), fontSize: 15, color: parent.color.ink2 }}>{value}</Text>
       ) : null}
       {onPress ? <Icon name="chevron-right" size={18} color={parent.color.ink3} /> : null}
+    </>
+  );
+  const rowStyle = {
+    minHeight: 60,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 12,
+    borderBottomWidth: last ? 0 : 1,
+    borderBottomColor: parent.color.border,
+  };
+  if (!onPress) {
+    return (
+      <View accessibilityRole="text" accessibilityLabel={label} style={rowStyle}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        ...rowStyle,
+        backgroundColor: pressed ? parent.color.surface2 : 'transparent',
+      })}>
+      {body}
     </Pressable>
   );
 }

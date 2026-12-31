@@ -2,13 +2,13 @@ import type { ImageSource } from 'expo-image';
 
 import type { GameQuestion, SkillStep } from '@/api/schemas';
 import { lessonArt } from '@/features/learn/lib/lesson-art';
-import { sprite } from '@/features/child-mode/lib/sprites';
+import { sprite } from '@/shared/pip-art';
 import { mediaUrl } from '@/utils/media';
 
 export type QuizArt = { uri: string } | ImageSource;
 
-const hat = require('../../../../assets/images/kid/games/hat.png') as ImageSource;
-const sock = require('../../../../assets/images/kid/games/sock.png') as ImageSource;
+const hat = require('../../../../assets/images/pip-art/games/hat.png') as ImageSource;
+const sock = require('../../../../assets/images/pip-art/games/sock.png') as ImageSource;
 
 const STOP = new Set([
   'the',

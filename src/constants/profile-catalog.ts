@@ -108,6 +108,25 @@ export function wordsFor(pronouns: string | null | undefined, name: string): Chi
   return { subject: who, possessive: `${who}'s`, cap: `${who}'s`, be: 'is' };
 }
 
+export function selfWord(pronouns: string | null | undefined, name: string): string {
+  const subject = wordsFor(pronouns, name).subject;
+  if (subject === 'he') return 'himself';
+  if (subject === 'she') return 'herself';
+  return 'themselves';
+}
+
+export function objectWord(pronouns: string | null | undefined, name: string): string {
+  const subject = wordsFor(pronouns, name).subject;
+  if (subject === 'he') return 'him';
+  if (subject === 'she') return 'her';
+  if (subject === 'they') return 'them';
+  return name || 'them';
+}
+
+export function ownPhrase(pronouns: string | null | undefined, name: string): string {
+  return `${wordsFor(pronouns, name).possessive} own`;
+}
+
 export function storyCatalog(): string[] {
   return [...storyGroups['Diagnosed, or being looked at'], ...storyGroups['Day to day']];
 }

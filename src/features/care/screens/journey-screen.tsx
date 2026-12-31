@@ -156,7 +156,7 @@ export function JourneyScreen() {
                   key={moment.id}
                   accessibilityRole="button"
                   accessibilityLabel={moment.title}
-                  onPress={() => (carer ? undefined : setSheet(moment))}
+                  onPress={() => setSheet(moment)}
                   style={{
                     padding: 14,
                     borderRadius: 18,
@@ -210,6 +210,7 @@ export function JourneyScreen() {
         visible={Boolean(sheet)}
         childName={name}
         editing={editing}
+        readOnly={carer}
         onClose={() => setSheet(null)}
         onSave={async (draft) => {
           try {
@@ -241,6 +242,7 @@ function MomentSheet({
   visible,
   childName,
   editing,
+  readOnly,
   onClose,
   onSave,
   onDelete,
@@ -248,6 +250,7 @@ function MomentSheet({
   visible: boolean;
   childName: string;
   editing: JourneyMoment | null;
+  readOnly?: boolean;
   onClose: () => void;
   onSave: (draft: { title: string; body: string; tag: JourneyTag; dateISO: string; photoUri?: string }) => void;
   onDelete?: () => void;
@@ -258,6 +261,7 @@ function MomentSheet({
         key={editing?.id ?? (visible ? 'new' : 'closed')}
         childName={childName}
         editing={editing}
+        readOnly={readOnly}
         onClose={onClose}
         onSave={onSave}
         onDelete={onDelete}
@@ -269,16 +273,19 @@ function MomentSheet({
 function MomentSheetBody({
   childName,
   editing,
+  readOnly,
   onClose,
   onSave,
   onDelete,
 }: {
   childName: string;
   editing: JourneyMoment | null;
+  readOnly?: boolean;
   onClose: () => void;
   onSave: (draft: { title: string; body: string; tag: JourneyTag; dateISO: string; photoUri?: string }) => void;
   onDelete?: () => void;
 }) {
+  const toast = useToast();
   const [title, setTitle] = useState(editing?.title ?? '');
   const [body, setBody] = useState(editing?.body ?? '');
   const [tag, setTag] = useState<JourneyTag>(editing?.tag === 'From Today' ? 'From Today' : (editing?.tag ?? 'Milestone'));
@@ -290,7 +297,10 @@ function MomentSheetBody({
 
   const pickPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      toast.show({ title: 'Please allow photo access to add a picture.' });
+      return;
+    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
     const asset = result.assets?.[0];
     if (result.canceled || !asset?.uri) return;
@@ -300,13 +310,26 @@ function MomentSheetBody({
   return (
     <View>
       <SheetTopBar
-        title={editing ? 'Edit moment' : 'Add moment'}
+        title={readOnly ? 'Moment' : editing ? 'Edit moment' : 'Add moment'}
         childName={childName}
-        canSave={Boolean(title.trim())}
+        canSave={!readOnly && Boolean(title.trim())}
+        hideSave={readOnly}
         onCancel={onClose}
-        onSave={() => onSave({ title, body, tag, dateISO, photoUri })}
+        onSave={() => {
+          if (!readOnly) onSave({ title, body, tag, dateISO, photoUri });
+        }}
       />
-      <TextField label="What happened?" value={title} onChangeText={setTitle} placeholder="Asked for ear defenders himself" />
+      {readOnly ? (
+        <View style={{ gap: 10 }}>
+          <Text style={{ ...geist('700'), fontSize: 20, color: parent.color.ink }}>{title}</Text>
+          <Text style={{ ...geist('500'), fontSize: 14, color: parent.color.ink2 }}>{momentWhen(dateISO)}</Text>
+          <Text style={{ ...geist('600'), fontSize: 13, color: parent.color.ink2 }}>{tag}</Text>
+          {body ? <Text style={{ ...geist('400'), fontSize: 15, lineHeight: 22, color: parent.color.ink }}>{body}</Text> : null}
+          {photoUri ? <Image source={{ uri: photoUri }} style={{ width: '100%', height: 180, borderRadius: 16 }} contentFit="cover" /> : null}
+        </View>
+      ) : (
+        <>
+      <TextField label="What happened?" value={title} onChangeText={setTitle} placeholder="Asked for ear defenders on their own" />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Date"
@@ -368,7 +391,7 @@ function MomentSheetBody({
       <View style={{ height: 12 }} />
       <TextField label="Details (optional)" value={body} onChangeText={setBody} placeholder="A short note about this moment" multiline />
 
-      {onDelete ? (
+      {onDelete && !readOnly ? (
         <View style={{ marginTop: 16, gap: 8 }}>
           {confirm ? (
             <>
@@ -393,6 +416,8 @@ function MomentSheetBody({
           )}
         </View>
       ) : null}
+        </>
+      )}
     </View>
   );
 }
