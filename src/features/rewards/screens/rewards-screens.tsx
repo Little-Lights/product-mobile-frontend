@@ -18,9 +18,7 @@ import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { TopBar } from '@/components/ui/top-bar';
 import { pictureLine, treatsLine, linesFor } from '@/utils/child-lines';
-import { Toggle } from '@/features/family/components/parts';
 import { useProfileExit } from '@/features/profile/lib/return-home';
-import { useSpacePrefs, writeSpace } from '@/features/profile/stores/space-store';
 import { CoinMark } from '@/features/today/components/coins-ui';
 import { useFamily } from '@/queries/use-family';
 import { useRewards } from '@/queries/use-coins';
@@ -56,7 +54,6 @@ export function RewardsScreen() {
   const family = useFamily();
   const childId = activeChild?.id ?? 0;
   const rewards = useRewards(childId);
-  const { space } = useSpacePrefs(childId);
   const words = linesFor(activeChild?.pronouns, firstWord(activeChild?.name));
   const rows = (rewards.data?.rewards ?? []).filter((row) => row.active !== false);
   const coins = rewards.data?.jar?.coins ?? 0;
@@ -259,64 +256,6 @@ export function RewardsScreen() {
           <Button label="New reward" icon="plus-2" variant="secondary" onPress={() => router.push('/family/new-reward' as Href)} />
         </View>
       ) : null}
-      <Text
-        style={{
-          marginTop: 22,
-          marginBottom: 8,
-          ...geist('600'),
-          fontSize: 12,
-          letterSpacing: 1.1,
-          color: parent.color.ink3,
-        }}>
-        PIP'S SHOP
-      </Text>
-      <List>
-        <View
-          style={{
-            paddingVertical: 12,
-            paddingHorizontal: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: parent.color.border,
-          }}>
-          <View style={{ flex: 1 }}>
-            <Text variant="t1">Shop is open</Text>
-            <Text variant="t2">
-              {space.shopOpen ? 'Child can spend coins in Pip’s shop' : 'Pip’s shop is resting on this device'}
-            </Text>
-          </View>
-          <Toggle
-            on={space.shopOpen}
-            label="Pip's shop is open"
-            onPress={() => {
-              if (childId <= 0) return;
-              void writeSpace(childId, { ...space, shopOpen: !space.shopOpen });
-            }}
-          />
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Most coins in a day, ${space.coinCap}`}
-          onPress={() => router.push('/settings/space' as Href)}
-          style={({ pressed }) => ({
-            paddingVertical: 12,
-            paddingHorizontal: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            opacity: pressed ? 0.72 : 1,
-          })}>
-          <View style={{ flex: 1 }}>
-            <Text variant="t1">Most coins in a day</Text>
-            <Text variant="t2">So treats stay special</Text>
-          </View>
-          <Text style={{ ...geist('600'), fontSize: 14, color: parent.color.ink2 }}>{space.coinCap}</Text>
-          <Icon name="chevron-right" size={16} color={parent.color.ink3} />
-        </Pressable>
-      </List>
-
       <BottomSheet visible={editing != null} onClose={closeEdit}>
         <Text style={{ ...geist('600'), fontSize: 22, letterSpacing: -0.5, color: parent.color.ink }}>
           Edit reward

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
-import { speak, stopSpeaking } from '@/features/child-mode/lib/speech';
+import { speak, stopSpeaking } from '@/shared/speech';
 
 import { createNote } from '@/api/endpoints/notes';
 import { postOccurrence, type OccurrenceBody } from '@/api/endpoints/routine';

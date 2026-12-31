@@ -4,17 +4,13 @@ import { z } from 'zod';
 
 import {
   approveAllCoins,
-  askTreat,
-  buyShopItem,
   decideCoinRequest,
   finishTreat,
   listCoinRequests,
-  listItems,
   listRewards,
   listTreats,
   patchCoinPrefs,
   readJar,
-  readShop,
 } from '@/api/endpoints/coins';
 import { getSummary, listRoutines, patchRoutine } from '@/api/endpoints/routine';
 import { summarySchema, type Summary } from '@/api/schemas';
@@ -133,55 +129,6 @@ export function useCoinPrefs(childId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (autoApprove: boolean) => patchCoinPrefs(childId, { auto_approve: autoApprove }),
-    onSuccess: () => refreshChild(client, childId),
-  });
-}
-
-export function useShop() {
-  return useQuery({
-    queryKey: keys.shop,
-    queryFn: ({ signal }) => readShop(signal),
-  });
-}
-
-export function useChildItems(childId: number) {
-  return useQuery({
-    queryKey: keys.coinItems(childId),
-    queryFn: ({ signal }) => listItems(childId, signal),
-    enabled: childId > 0,
-  });
-}
-
-export function useBuyItem(childId: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { id: string; itemId: string }) =>
-      buyShopItem({ id: input.id, child_id: childId, item_id: input.itemId }),
-    onSuccess: () => refreshChild(client, childId),
-  });
-}
-
-export function useSetGoal(childId: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (rewardId: number) => patchCoinPrefs(childId, { goal_reward_id: rewardId }),
-    onSuccess: () => refreshChild(client, childId),
-  });
-}
-
-export function useSetWear(childId: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (itemId: string) => patchCoinPrefs(childId, { wear: itemId }),
-    onSuccess: () => refreshChild(client, childId),
-  });
-}
-
-export function useAskTreat(childId: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (input: { id: string; rewardId: number }) =>
-      askTreat({ id: input.id, child_id: childId, reward_id: input.rewardId }),
     onSuccess: () => refreshChild(client, childId),
   });
 }

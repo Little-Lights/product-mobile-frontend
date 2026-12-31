@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 
@@ -13,7 +12,6 @@ import { OfflineBanner } from '@/components/ui/banner';
 import { Screen } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
 import { InfoRow, SectionLabel } from '@/features/profile/components/parts';
-import { readSpace } from '@/features/profile/stores/space-store';
 import { keys } from '@/queries/keys';
 import { useFamily } from '@/queries/use-family';
 import { useOnline } from '@/queries/use-online';
@@ -48,21 +46,10 @@ function ChildRow({ child, last, onPress }: { child: ChildRead; last: boolean; o
     queryKey: keys.schedule(child.id),
     queryFn: ({ signal }) => listSchedule(child.id, signal),
   });
-  const [playMinutes, setPlayMinutes] = useState<number | null>(null);
-  useEffect(() => {
-    let live = true;
-    void readSpace(child.id).then((prefs) => {
-      if (live) setPlayMinutes(prefs.playMinutes);
-    });
-    return () => {
-      live = false;
-    };
-  }, [child.id]);
   const count = schedule.data?.schedule.length;
   const bits = [
     lessonLine(child),
     typeof count === 'number' ? `${count} ${count === 1 ? 'lesson' : 'lessons'}` : '',
-    playMinutes ? `play time ${playMinutes} min a day` : '',
   ].filter(Boolean);
   return (
     <InfoRow
@@ -90,7 +77,6 @@ export function ProfileHome({ asSettings = false }: { asSettings?: boolean }) {
   ]
     .filter(Boolean)
     .join(' · ');
-  const spaceTitle = childName ? `${childName}'s space` : 'Child space';
   const directoryTitle = childName ? `Everything for ${childName}` : 'Everything';
   const lessonsTitle = childName ? `${childName}'s lessons` : 'Lessons';
   const openInTab = (pathname: '/(tabs)/today/notes' | '/(tabs)/today/routines' | '/(tabs)/today/week' | '/(tabs)/today/waiting' | '/(tabs)/today/recap' | '/(tabs)/family/rewards') => {
@@ -166,14 +152,8 @@ export function ProfileHome({ asSettings = false }: { asSettings?: boolean }) {
           title="Family and access"
           detail={familyDetail || undefined}
           leading={<Image source={require('../../../../assets/images/ico-family.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
-          onPress={() => router.push('/(tabs)/family' as Href)}
-        />
-        <InfoRow
-          title={spaceTitle}
-          detail="Play time, coins, sound"
           last
-          leading={<Image source={require('../../../../assets/images/profile/v12-screens-ico-sticker.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
-          onPress={() => router.push('/settings/space' as Href)}
+          onPress={() => router.push('/(tabs)/family' as Href)}
         />
       </List>
 
@@ -186,16 +166,16 @@ export function ProfileHome({ asSettings = false }: { asSettings?: boolean }) {
           onPress={() => router.push('/settings/notifications' as Href)}
         />
         <InfoRow
-          title="Child mode PIN"
-          detail="Change PIN, or reset it by email"
-          leading={<Image source={require('../../../../assets/images/profile/v12-screens-ico-key.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
-          onPress={() => router.push('/settings/pin' as Href)}
-        />
-        <InfoRow
           title="Privacy and data"
           detail="Download a copy, or delete"
           leading={<Image source={require('../../../../assets/images/ico-encrypt.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => router.push('/settings/privacy' as Href)}
+        />
+        <InfoRow
+          title="Grown-up code"
+          detail="Change it, or reset it by email"
+          leading={<Image source={require('../../../../assets/images/games/priv-lock.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          onPress={() => router.push('/settings/grown-up-code' as Href)}
         />
         <InfoRow
           title="Help"

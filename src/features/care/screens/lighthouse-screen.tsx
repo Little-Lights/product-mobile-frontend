@@ -267,7 +267,24 @@ function AboutTab({
   const { activeChild } = useSession();
   return (
     <View>
-      <Pressable onPress={editing ? () => onEdit({ kind: 'bio' }) : undefined}>
+      {editing ? (
+        <Pressable onPress={() => onEdit({ kind: 'bio' })}>
+          <WhiteCard>
+            <View style={{ padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <Avatar uri={avatar} name={childName} size={52} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink }}>
+                  {childName}
+                  {typeof age === 'number' ? ` · ${age} years old` : ''}
+                </Text>
+                <Text variant="small" style={{ marginTop: 4, color: parent.color.ink2 }}>
+                  {record.bio}
+                </Text>
+              </View>
+            </View>
+          </WhiteCard>
+        </Pressable>
+      ) : (
         <WhiteCard>
           <View style={{ padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Avatar uri={avatar} name={childName} size={52} />
@@ -282,28 +299,47 @@ function AboutTab({
             </View>
           </View>
         </WhiteCard>
-      </Pressable>
+      )}
 
       <SectionLabel>{lovesHeading(activeChild)}</SectionLabel>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {record.thingsLoved.map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={editing ? () => onEdit({ kind: 'love', id: item.id }) : undefined}
-            style={{
-              height: 40,
-              paddingHorizontal: 12,
-              borderRadius: 999,
-              backgroundColor: parent.color.surface,
-              borderWidth: 1,
-              borderColor: parent.color.border,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-            }}>
-            <Image source={loveArtFor(item.label)} style={{ width: 22, height: 22 }} contentFit="contain" />
-            <Text style={{ ...geist('600'), fontSize: 14, color: parent.color.ink }}>{item.label}</Text>
-          </Pressable>
+          editing ? (
+            <Pressable
+              key={item.id}
+              onPress={() => onEdit({ kind: 'love', id: item.id })}
+              style={{
+                height: 40,
+                paddingHorizontal: 12,
+                borderRadius: 999,
+                backgroundColor: parent.color.surface,
+                borderWidth: 1,
+                borderColor: parent.color.border,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+              }}>
+              <Image source={loveArtFor(item.label)} style={{ width: 22, height: 22 }} contentFit="contain" />
+              <Text style={{ ...geist('600'), fontSize: 14, color: parent.color.ink }}>{item.label}</Text>
+            </Pressable>
+          ) : (
+            <View
+              key={item.id}
+              style={{
+                height: 40,
+                paddingHorizontal: 12,
+                borderRadius: 999,
+                backgroundColor: parent.color.surface,
+                borderWidth: 1,
+                borderColor: parent.color.border,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+              }}>
+              <Image source={loveArtFor(item.label)} style={{ width: 22, height: 22 }} contentFit="contain" />
+              <Text style={{ ...geist('600'), fontSize: 14, color: parent.color.ink }}>{item.label}</Text>
+            </View>
+          )
         ))}
         {editing ? (
           <Pressable
@@ -398,7 +434,17 @@ function TalksTab({
       </WhiteCard>
 
       <SectionLabel>{talkWithHeading(child)}</SectionLabel>
-      <Pressable onPress={editing ? () => onEdit({ kind: 'guidance' }) : undefined}>
+      {editing ? (
+        <Pressable onPress={() => onEdit({ kind: 'guidance' })}>
+          <WhiteCard>
+            <View style={{ padding: 14 }}>
+              <Text variant="body" style={{ color: parent.color.ink2 }}>
+                {record.talkGuidance}
+              </Text>
+            </View>
+          </WhiteCard>
+        </Pressable>
+      ) : (
         <WhiteCard>
           <View style={{ padding: 14 }}>
             <Text variant="body" style={{ color: parent.color.ink2 }}>
@@ -406,7 +452,7 @@ function TalksTab({
             </Text>
           </View>
         </WhiteCard>
-      </Pressable>
+      )}
     </View>
   );
 }
@@ -448,28 +494,34 @@ function MedicalTab({
         </WhiteCard>
       </View>
       {record.allergies.length ? (
-        <Pressable onPress={editing ? () => onEdit({ kind: 'allergy', id: record.allergies[0]?.id }) : undefined}>
-          <View
-            style={{
-              marginTop: 16,
-              padding: 14,
-              borderRadius: 18,
-              backgroundColor: '#FDF1EE',
-              borderWidth: 1,
-              borderColor: parent.color.dangerSoft,
-            }}>
-            <Text style={{ ...geist('700'), fontSize: 15, color: parent.color.dangerInk }}>Allergies: {allergyText}</Text>
-            {record.allergies.map((row) => (
-              <Pressable key={row.id} onPress={editing ? () => onEdit({ kind: 'allergy', id: row.id }) : undefined}>
+        <View
+          style={{
+            marginTop: 16,
+            padding: 14,
+            borderRadius: 18,
+            backgroundColor: '#FDF1EE',
+            borderWidth: 1,
+            borderColor: parent.color.dangerSoft,
+          }}>
+          <Text style={{ ...geist('700'), fontSize: 15, color: parent.color.dangerInk }}>Allergies: {allergyText}</Text>
+          {record.allergies.map((row) =>
+            editing ? (
+              <Pressable key={row.id} onPress={() => onEdit({ kind: 'allergy', id: row.id })}>
                 <Text variant="small" style={{ marginTop: 6, color: parent.color.dangerInk }}>
                   {row.name}
                   {row.severity ? ` (${row.severity})` : ''}
                   {row.note ? ` · ${row.note}` : ''}
                 </Text>
               </Pressable>
-            ))}
-          </View>
-        </Pressable>
+            ) : (
+              <Text key={row.id} variant="small" style={{ marginTop: 6, color: parent.color.dangerInk }}>
+                {row.name}
+                {row.severity ? ` (${row.severity})` : ''}
+                {row.note ? ` · ${row.note}` : ''}
+              </Text>
+            ),
+          )}
+        </View>
       ) : null}
       {editing ? (
         <Pressable onPress={() => onEdit({ kind: 'allergy' })} style={{ marginTop: 8 }}>
@@ -482,31 +534,40 @@ function MedicalTab({
         {record.emergencySteps.length === 0 && !editing ? (
           <GroupRow title="No emergency steps added yet" last />
         ) : null}
-        {record.emergencySteps.map((step, index) => (
-          <Pressable
-            key={step.id}
-            onPress={editing ? () => onEdit({ kind: 'step', id: step.id }) : undefined}
-            style={{
-              padding: 14,
-              flexDirection: 'row',
-              gap: 10,
-              borderBottomWidth: index === record.emergencySteps.length - 1 && !editing ? 0 : 1,
-              borderBottomColor: parent.color.border,
-            }}>
-            <View
-              style={{
-                width: 24,
-                height: 24,
-                borderRadius: 12,
-                backgroundColor: parent.color.danger,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <Text style={{ ...geist('700'), fontSize: 12, color: parent.color.onPrimary }}>{index + 1}</Text>
+        {record.emergencySteps.map((step, index) => {
+          const row = (
+            <>
+              <View
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  backgroundColor: parent.color.danger,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Text style={{ ...geist('700'), fontSize: 12, color: parent.color.onPrimary }}>{index + 1}</Text>
+              </View>
+              <Text style={{ ...geist('500'), flex: 1, fontSize: 14, lineHeight: 20, color: parent.color.ink }}>{step.text}</Text>
+            </>
+          );
+          const style = {
+            padding: 14,
+            flexDirection: 'row' as const,
+            gap: 10,
+            borderBottomWidth: index === record.emergencySteps.length - 1 && !editing ? 0 : 1,
+            borderBottomColor: parent.color.border,
+          };
+          return editing ? (
+            <Pressable key={step.id} onPress={() => onEdit({ kind: 'step', id: step.id })} style={style}>
+              {row}
+            </Pressable>
+          ) : (
+            <View key={step.id} style={style}>
+              {row}
             </View>
-            <Text style={{ ...geist('500'), flex: 1, fontSize: 14, lineHeight: 20, color: parent.color.ink }}>{step.text}</Text>
-          </Pressable>
-        ))}
+          );
+        })}
         {editing ? <GroupRow title="Add emergency step" last onPress={() => onEdit({ kind: 'step' })} /> : null}
       </WhiteCard>
 

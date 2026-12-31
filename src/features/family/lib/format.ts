@@ -1,5 +1,4 @@
-import { Platform } from 'react-native';
-
+import { inviteLink as publicInviteLink } from '@/constants/public-url';
 import { parseApiDate } from '@/utils/when';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
@@ -50,13 +49,7 @@ export function possessive(name: string): string {
 }
 
 export function inviteLink(code: string): string {
-  const trimmed = code.trim();
-  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}/i/${trimmed}`;
-  }
-  const webBase = process.env.EXPO_PUBLIC_INVITE_LINK_BASE?.trim().replace(/\/$/, '');
-  if (webBase) return `${webBase}/i/${trimmed}`;
-  return `littlelights://i/${trimmed}`;
+  return publicInviteLink(code);
 }
 
 export function spacedCode(code: string): string {

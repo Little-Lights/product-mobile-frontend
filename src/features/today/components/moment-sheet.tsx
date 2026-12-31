@@ -17,6 +17,7 @@ import { geist, parent } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 import { mediaUrl } from '@/utils/media';
 import { joinPhrase } from '@/features/today/lib/format';
+import { objectWord, ownPhrase, selfWord, wordsFor } from '@/constants/profile-catalog';
 import { firstWord } from '@/utils/name';
 
 export function MomentSheet() {
@@ -28,15 +29,18 @@ export function MomentSheet() {
   const { me, activeChild } = useSession();
   const childId = activeChild?.id ?? 0;
   const childName = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
+  const words = wordsFor(activeChild?.pronouns, childName);
+  const self = selfWord(activeChild?.pronouns, childName);
+  const own = ownPhrase(activeChild?.pronouns, childName);
   const summary = useSummary(childId, 'day');
   const week = useSummary(childId, 'week');
   const people = usePeople(childId);
   const requests = useCoinRequests(childId, 'APPROVED');
   const routine =
-    summary.data?.routines.find((row) => row.routine_id === routineId && row.first_time_on_his_own) ??
-    week.data?.routines.find((row) => row.routine_id === routineId && row.first_time_on_his_own) ??
-    summary.data?.routines.find((row) => row.first_time_on_his_own) ??
-    week.data?.routines.find((row) => row.first_time_on_his_own);
+    routineId > 0
+      ? (summary.data?.routines.find((row) => row.routine_id === routineId && row.first_time_on_his_own) ??
+        week.data?.routines.find((row) => row.routine_id === routineId && row.first_time_on_his_own))
+      : undefined;
   const earned = requests.data?.requests.find((row) => row.routine_id === routine?.routine_id)?.earns;
   const family = (people.data?.people ?? []).filter((person) => person.name && person.user_id !== me?.user.id);
   const cheer = useMutation({
@@ -47,8 +51,8 @@ export function MomentSheet() {
   const tell = () => {
     if (!routine || childId < 1) return;
     const text = childName
-      ? `${childName} did ${routine.name} all by himself.`
-      : `Did ${routine.name} all by himself.`;
+      ? `${childName} did ${routine.name} all by ${self}.`
+      : `Did ${routine.name} all by ${self}.`;
     cheer.mutate(text, {
       onSuccess: () => {
         toast.show({ title: 'Sent to the family' });
@@ -97,18 +101,18 @@ export function MomentSheet() {
                     gap: 5,
                   }}>
                   <Icon name="star-gold" size={14} color="#C98A1E" />
-                  <Text style={{ ...geist('600'), fontSize: 12.5, color: parent.color.success }}>First time on his own</Text>
+                  <Text style={{ ...geist('600'), fontSize: 12.5, color: parent.color.success }}>{`First time on ${own}`}</Text>
                 </View>
               </View>
               <Text style={{ marginTop: 16, ...geist('600'), fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: parent.color.ink }}>
                 {childName ? `${childName} did ${routine.name} ` : `Did ${routine.name} `}
-                <Text style={{ ...geist('600'), fontSize: 26, lineHeight: 31 }}>all by himself</Text>
+                <Text style={{ ...geist('600'), fontSize: 26, lineHeight: 31 }}>{`all by ${self}`}</Text>
               </Text>
               <Text style={{ marginTop: 8, fontSize: 16, lineHeight: 24, color: parent.color.ink2 }}>
-                This morning he did it with no help.
+                {`This morning ${words.subject} did it with no help.`}
                 {earned ? (
                   <>
-                    {' He got '}
+                    {` ${words.subject === 'he' || words.subject === 'she' || words.subject === 'they' ? `${words.subject[0]?.toUpperCase()}${words.subject.slice(1)}` : childName || 'They'} got `}
                     <Text style={{ ...geist('600'), color: parent.color.goldInk }}>{`${earned} coins`}</Text>
                     .
                   </>
@@ -128,7 +132,7 @@ export function MomentSheet() {
                     ))}
                   </View>
                   <Text variant="t2" style={{ flex: 1 }}>
-                    {`${joinPhrase(family.map((person) => firstWord(person.name) || person.name || '').filter(Boolean))} can send him a cheer`}
+                    {`${joinPhrase(family.map((person) => firstWord(person.name) || person.name || '').filter(Boolean))} can send ${objectWord(activeChild?.pronouns, childName)} a cheer`}
                   </Text>
                 </View>
               ) : null}

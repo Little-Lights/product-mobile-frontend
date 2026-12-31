@@ -10,7 +10,7 @@ export type SessionApi = {
   me: Me | null;
   children: ChildRead[];
   activeChild: ChildRead | null;
-  childMode: boolean;
+  childrenReady: boolean;
   applyMe: (next: Me) => void;
   setActiveChildId: (id: number) => void;
   sendCode: (email: string) => Promise<EmailStartResult>;
@@ -18,9 +18,6 @@ export type SessionApi = {
   refreshChildren: (timeoutMs?: number) => Promise<ChildRead[]>;
   signOut: () => Promise<void>;
   signOutQuiet: () => Promise<void>;
-  enterChild: (childId: number) => Promise<void>;
-  leaveChild: (pin: string) => Promise<void>;
-  finishChildMode: () => void;
 };
 
 type SessionContextRef = ReturnType<typeof createContext<SessionApi | null>>;

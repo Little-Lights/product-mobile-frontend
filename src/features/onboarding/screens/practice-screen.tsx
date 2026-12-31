@@ -65,8 +65,8 @@ function PracticeBody({ child }: { child: ChildRead }) {
     queryFn: ({ signal }) => listCategories(signal),
   });
   const library = useQuery({
-    queryKey: keys.libraryChild(child.id),
-    queryFn: ({ signal }) => listLibrary(signal, { childId: child.id, ageFit: true }),
+    queryKey: keys.library,
+    queryFn: ({ signal }) => listLibrary(signal),
   });
   const [picked, setPicked] = useState<number[]>([]);
   const [days, setDays] = useState<string[]>([...ALL_DAYS]);

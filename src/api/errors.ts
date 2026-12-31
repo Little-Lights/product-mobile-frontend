@@ -47,6 +47,8 @@ const COPY = {
   wrong_code: "That code isn't right.",
   code_expired: 'That code is too old. Send a new one.',
   resend_too_soon: 'Please wait a moment, then send another code.',
+  too_many_attempts: 'Too many wrong codes. Ask for a new one.',
+  email_failed: "We couldn't send the email. Please try again.",
   invite_expired: 'This invite has expired',
   invite_used: 'That invite has already been used.',
   reauth_required: 'Please sign in again.',
@@ -81,6 +83,10 @@ function copyFor(code: CopyCode): string {
       return COPY.code_expired;
     case 'resend_too_soon':
       return COPY.resend_too_soon;
+    case 'too_many_attempts':
+      return COPY.too_many_attempts;
+    case 'email_failed':
+      return COPY.email_failed;
     case 'invite_expired':
       return COPY.invite_expired;
     case 'invite_used':

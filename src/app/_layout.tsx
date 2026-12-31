@@ -17,7 +17,7 @@ import { NotificationBridge } from '@/features/notifications/components/bridge';
 import '@/features/notifications/lib/push';
 import { queryClient } from '@/queries/client';
 import { flushQueue, setQueueToast } from '@/offline/queue';
-import { ChildModeGate } from '@/features/child-mode/components/mode-gate';
+import { SessionGate } from '@/providers/session-gate';
 import { SessionProvider, useSession } from '@/providers/session-provider';
 import { colors, motion } from '@/theme';
 import { Text } from '@/theme/text';
@@ -70,69 +70,77 @@ function SplashGate({ fontsReady }: { fontsReady: boolean }) {
   }, [fontsReady, ready]);
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (fontsReady) SplashScreen.hideAsync().catch(() => undefined);
+      SplashScreen.hideAsync().catch(() => undefined);
     }, 5000);
     return () => clearTimeout(timer);
-  }, [fontsReady]);
+  }, []);
   return null;
 }
 
 function RootStack({ reduceMotion }: { reduceMotion: boolean }) {
-  const { childMode } = useSession();
+  const { status } = useSession();
+  const canUsePrivate = status !== 'signed-out';
   return (
     <Stack
       screenOptions={{
         headerShown: false,
         animation: reduceMotion ? 'fade' : 'slide_from_right',
         animationDuration: reduceMotion ? motion.fade : motion.screen,
-        gestureEnabled: !childMode,
+        gestureEnabled: true,
         contentStyle: { flex: 1, backgroundColor: colors.background },
       }}>
       <Stack.Screen name="index" options={{ animation: 'none', gestureEnabled: false }} />
       <Stack.Screen name="share/[token]" options={{ animation: 'none', gestureEnabled: false }} />
-      <Stack.Screen name="child" options={{ gestureEnabled: false }} />
-      <Stack.Screen name="handover" options={{ gestureEnabled: !childMode }} />
-      <Stack.Screen
-        name="add"
-        options={{
-          presentation: 'transparentModal',
-          animation: 'slide_from_bottom',
-          animationDuration: motion.sheet,
-          contentStyle: { backgroundColor: 'transparent' },
-        }}
-      />
-      <Stack.Screen
-        name="item/[id]"
-        options={{
-          presentation: 'transparentModal',
-          animation: 'fade',
-          contentStyle: { backgroundColor: 'transparent' },
-        }}
-      />
-      <Stack.Screen
-        name="visit/[id]"
-        options={{
-          presentation: 'transparentModal',
-          animation: 'fade',
-          contentStyle: { backgroundColor: 'transparent' },
-        }}
-      />
-      <Stack.Screen name="together/[id]" options={{ animation: 'slide_from_bottom' }} />
-      <Stack.Screen
-        name="moment"
-        options={{
-          presentation: 'transparentModal',
-          animation: 'fade',
-          contentStyle: { backgroundColor: 'transparent' },
-        }}
-      />
+      <Stack.Protected guard={canUsePrivate} redirectTo="(auth)">
+        <Stack.Screen name="(setup)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="family" />
+        <Stack.Screen name="learn" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen
+          name="add"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'slide_from_bottom',
+            animationDuration: motion.sheet,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
+        <Stack.Screen
+          name="item/[id]"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'fade',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
+        <Stack.Screen
+          name="visit/[id]"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'fade',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
+        <Stack.Screen name="visit/edit/[id]" />
+        <Stack.Screen name="together/[id]" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen
+          name="moment"
+          options={{
+            presentation: 'transparentModal',
+            animation: 'fade',
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        />
+      </Stack.Protected>
     </Stack>
   );
 }
 
 export default function RootLayout() {
   const reduceMotion = useReducedMotion();
-  const [fontsReady] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     'Geist-Regular': require('../../assets/fonts/Geist-Regular.ttf'),
     'Geist-Medium': require('../../assets/fonts/Geist-Medium.ttf'),
     'Geist-SemiBold': require('../../assets/fonts/Geist-SemiBold.ttf'),
@@ -142,6 +150,7 @@ export default function RootLayout() {
     'LilitaOne-Regular': require('../../assets/fonts/LilitaOne-Regular.ttf'),
     'Andika-Bold': require('../../assets/fonts/Andika-Bold.ttf'),
   });
+  const fontsReady = fontsLoaded || Boolean(fontError);
 
   useEffect(() => {
     if (Platform.OS !== 'web') Appearance.setColorScheme?.('light');
@@ -164,7 +173,7 @@ export default function RootLayout() {
               <SessionProvider>
                 <QueueBridge />
                 <NotificationBridge />
-                <ChildModeGate />
+                <SessionGate />
                 <SplashGate fontsReady={fontsReady} />
                 <StatusBar style="dark" />
                 <View style={styles.frame}>

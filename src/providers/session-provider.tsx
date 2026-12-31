@@ -2,8 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { markSessionLive, markSessionSignedOut, setChildModeLockHandler, setSessionRevokedHandler } from '@/api/client';
-import { enterChildMode, exitChildMode, getChildMode, logout, startEmail, verifyEmail } from '@/api/endpoints/auth';
+import { markSessionLive, markSessionSignedOut, setSessionRevokedHandler } from '@/api/client';
+import { logout, startEmail, verifyEmail } from '@/api/endpoints/auth';
 import { listChildren } from '@/api/endpoints/children';
 import { getMe } from '@/api/endpoints/me';
 import { ApiError, messageFor } from '@/api/errors';
@@ -16,13 +16,34 @@ import { clearOfflineStore } from '@/offline/store';
 import { clearActiveChildId, readActiveChildId, writeActiveChildId, writeLastEmail } from '@/session/prefs';
 import { peekInvite, restoreInviteHold } from '@/session/invite-hold';
 import { SessionContext, type SessionApi, type SessionStatus } from '@/session/session-context';
+import { clearSessionSnapshot, readSessionSnapshot, writeSessionSnapshot } from '@/session/snapshot';
 
 export { useSession } from '@/session/session-context';
 
 async function clearLocal(): Promise<void> {
   await clearOfflineStore();
   await clearActiveChildId();
+  await clearSessionSnapshot();
   queryClient.clear();
+}
+
+async function persistSnapshot(snapshot: {
+  me: Me | null;
+  children: ChildRead[];
+  activeId: number;
+}): Promise<void> {
+  await writeSessionSnapshot(snapshot);
+}
+
+async function restoreOfflineSession(): Promise<{
+  me: Me | null;
+  children: ChildRead[];
+  activeId: number;
+} | null> {
+  const snapshot = await readSessionSnapshot();
+  if (!snapshot) return null;
+  if (!snapshot.me) return null;
+  return snapshot;
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -32,7 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [kids, setKids] = useState<ChildRead[]>([]);
   const [activeId, setActiveId] = useState<number>(0);
-  const [childMode, setChildMode] = useState(false);
+  const [childrenReady, setChildrenReady] = useState(false);
   const [status, setStatus] = useState<SessionStatus>('restoring');
   const statusRef = useRef(status);
 
@@ -44,22 +65,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setMe(null);
       setKids([]);
       setActiveId(0);
-      setChildMode(false);
+      setChildrenReady(true);
       setStatus('signed-out');
       void clearOfflineStore();
       void clearActiveChildId();
+      void clearSessionSnapshot();
       client.clear();
       // A cold start with no cookie is not a revoked session. Public screens
       // (invite links) must stay put. Only leave the app when a live session dies.
       if (wasSignedIn) router.replace('/(auth)/welcome' as Href);
     });
-    setChildModeLockHandler(() => {
-      setChildMode(true);
-      router.replace('/child' as Href);
-    });
     return () => {
       setSessionRevokedHandler(() => undefined);
-      setChildModeLockHandler(() => undefined);
     };
   }, [client, status]);
 
@@ -81,43 +98,48 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const first = listed.children[0]?.id ?? 0;
         const chosen =
           stored && listed.children.some((row) => row.id === stored) ? stored : first;
-        const mode = await getChildMode().catch(() => ({ active: false, child: null }));
-        if (cancelled) return;
         client.setQueryData(keys.me, next);
         client.setQueryData(keys.children, listed);
         markSessionLive();
-        const playing = mode.active && mode.child?.id ? mode.child.id : 0;
         setMe(next);
         setKids(listed.children);
-        setActiveId(playing || chosen);
-        if (playing) void writeActiveChildId(playing);
-        setChildMode(mode.active);
+        setActiveId(chosen);
+        setChildrenReady(true);
         setStatus('signed-in');
+        void persistSnapshot({
+          me: next,
+          children: listed.children,
+          activeId: chosen,
+        });
       } catch (error) {
         if (cancelled) return;
-        if (error instanceof ApiError && error.code === 'child_mode') {
-          // Child mode blocks /auth/user/me. The child-mode route still answers and
-          // carries the child, so a restart stays inside child mode behind the PIN.
-          const mode = await getChildMode().catch(() => null);
-          if (cancelled) return;
-          if (mode?.active && mode.child) {
-            markSessionLive();
-            setKids([mode.child]);
-            setActiveId(mode.child.id);
-            setChildMode(true);
-            setStatus('signed-in');
-            return;
-          }
-        }
         if (error instanceof ApiError && error.status === 401) {
+          await clearSessionSnapshot();
+          setChildrenReady(true);
           setStatus('signed-out');
           return;
         }
+        const offlineSnapshot = await restoreOfflineSession();
+        if (cancelled) return;
+        if (offlineSnapshot) {
+          markSessionLive();
+          setMe(offlineSnapshot.me);
+          setKids(offlineSnapshot.children);
+          setActiveId(offlineSnapshot.activeId);
+          setChildrenReady(true);
+          setStatus('signed-in');
+          if (error instanceof ApiError && error.code === 'offline') {
+            show({ title: messageFor('offline') });
+          }
+          return;
+        }
         if (error instanceof ApiError && error.code === 'offline') {
+          setChildrenReady(true);
           setStatus('signed-out');
           show({ title: messageFor('offline') });
           return;
         }
+        setChildrenReady(true);
         setStatus('signed-out');
       }
     };
@@ -142,12 +164,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       me,
       children: kids,
       activeChild,
-      childMode,
+      childrenReady,
       applyMe: (next) => {
         client.setQueryData(keys.me, next);
         markSessionLive();
         setMe(next);
         setStatus('signed-in');
+        void persistSnapshot({
+          me: next,
+          children: kids,
+          activeId,
+        });
       },
       setActiveChildId: (id) => {
         setActiveId(id);
@@ -182,7 +209,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         markSessionLive();
         client.setQueryData(keys.me, next);
         setMe(next);
+        setChildrenReady(false);
         setStatus('signed-in');
+        void persistSnapshot({
+          me: next,
+          children: kids,
+          activeId,
+        });
         try {
           const listed = await listChildren();
           client.setQueryData(keys.children, listed);
@@ -196,8 +229,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             setActiveId(first);
             void writeActiveChildId(first);
           }
+          void persistSnapshot({
+            me: next,
+            children: listed.children,
+            activeId: first,
+          });
         } catch {
           // Children load can wait; routing still works from AuthResult.
+        } finally {
+          setChildrenReady(true);
         }
         return result;
       },
@@ -205,6 +245,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const listed = await listChildren(undefined, timeoutMs);
         client.setQueryData(keys.children, listed);
         setKids(listed.children);
+        setChildrenReady(true);
+        void persistSnapshot({
+          me,
+          children: listed.children,
+          activeId,
+        });
         return listed.children;
       },
       signOut: async () => {
@@ -223,7 +269,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setMe(null);
         setKids([]);
         setActiveId(0);
-        setChildMode(false);
+        setChildrenReady(true);
         setStatus('signed-out');
         router.replace('/(auth)/welcome' as Href);
       },
@@ -243,33 +289,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setMe(null);
         setKids([]);
         setActiveId(0);
-        setChildMode(false);
+        setChildrenReady(true);
         setStatus('signed-out');
       },
-      enterChild: async (childId) => {
-        const mode = await enterChildMode(childId);
-        if (mode.child?.id) {
-          setKids((rows) => rows.map((row) => (row.id === mode.child?.id ? { ...row, ...mode.child } : row)));
-          setActiveId(mode.child.id);
-          void writeActiveChildId(mode.child.id);
-        } else {
-          setActiveId(childId);
-          void writeActiveChildId(childId);
-        }
-        setChildMode(true);
-        router.replace('/child' as Href);
-      },
-      leaveChild: async (pin) => {
-        await exitChildMode(pin);
-        setChildMode(false);
-        queueMicrotask(() => router.replace('/(tabs)/today' as Href));
-      },
-      finishChildMode: () => {
-        setChildMode(false);
-        queueMicrotask(() => router.replace('/(tabs)/today' as Href));
-      },
     }),
-    [activeChild, childMode, client, kids, me, ready, status],
+    [activeChild, activeId, childrenReady, client, kids, me, ready, status],
   );
 
   return <SessionContext.Provider value={api}>{children}</SessionContext.Provider>;

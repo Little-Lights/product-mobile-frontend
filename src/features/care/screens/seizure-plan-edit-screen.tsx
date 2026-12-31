@@ -105,7 +105,7 @@ function EditBody({
   onError: (message: string) => void;
 }) {
   const [bannerTitle, setBannerTitle] = useState(plan.banner_title || 'Stay calm · Time the seizure');
-  const [bannerBody, setBannerBody] = useState(plan.banner_body || 'Never put anything in his mouth');
+  const [bannerBody, setBannerBody] = useState(plan.banner_body || 'Never put anything in their mouth');
   const [looksLike, setLooksLike] = useState<string[]>(plan.looks_like?.length ? plan.looks_like : ['']);
   const [steps, setSteps] = useState<StepDraft[]>(
     plan.steps?.length ? plan.steps.map((step) => ({ title: step.title, detail: step.detail ?? '' })) : [{ title: '', detail: '' }],
@@ -155,9 +155,9 @@ function EditBody({
       <SectionLabel>ALERT BANNER</SectionLabel>
       <TextField label="Title" value={bannerTitle} onChangeText={setBannerTitle} placeholder="Stay calm · Time the seizure" />
       <View style={{ height: 12 }} />
-      <TextField label="Subtitle" value={bannerBody} onChangeText={setBannerBody} placeholder="Never put anything in his mouth" />
+      <TextField label="Subtitle" value={bannerBody} onChangeText={setBannerBody} placeholder="Never put anything in their mouth" />
 
-      <SectionLabel>WHAT HIS SEIZURES LOOK LIKE</SectionLabel>
+      <SectionLabel>WHAT THEIR SEIZURES LOOK LIKE</SectionLabel>
       <WhiteCard>
         {looksLike.map((item, index) => (
           <View key={`look-${index}`} style={{ padding: 12, borderBottomWidth: 1, borderBottomColor: parent.color.border, gap: 8 }}>
@@ -240,7 +240,7 @@ function EditBody({
         label="Where it is kept"
         value={location}
         onChangeText={setLocation}
-        placeholder="Midazolam is in the front pocket of his blue bag."
+        placeholder="Midazolam is in the front pocket of their blue bag."
         multiline
       />
     </Screen>

@@ -22,7 +22,16 @@ import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { IconButton } from '@/components/ui/top-bar';
 import { useToast } from '@/components/ui/toast';
 import { linesFor } from '@/utils/child-lines';
-import { categoryArt, categoryTileColor, minutesGamesLine, questionsLine, TILES } from '@/features/learn/lib/catalog';
+import {
+  AUTHORED_CATEGORY_ID,
+  categoryArt,
+  categoryTileColor,
+  isAuthoredSkill,
+  minutesGamesLine,
+  parseBrowseCategory,
+  questionsLine,
+  TILES,
+} from '@/features/learn/lib/catalog';
 import { LessonMark } from '@/features/learn/lib/lesson-art';
 import { LearnDock, LearnEnter, LearnPop, LearnPress, useLearnPresence } from '@/features/learn/components/motion';
 import { ALL_DAYS, TIMES, WEEK, type TimeId } from '@/constants/profile-catalog';
@@ -54,11 +63,11 @@ export function LearnBrowse() {
   const name = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
   const words = linesFor(activeChild?.pronouns, name || 'your child');
 
-  const initialCategory = Number(paramOne(params.categoryId) ?? 0);
+  const initialCategory = parseBrowseCategory(paramOne(params.categoryId));
   const [query, setQuery] = useState(paramOne(params.q) ?? '');
   const [debounced, setDebounced] = useState(query.trim());
   const [categoryIds, setCategoryIds] = useState<number[]>(
-    Number.isInteger(initialCategory) && initialCategory !== 0 ? [initialCategory] : [],
+    initialCategory !== 0 ? [initialCategory] : [],
   );
   const [picked, setPicked] = useState<number[]>([]);
   const [sheet, setSheet] = useState(false);
@@ -76,8 +85,8 @@ export function LearnBrowse() {
     queryFn: ({ signal }) => listCategories(signal),
   });
   const library = useQuery({
-    queryKey: childId > 0 ? keys.libraryChild(childId) : keys.library,
-    queryFn: ({ signal }) => listLibrary(signal, childId > 0 ? { childId, ageFit: true } : undefined),
+    queryKey: keys.library,
+    queryFn: ({ signal }) => listLibrary(signal),
   });
   const schedule = useSchedule(childId);
 
@@ -109,7 +118,7 @@ export function LearnBrowse() {
     if (categoryIds.length) {
       const set = new Set(categoryIds);
       rows = rows.filter((skill) => {
-        if (set.has(-1) && userId > 0 && Number(skill.created_by) === userId) return true;
+        if (set.has(AUTHORED_CATEGORY_ID) && isAuthoredSkill(skill, userId)) return true;
         return set.has(skill.category_id) || (skill.category_ids ?? []).some((id) => set.has(id));
       });
     }

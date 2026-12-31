@@ -21,11 +21,10 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/top-bar';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState, SkeletonRows } from '@/components/ui/states';
-import { GameShake } from '@/features/child-mode/components/game-stage';
+import { GameShake, ScorePill, useAnswerPoints } from '@/shared/lesson-quiz-ui';
 import { LearnEnter } from '@/features/learn/components/motion';
 import { hintedMap, isChoiceQuestion, questionKind, readPlayScore, type QuestionKind } from '@/features/learn/lib/question-kind';
-import { speak, stopSpeaking } from '@/features/child-mode/lib/speech';
-import { ScorePill, useAnswerPoints } from '@/features/child-mode/games/play-games';
+import { speak, stopSpeaking } from '@/shared/speech';
 import { keys } from '@/queries/keys';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
@@ -68,10 +67,13 @@ export function LessonQuiz({
   skillId,
   onBack,
   onComplete,
+  locked = false,
 }: {
   skillId: number;
   onBack?: () => void;
   onComplete?: () => void;
+  /** Hand to Rick: no leave, back asks a grown-up. */
+  locked?: boolean;
 }) {
   const router = useRouter();
   const leave = onBack ?? (() => router.back());
@@ -232,8 +234,8 @@ export function LessonQuiz({
   if (skillId <= 0) {
     return (
       <Screen>
-        <BackRow title="Quiz" onBack={leave} />
-        <ErrorState title="This quiz is missing" onRetry={leave} />
+        <BackRow title="Quiz" onBack={leave} locked={locked} />
+        <ErrorState title="This quiz is missing" onRetry={locked ? undefined : leave} />
       </Screen>
     );
   }
@@ -241,8 +243,8 @@ export function LessonQuiz({
   if (childId <= 0) {
     return (
       <Screen>
-        <BackRow title="Quiz" onBack={leave} />
-        <ErrorState title="Choose a child first" body="Open Today, pick a child, then start this quiz again." onRetry={leave} />
+        <BackRow title="Quiz" onBack={leave} locked={locked} />
+        <ErrorState title="Choose a child first" body="Open Today, pick a child, then start this quiz again." onRetry={locked ? undefined : leave} />
       </Screen>
     );
   }
@@ -250,7 +252,7 @@ export function LessonQuiz({
   if ((skill.isPending && !skill.data) || (play.isPending && !play.data)) {
     return (
       <Screen>
-        <BackRow title="Quiz" onBack={leave} />
+        <BackRow title="Quiz" onBack={leave} locked={locked} />
         <SkeletonRows rows={4} />
       </Screen>
     );
@@ -259,7 +261,7 @@ export function LessonQuiz({
   if ((skill.isError && !skill.data) || (play.isError && !play.data)) {
     return (
       <Screen>
-        <BackRow title="Quiz" onBack={leave} />
+        <BackRow title="Quiz" onBack={leave} locked={locked} />
         <ErrorState
           title="Quiz didn't load"
           onRetry={() => {
@@ -276,12 +278,14 @@ export function LessonQuiz({
     return (
       <Screen
         footer={
+          locked ? undefined : (
           <Button
             label={onComplete ? 'Continue' : 'Back to the lesson'}
             onPress={() => (onComplete ? onComplete() : leave())}
           />
+          )
         }>
-        <BackRow title={title} onBack={onComplete ?? leave} />
+        <BackRow title={title} onBack={locked ? leave : (onComplete ?? leave)} locked={locked} />
         <LearnEnter>
           <Text style={{ ...geist('600'), fontSize: 28, lineHeight: 34, color: parent.color.ink }}>All done</Text>
           <Text style={{ marginTop: 8, ...geist('400'), fontSize: 16, lineHeight: 22, color: parent.color.ink2 }}>
@@ -298,7 +302,7 @@ export function LessonQuiz({
               {`+${coins} coins for finishing.`}
             </Text>
           ) : null}
-          {nextSkills.length ? (
+          {!locked && nextSkills.length ? (
             <View style={{ marginTop: 22, gap: 8 }}>
               <Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink }}>Next lesson</Text>
               {nextSkills.slice(0, 2).map((row) => (
@@ -332,8 +336,8 @@ export function LessonQuiz({
 
   if (!item) {
     return (
-      <Screen footer={<Button label={onComplete ? 'Continue' : 'Back'} onPress={onComplete ?? leave} />}>
-        <BackRow title={title} onBack={onComplete ?? leave} />
+      <Screen footer={locked ? undefined : <Button label={onComplete ? 'Continue' : 'Back'} onPress={onComplete ?? leave} />}>
+        <BackRow title={title} onBack={locked ? leave : (onComplete ?? leave)} locked={locked} />
         <Text style={{ ...geist('400'), fontSize: 16, color: parent.color.ink2 }}>This lesson has no quiz yet.</Text>
       </Screen>
     );
@@ -355,6 +359,7 @@ export function LessonQuiz({
       score={points.score}
       burst={points.burst}
       onBack={leave}
+      locked={locked}
       onPick={(id) => void accept(item, { option_id: id })}
       onText={(text) => void accept(item, { text })}
       onHint={() => void hintQuestion(item)}
@@ -363,10 +368,22 @@ export function LessonQuiz({
   );
 }
 
-function BackRow({ title, onBack, score, burst }: { title: string; onBack: () => void; score?: number; burst?: number }) {
+function BackRow({
+  title,
+  onBack,
+  score,
+  burst,
+  locked = false,
+}: {
+  title: string;
+  onBack: () => void;
+  score?: number;
+  burst?: number;
+  locked?: boolean;
+}) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-      <IconButton name="back-chevron-left" label="Back" onPress={onBack} />
+      <IconButton name={locked ? 'lock-outline' : 'back-chevron-left'} label={locked ? 'Grown-up' : 'Back'} onPress={onBack} />
       <Text style={{ flex: 1, ...geist('600'), fontSize: 18, color: parent.color.ink }} numberOfLines={1}>
         {title}
       </Text>
@@ -475,6 +492,7 @@ function Ask({
   score,
   burst,
   onBack,
+  locked = false,
   onPick,
   onText,
   onHint,
@@ -494,6 +512,7 @@ function Ask({
   score: number;
   burst: number;
   onBack: () => void;
+  locked?: boolean;
   onPick: (optionId: number) => void;
   onText: (text: string) => void;
   onHint: () => void;
@@ -525,7 +544,7 @@ function Ask({
           <Button label={hint ? 'Hint used' : 'Hint'} variant="secondary" disabled={Boolean(hint) || busy} onPress={onHint} />
         ) : undefined
       }>
-      <BackRow title={title} onBack={onBack} score={score} burst={burst} />
+      <BackRow title={title} onBack={onBack} score={score} burst={burst} locked={locked} />
       <Text style={{ ...geist('500'), fontSize: 13, letterSpacing: 0.8, color: parent.color.ink3 }}>{`QUESTION ${index + 1} OF ${total}`}</Text>
       <ParentProgress index={index} total={total} />
       <LearnEnter key={item.id}>

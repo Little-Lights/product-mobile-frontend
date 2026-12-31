@@ -29,6 +29,8 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
+import { PRIVACY_POLICY_URL } from '@/constants/legal';
+import { openUrl } from '@/utils/open-url';
 import { shareContent } from '@/utils/share';
 import { parseApiDate } from '@/utils/when';
 
@@ -217,9 +219,17 @@ export function PrivacyScreen() {
           onPress={() => router.push('/(tabs)/family' as Href)}
         />
       </List>
-      <SectionLabel>Helping us improve</SectionLabel>
       <SectionLabel>What you agreed to</SectionLabel>
       <List>
+        <InfoRow
+          title="Privacy Policy"
+          detail="Opens the Little Lights privacy and safety page"
+          onPress={() => {
+            void openUrl(PRIVACY_POLICY_URL).then((opened) => {
+              if (!opened) toast.show({ title: 'Could not open the privacy page' });
+            });
+          }}
+        />
         {consent.data?.has_agreed ? (
           <InfoRow
             title="Terms & Privacy Policy"

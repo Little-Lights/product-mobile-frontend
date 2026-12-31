@@ -4,12 +4,17 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { CURRENT_PRIVACY_POLICY_VERSION, saveAccountConsent } from '@/api/endpoints/account';
+import { ApiError, messageFor } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { TopBar } from '@/components/ui/top-bar';
+import { useToast } from '@/components/ui/toast';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/legal';
+import { useOnline } from '@/queries/use-online';
 import { Text } from '@/theme/text';
 import { fontFamily, parent, shadow } from '@/theme/tokens';
+import { openUrl } from '@/utils/open-url';
 
 const PRIVACY_ROWS = [
   {
@@ -30,7 +35,7 @@ const PRIVACY_ROWS = [
   {
     icon: require('../../../../assets/images/ico-encrypt.png'),
     title: 'Health notes are encrypted',
-    line: 'Medical notes and his calm plan are locked.',
+    line: 'Medical notes and the calm plan are locked.',
   },
   {
     icon: require('../../../../assets/images/ico-delete.png'),
@@ -45,8 +50,15 @@ function leave(router: ReturnType<typeof useRouter>, fallback: Href) {
 }
 export function PrivacyScreen() {
   const router = useRouter();
+  const toast = useToast();
+  const online = useOnline();
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const openLegal = async (url: string) => {
+    const opened = await openUrl(url);
+    if (!opened) toast.show({ title: 'Could not open that page' });
+  };
 
   const acceptAndContinue = async () => {
     if (!agreed || saving) return;
@@ -58,11 +70,13 @@ export function PrivacyScreen() {
         privacy_agreed: true,
         data_processing_agreed: true,
       });
-    } catch {
-      // Keep onboarding moving even if offline or before backend redeploy.
+      router.push('/(setup)/about' as Href);
+    } catch (caught) {
+      const detail = caught instanceof ApiError ? messageFor(caught.code, caught.message) : messageFor('offline');
+      toast.show({ title: "Couldn't save agreement", detail });
+      if (!online) router.push('/(setup)/about' as Href);
     } finally {
       setSaving(false);
-      router.push('/(setup)/about' as Href);
     }
   };
   const childLabel = 'your child';
@@ -103,8 +117,20 @@ export function PrivacyScreen() {
             </View>
             <Text style={{ flex: 1, fontFamily: fontFamily.geist400, fontSize: 13.5, lineHeight: 19, color: parent.color.ink2 }}>
               I'm {childLabel}'s parent or legal guardian, and I agree to the{' '}
-              <Text style={{ textDecorationLine: 'underline' }}>Terms</Text> and{' '}
-              <Text style={{ textDecorationLine: 'underline' }}>Privacy Policy</Text>.
+              <Text
+                accessibilityRole="link"
+                onPress={() => void openLegal(TERMS_URL)}
+                style={{ textDecorationLine: 'underline' }}>
+                Terms
+              </Text>{' '}
+              and{' '}
+              <Text
+                accessibilityRole="link"
+                onPress={() => void openLegal(PRIVACY_POLICY_URL)}
+                style={{ textDecorationLine: 'underline' }}>
+                Privacy Policy
+              </Text>
+              .
             </Text>
           </Pressable>
           <Button

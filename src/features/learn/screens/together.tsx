@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
-import { speak, stopSpeaking } from '@/features/child-mode/lib/speech';
+import { speak, stopSpeaking } from '@/shared/speech';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';

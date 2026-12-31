@@ -4,11 +4,9 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Pressable, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { getChildPin } from '@/api/endpoints/auth';
 import { deleteSchedule, listCategories, listLibrary, patchSchedule } from '@/api/endpoints/learning';
 import { ApiError, messageFor } from '@/api/errors';
 import type { ScheduleRead, SkillRead } from '@/api/schemas';
-import { Avatar } from '@/components/ui/avatar';
 import { OfflineBanner } from '@/components/ui/banner';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
@@ -40,7 +38,7 @@ export function ChildLessons() {
   const client = useQueryClient();
   const online = useOnline();
   const layout = useLayout();
-  const { activeChild, children } = useSession();
+  const { activeChild } = useSession();
   const childId = activeChild?.id ?? 0;
   const name = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
   const words = linesFor(activeChild?.pronouns, name || 'your child');
@@ -55,7 +53,6 @@ export function ChildLessons() {
   const [daysOpen, setDaysOpen] = useState(false);
   const [days, setDays] = useState<string[]>([...ALL_DAYS]);
   const [busy, setBusy] = useState(false);
-  const [handing, setHanding] = useState(false);
   const [paused, setPaused] = useState<PausedLesson[]>([]);
 
   const schedule = useSchedule(childId);
@@ -219,32 +216,12 @@ export function ChildLessons() {
     refreshChildPlans(client, childId);
   }
 
-  function handOver() {
-    if (!activeChild || handing) return;
-    if (children.length > 1) {
-      router.push('/handover/who' as Href);
-      return;
-    }
-    setHanding(true);
-    void getChildPin(activeChild.id)
-      .then((status) => {
-        const params = { childId: String(activeChild.id) };
-        if (status.pin_set) router.push({ pathname: '/handover/give', params });
-        else router.push({ pathname: '/handover/pin', params: { ...params, intent: 'set' } });
-      })
-      .catch((caught: unknown) => {
-        toast.show({ title: caught instanceof ApiError ? caught.message : messageFor('internal_error') });
-      })
-      .finally(() => setHanding(false));
-  }
-
   const title = selecting ? 'Pick lessons' : name ? `${name}'s lessons` : 'Lessons';
   const emptyBody = name
     ? `Pick a few from the library. ${name} will see them next time ${words.subject} ${verb}.`
     : 'Pick a few from the library.';
   const dockOpen = selecting && picked.length > 0;
   const dockMounted = useLearnPresence(dockOpen);
-  const handMounted = useLearnPresence(!selecting && rows.length > 0);
 
   if (failed) {
     return (
@@ -363,35 +340,6 @@ export function ChildLessons() {
               ? 'Pick the lessons you want to change.'
               : `${who} ${verb} them in this order. Tap Select to change days or remove.`}
           </Text>
-
-          {handMounted ? (
-            <LearnFade show={!selecting}>
-            <LearnPress
-              accessibilityRole="button"
-              accessibilityLabel={name ? `Hand to ${name}` : 'Hand to child'}
-              disabled={!activeChild || handing}
-              onPress={handOver}
-              style={{
-                marginTop: 10,
-                height: 56,
-                borderRadius: 28,
-                backgroundColor: parent.color.ink,
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingLeft: 6,
-                paddingRight: 20,
-                gap: 12,
-                ...shadow('e2'),
-              }}>
-              <Avatar uri={mediaUrl(activeChild?.avatar_url)} name={name} size={44} />
-              <Text style={{ flex: 1, ...geist('600'), fontSize: 16.5, letterSpacing: -0.2, color: '#FFFFFF' }} numberOfLines={1}>
-                {name ? `Hand to ${name}` : 'Hand to child'}
-              </Text>
-              <Text style={{ ...geist('500'), fontSize: 13, color: 'rgba(255,255,255,0.7)' }}>Child mode</Text>
-              <Icon name="chevron-right" size={18} color="#FFFFFF" />
-            </LearnPress>
-            </LearnFade>
-          ) : null}
 
           {activeRows.length ? (
             <Text

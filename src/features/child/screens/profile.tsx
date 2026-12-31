@@ -15,7 +15,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
-import { ErrorState, SkeletonRows } from '@/components/ui/states';
+import { ErrorState, MissingState, SkeletonRows } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
 import { TopBar } from '@/components/ui/top-bar';
@@ -156,6 +156,7 @@ export function ChildProfile({ childId }: { childId: number }) {
   return (
     <Screen>
       <TopBar title={name || 'Child'} onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile' as Href))} />
+      {childId < 1 ? <MissingState title="This child is missing" body="Open the profile from Settings." /> : null}
       {!online ? <OfflineBanner onRetry={() => void query.refetch()} /> : null}
       {query.isPending && !child ? <SkeletonRows /> : null}
       {query.isError && !child ? (

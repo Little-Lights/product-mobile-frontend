@@ -56,6 +56,24 @@ export function categoryTileColor(name: string, index: number): string {
   return TILES[index % TILES.length] ?? parent.tile.butter;
 }
 
+export const AUTHORED_CATEGORY_ID = -1;
+export const AUTHORED_CATEGORY_PARAM = 'authored';
+
+export function browseCategoryParam(categoryId: number) {
+  return categoryId === AUTHORED_CATEGORY_ID ? AUTHORED_CATEGORY_PARAM : String(categoryId);
+}
+
+export function parseBrowseCategory(value: string | undefined) {
+  if (!value) return 0;
+  if (value === AUTHORED_CATEGORY_PARAM) return AUTHORED_CATEGORY_ID;
+  const id = Number(value);
+  return Number.isInteger(id) ? id : 0;
+}
+
+export function isAuthoredSkill(skill: { created_by?: number | null }, userId: number) {
+  return userId > 0 && Number(skill.created_by) === userId;
+}
+
 export function lessonsLine(count: number | null | undefined) {
   if (count == null) return '';
   if (count === 1) return '1 lesson';

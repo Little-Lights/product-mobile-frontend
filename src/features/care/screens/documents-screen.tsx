@@ -276,6 +276,7 @@ function DocumentSheetBody({
   onClose: () => void;
   onSave: (draft: DocumentDraft) => void;
 }) {
+  const toast = useToast();
   const [title, setTitle] = useState(editing?.title ?? '');
   const [category, setCategory] = useState<DocCategory>(editing?.category ?? 'School');
   const [offline, setOffline] = useState(editing?.offline ?? true);
@@ -289,7 +290,10 @@ function DocumentSheetBody({
 
   const pickCamera = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      toast.show({ title: 'Please allow camera access to scan a document.' });
+      return;
+    }
     const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
     const asset = result.assets?.[0];
     if (result.canceled || !asset?.uri) return;
@@ -305,7 +309,10 @@ function DocumentSheetBody({
 
   const pickGallery = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      toast.show({ title: 'Please allow photo access to add a document.' });
+      return;
+    }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
     const asset = result.assets?.[0];
     if (result.canceled || !asset?.uri) return;

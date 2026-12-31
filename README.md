@@ -114,6 +114,14 @@ Route files stay thin. They read params if needed and render a feature screen.
 | Variable | Purpose |
 | --- | --- |
 | `EXPO_PUBLIC_API_URL` | Base URL of the Little Lights API |
+| `EXPO_PUBLIC_INVITE_LINK_BASE` | Public site used for invite links, currently `https://www.littlelights.space` |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` | Expo project id used for push tokens |
 
 See `.env.example` for local and emulator API URLs.
+
+Production EAS builds read these from the Expo `production` environment. Set them with:
+
+```bash
+npx eas-cli env:set --name EXPO_PUBLIC_API_URL --value https://product-backend-82ea.onrender.com --environment production --visibility plaintext
+npx eas-cli env:set --name EXPO_PUBLIC_INVITE_LINK_BASE --value https://www.littlelights.space --environment production --visibility plaintext
+```

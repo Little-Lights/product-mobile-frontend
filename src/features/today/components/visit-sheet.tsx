@@ -9,7 +9,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/top-bar';
-import { ErrorState, SkeletonRows } from '@/components/ui/states';
+import { ErrorState, MissingState, SkeletonRows } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { ConfirmDeleteDialog } from '@/features/care/components/confirm-dialog';
 import { itemArt, weekArt } from '@/features/today/lib/art';
@@ -23,10 +23,12 @@ import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 import { shareContent, shareCopiedToast, shareFailedToast } from '@/utils/share';
 
-function MapThumb({ place }: { place: string }) {
+function MapThumb({ place, onPress }: { place: string; onPress: () => void }) {
   return (
-    <View
-      accessibilityLabel={place}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Directions to ${place}`}
+      onPress={onPress}
       style={{
         marginTop: 14,
         height: 120,
@@ -60,7 +62,7 @@ function MapThumb({ place }: { place: string }) {
           {place}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -218,8 +220,11 @@ export function VisitSheet({ itemId, onDate }: { itemId: number; onDate: string 
         }}>
         <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: parent.color.border2, alignSelf: 'center', marginBottom: 14 }} />
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-          {itemQuery.isPending && !item ? <SkeletonRows rows={3} /> : null}
-          {itemQuery.isError && !item ? (
+          {itemId < 1 ? (
+            <MissingState title="This visit is missing" body="Open the visit from Today or Week." />
+          ) : null}
+          {itemId > 0 && itemQuery.isPending && !item ? <SkeletonRows rows={3} /> : null}
+          {itemId > 0 && itemQuery.isError && !item ? (
             <ErrorState title="This visit didn't load" body="Check your internet and try again." onRetry={() => void itemQuery.refetch()} />
           ) : null}
           {item ? (
@@ -250,7 +255,7 @@ export function VisitSheet({ itemId, onDate }: { itemId: number; onDate: string 
                 </View>
                 <IconButton name="close-x-thin" label="Close" size={36} iconSize={15} onPress={close} />
               </View>
-              {item.location ? <MapThumb place={item.location} /> : null}
+              {item.location ? <MapThumb place={item.location} onPress={directions} /> : null}
               <View
                 style={{
                   marginTop: 10,

@@ -241,16 +241,6 @@ export function SafetyScreen() {
         </WhiteCard>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Preview revoked link"
-        onPress={() => router.push('/(tabs)/care/safety/revoked' as Href)}
-        style={{ marginTop: 10 }}>
-        <Text variant="small" style={{ color: parent.color.ink3 }}>
-          Preview revoked link
-        </Text>
-      </Pressable>
-
       {!isCarer(access) ? (
         <>
           <SectionHead left="ACCESS" />
@@ -278,34 +268,6 @@ export function SafetyScreen() {
         </>
       ) : null}
 
-      <SectionHead left="DEVICE PROTECTION" />
-      <WhiteCard>
-        <ProtectionRow
-          title="Face ID to open Care"
-          detail="Not available yet. Care opens without a Face ID or fingerprint check."
-        />
-        <ProtectionRow
-          title="Medical info on lock screen"
-          detail="Not available yet. The card below is only a preview inside the app."
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Emergency medical card preview"
-          onPress={() => router.push('/(tabs)/care/safety/lock-screen-preview' as Href)}
-          style={{
-            paddingHorizontal: 14,
-            paddingVertical: 14,
-            borderTopWidth: 1,
-            borderTopColor: parent.color.border,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}>
-          <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>Emergency medical card preview</Text>
-          <Icon name="chevron-right" size={16} color={parent.color.ink3} />
-        </Pressable>
-      </WhiteCard>
-
       <ConfirmDeleteDialog
         visible={Boolean(pending)}
         title={pending ? `Stop sharing with ${pending.recipient}?` : 'Stop sharing?'}
@@ -326,27 +288,3 @@ export function SafetyScreen() {
   );
 }
 
-function ProtectionRow({ title, detail }: { title: string; detail: string }) {
-  return (
-    <View
-      accessibilityRole="text"
-      accessibilityLabel={`${title}. ${detail}`}
-      style={{
-        paddingHorizontal: 14,
-        paddingVertical: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: parent.color.border,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-      }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>{title}</Text>
-        <Text variant="small" style={{ marginTop: 2, color: parent.color.ink2 }}>
-          {detail}
-        </Text>
-      </View>
-      <Text style={{ ...geist('600'), fontSize: 12.5, color: parent.color.ink3 }}>Coming soon</Text>
-    </View>
-  );
-}

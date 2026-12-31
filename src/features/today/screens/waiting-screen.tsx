@@ -21,6 +21,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
+import { selfWord, wordsFor } from '@/constants/profile-catalog';
 import { firstWord } from '@/utils/name';
 
 function titleFor(row: CoinRequest, day: DayPlan | undefined, routines: { id: number; name: string; pic?: string | null }[]): string {
@@ -43,6 +44,8 @@ export function WaitingScreen() {
   const { activeChild } = useSession();
   const childId = activeChild?.id ?? 0;
   const childName = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
+  const self = selfWord(activeChild?.pronouns, childName);
+  const possessive = wordsFor(activeChild?.pronouns, childName).possessive;
   const requests = useCoinRequests(childId, 'PENDING');
   const day = useDay(childId);
   const cached = useCachedDay(childId);
@@ -87,7 +90,7 @@ export function WaitingScreen() {
           {loading ? 'Waiting for you' : rows.length ? countLabel : 'All checked'}
         </Text>
         <Text style={{ marginTop: 4, fontSize: 16, lineHeight: 24, color: parent.color.ink2 }}>
-          {childName ? `${childName} ticked these himself. A quick yes sends his coins.` : 'A quick yes sends the coins.'}
+          {childName ? `${childName} ticked these ${self}. A quick yes sends ${possessive} coins.` : 'A quick yes sends the coins.'}
         </Text>
         {loading ? (
           <View style={{ marginTop: 16 }}>
@@ -153,7 +156,7 @@ export function WaitingScreen() {
                       {title || 'Routine'}
                     </Text>
                     <Text variant="t2" style={{ marginTop: 2 }}>
-                      {when ? `${when} · by himself?` : 'by himself?'}
+                      {when ? `${when} · by ${self}?` : `by ${self}?`}
                     </Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

@@ -106,6 +106,7 @@ export function CallPill({
   phone: string;
   filled?: boolean;
 }) {
+  if (!phone.trim()) return null;
   return (
     <Pressable
       accessibilityRole="button"

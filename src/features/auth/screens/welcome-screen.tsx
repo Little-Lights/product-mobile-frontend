@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 import { clearInvite } from '@/session/invite-hold';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
@@ -153,39 +152,6 @@ export function WelcomeScreen() {
               </Text>
             </Text>
           </Pressable>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', alignItems: 'center', marginTop: 16 }}>
-            <Text style={{ fontSize: 13, color: parent.color.ink3 }}>Coming soon:</Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: 6,
-                height: 32,
-                paddingHorizontal: 12,
-                borderRadius: 999,
-                backgroundColor: 'rgba(255,255,255,0.55)',
-                borderWidth: 1,
-                borderColor: 'rgba(160,130,90,0.18)',
-                alignItems: 'center',
-              }}>
-              <Icon name="brand-apple" size={15} color={parent.color.ink3} />
-              <Text style={{ fontSize: 13, fontFamily: fontFamily.geist500, color: parent.color.ink3 }}>Apple</Text>
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: 6,
-                height: 32,
-                paddingHorizontal: 12,
-                borderRadius: 999,
-                backgroundColor: 'rgba(255,255,255,0.55)',
-                borderWidth: 1,
-                borderColor: 'rgba(160,130,90,0.18)',
-                alignItems: 'center',
-              }}>
-              <Icon name="brand-google" size={15} color={parent.color.ink3} />
-              <Text style={{ fontSize: 13, fontFamily: fontFamily.geist500, color: parent.color.ink3 }}>Google</Text>
-            </View>
-          </View>
         </View>
       </View>
       </View>

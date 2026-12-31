@@ -188,28 +188,6 @@ export function circlePossessive(pronouns: string | null | undefined, name: stri
   return 'their';
 }
 
-export function pinIntro(pronouns: string | null | undefined, name: string) {
-  const who = firstWord(name) || 'your child';
-  const words = kind(pronouns, who);
-  const own = words.subject === 'he' ? 'his' : words.subject === 'she' ? 'her' : 'their';
-  return `You only do this once. The PIN keeps ${who} from leaving child mode on ${own} own. Going into child mode never asks for it.`;
-}
-
-export function giveBody(pronouns: string | null | undefined, name: string) {
-  const words = kind(pronouns, name);
-  const tail = 'To come back, tap the lock in the corner and type your PIN.';
-  if (words.subject === 'he') return `He'll see his day, his lessons and his games. ${tail}`;
-  if (words.subject === 'she') return `She'll see her day, her lessons and her games. ${tail}`;
-  if (words.subject === 'they') return `They'll see their day, their lessons and their games. ${tail}`;
-  const who = firstWord(name) || 'They';
-  return `${who} will see their day, their lessons and their games. ${tail}`;
-}
-
-export function newPinBody(name: string) {
-  const who = firstWord(name) || 'your child';
-  return `Pick 4 numbers ${who} won't guess. Your old PIN stops working.`;
-}
-
 export function clock(seconds: number) {
   const safe = Math.max(0, Math.floor(seconds));
   const mins = Math.floor(safe / 60);

@@ -148,6 +148,17 @@ export function AccessOffState({
   );
 }
 
+export function MissingState({ title, body }: { title: string; body: string }) {
+  return (
+    <View style={{ alignItems: 'center', paddingTop: 48, gap: 12 }}>
+      <Text variant="h3" style={{ color: parent.color.ink, textAlign: 'center' }}>
+        {title}
+      </Text>
+      <Text style={{ textAlign: 'center', paddingHorizontal: 24 }}>{body}</Text>
+    </View>
+  );
+}
+
 export function ErrorState({
   title = "Lessons didn't load",
   body = 'Check your internet. Lessons that are already on this phone still play.',

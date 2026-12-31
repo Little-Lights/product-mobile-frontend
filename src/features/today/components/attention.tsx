@@ -2,7 +2,9 @@ import { Pressable, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 
 import { Icon } from '@/components/ui/icon';
+import { ownPhrase } from '@/constants/profile-catalog';
 import { useCoinRequests, useSummary } from '@/queries/use-coins';
+import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
@@ -39,6 +41,8 @@ function Row({ title, detail, href }: { title: string; detail: string; href: Hre
 }
 
 export function AttentionCards({ childId, childName }: { childId: number; childName: string }) {
+  const { activeChild } = useSession();
+  const own = ownPhrase(activeChild?.pronouns, childName);
   const requests = useCoinRequests(childId, 'PENDING');
   const week = useSummary(childId, 'week');
   const day = useSummary(childId, 'day');
@@ -49,13 +53,13 @@ export function AttentionCards({ childId, childName }: { childId: number; childN
   if (childId < 1 || (pending.length === 0 && !first && !showWeek && !showRecap)) return null;
   const things = pending.length === 1 ? '1 thing to check' : `${pending.length} things to check`;
   const recapDetail =
-    (day.data?.totals.on_his_own ?? 0) > 0 ? 'A good day, mostly his own' : `${day.data?.totals.done ?? 0} done`;
+    (day.data?.totals.on_his_own ?? 0) > 0 ? `A good day, mostly ${own}` : `${day.data?.totals.done ?? 0} done`;
   return (
     <View>
       {pending.length > 0 ? <Row title="Waiting for you" detail={things} href={'/(tabs)/today/waiting' as Href} /> : null}
       {first ? (
         <Row
-          title="First time on his own"
+          title={`First time on ${own}`}
           detail={first.name}
           href={`/moment?routine=${first.routine_id}` as Href}
         />
@@ -63,7 +67,7 @@ export function AttentionCards({ childId, childName }: { childId: number; childN
       {showWeek ? (
         <Row
           title="This week"
-          detail={childName ? `${childName} is doing more on his own` : 'Doing more on his own'}
+          detail={childName ? `${childName} is doing more on ${own}` : `Doing more on ${own}`}
           href={'/(tabs)/today/story' as Href}
         />
       ) : null}

@@ -17,6 +17,7 @@ import { useOnline } from '@/queries/use-online';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
+import { ownPhrase, selfWord } from '@/constants/profile-catalog';
 
 const PAGE = '#F2EEF4';
 
@@ -27,6 +28,8 @@ export function RecapScreen() {
   const { activeChild } = useSession();
   const childId = activeChild?.id ?? 0;
   const childName = activeChild?.name?.trim() ?? '';
+  const own = ownPhrase(activeChild?.pronouns, childName);
+  const self = selfWord(activeChild?.pronouns, childName);
   const query = useSummary(childId, 'day');
   const cached = useCachedSummary(childId, 'day');
   const summary = query.data ?? (!online ? cached?.summary : undefined);
@@ -79,7 +82,7 @@ export function RecapScreen() {
             {summary.totals.on_his_own > 0 ? (
               <>
                 {'A good day, '}
-                <Text style={{ ...geist('600'), fontSize: 29, lineHeight: 34 }}>mostly his own</Text>
+                <Text style={{ ...geist('600'), fontSize: 29, lineHeight: 34 }}>{`mostly ${own}`}</Text>
               </>
             ) : (
               'A good day'
@@ -89,7 +92,7 @@ export function RecapScreen() {
             {(
               [
                 [`${summary.totals.done} of ${planned}`, 'routines done'],
-                [String(summary.totals.on_his_own), 'by himself'],
+                [String(summary.totals.on_his_own), `by ${self}`],
                 [`+${summary.coins_earned}`, 'coins today'],
               ] as const
             ).map(([value, label]) => (

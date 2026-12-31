@@ -2,7 +2,6 @@ export const keys = {
   me: ['me'] as const,
   children: ['children'] as const,
   child: (id: number) => ['child', id] as const,
-  childMode: ['child-mode'] as const,
   categories: ['learning', 'categories'] as const,
   library: ['learning', 'library'] as const,
   libraryChild: (id: number, categoryId?: number) =>
@@ -12,7 +11,6 @@ export const keys = {
   step: (id: number) => ['learning', 'step', id] as const,
   game: (id: number) => ['learning', 'game', id] as const,
   play: (skillId: number, childId: number) => ['learning', 'play', skillId, childId] as const,
-  liveQuestions: (childId: number, kind: string) => ['child-live-questions', childId, kind] as const,
   schedule: (id: number) => ['schedule', id] as const,
   progress: (id: number) => ['learning', 'progress', id] as const,
   cheers: (id: number) => ['cheers', id] as const,
@@ -28,8 +26,6 @@ export const keys = {
   coinRequests: (id: number) => ['coins', id, 'requests'] as const,
   coinJar: (id: number) => ['coins', id, 'jar'] as const,
   treats: (id: number) => ['coins', id, 'treats'] as const,
-  coinItems: (id: number) => ['coins', id, 'items'] as const,
-  shop: ['coins', 'shop'] as const,
   rewards: (id: number) => ['coins', id, 'rewards'] as const,
   accountDeletion: ['account', 'deletion'] as const,
   accountConsent: ['account', 'consent'] as const,
@@ -57,5 +53,10 @@ export const keys = {
   notifications: ['notifications'] as const,
   notificationUnread: ['notifications', 'unread'] as const,
   notificationPrefs: ['notifications', 'prefs'] as const,
+  gamesCatalog: (childId: number) => ['games', 'catalog', childId] as const,
+  gamesDetail: (slug: string, childId: number) => ['games', 'detail', slug, childId] as const,
+  gamesPath: (childId: number, slug: string) => ['games', 'path', childId, slug] as const,
+  gamesStarsToday: (childId: number) => ['games', 'stars-today', childId] as const,
+  learnSettings: ['games', 'learn-settings'] as const,
 };
 

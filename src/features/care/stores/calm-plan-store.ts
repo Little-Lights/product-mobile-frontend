@@ -329,11 +329,11 @@ export async function removePleaseDontItem(childId: number, index: number): Prom
 }
 
 export function useCalmPlan() {
-  const { activeChild, childMode } = useSession();
+  const { activeChild } = useSession();
   const childId = activeChild?.id ?? 0;
   return useQuery({
-    queryKey: childMode ? keys.calmPlanPip(childId) : keys.calmPlan(childId),
-    queryFn: ({ signal }) => (childMode ? loadCalmPlanPip(activeChild!, signal) : loadCalmPlan(activeChild!, signal)),
+    queryKey: keys.calmPlan(childId),
+    queryFn: ({ signal }) => loadCalmPlan(activeChild!, signal),
     enabled: childId > 0 && Boolean(activeChild),
   });
 }

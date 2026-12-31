@@ -5,23 +5,22 @@ import { Pressable, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
-import { getChildPin } from '@/api/endpoints/auth';
 import { getFeed, listCategories, listLibrary } from '@/api/endpoints/learning';
-import { ApiError, messageFor } from '@/api/errors';
 import { OfflineBanner } from '@/components/ui/banner';
-import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { SettingsAvatar } from '@/components/navigation/settings-avatar';
 import { IconButton } from '@/components/ui/top-bar';
 import { NotificationBell } from '@/features/notifications/components/bell';
-import { useToast } from '@/components/ui/toast';
 import { linesFor } from '@/utils/child-lines';
 import {
+  AUTHORED_CATEGORY_ID,
+  browseCategoryParam,
   byPosition,
   categoryArt,
   categoryTileColor,
+  isAuthoredSkill,
   learnArt,
   lessonsLine,
   weekBody,
@@ -38,17 +37,21 @@ import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 import { mediaUrl } from '@/utils/media';
 import { firstWord } from '@/utils/name';
+import { LearnSectionSwitch, type LearnSection } from '@/features/games/components/learn-switch';
+import { GamesTab } from '@/features/games/screens/games-tab';
+import { LessonStartSheet, type LessonStartInfo } from '@/features/learn/components/lesson-start-sheet';
 
 export function LearnHome() {
   const router = useRouter();
-  const toast = useToast();
   const online = useOnline();
   const layout = useLayout();
-  const { activeChild, children } = useSession();
+  const { activeChild, me } = useSession();
+  const userId = me?.user.id ?? 0;
   const childId = activeChild?.id ?? 0;
   const name = firstWord(activeChild?.name) || activeChild?.name?.trim() || '';
   const words = linesFor(activeChild?.pronouns, name || 'your child');
-  const [handing, setHanding] = useState(false);
+  const [section, setSection] = useState<LearnSection>('lessons');
+  const [pickedLesson, setPickedLesson] = useState<LessonStartInfo | null>(null);
 
   const categories = useQuery({
     queryKey: keys.categories,
@@ -95,7 +98,7 @@ export function LearnHome() {
   const skillById = useMemo(() => new Map(skills.map((row) => [row.id, row])), [skills]);
   const upcoming = byPosition(schedule.data?.schedule ?? []);
   const recommended = feed.data?.recommended ?? [];
-  const totalLessons = cats.reduce((sum, row) => sum + (row.skill_count ?? 0), 0) || skills.length;
+  const totalLessons = skills.length;
 
   const ready = !!categories.data && !!library.data;
   const loading = (categories.isLoading || library.isLoading) && !ready;
@@ -120,27 +123,8 @@ export function LearnHome() {
   function openBrowse(categoryId?: number) {
     router.push({
       pathname: '/learn/browse',
-      params: categoryId ? { categoryId: String(categoryId) } : {},
+      params: categoryId != null ? { categoryId: browseCategoryParam(categoryId) } : {},
     } as Href);
-  }
-
-  function handOver() {
-    if (!activeChild || handing) return;
-    if (children.length > 1) {
-      router.push('/handover/who' as Href);
-      return;
-    }
-    setHanding(true);
-    void getChildPin(activeChild.id)
-      .then((status) => {
-        const params = { childId: String(activeChild.id) };
-        if (status.pin_set) router.push({ pathname: '/handover/give', params });
-        else router.push({ pathname: '/handover/pin', params: { ...params, intent: 'set' } });
-      })
-      .catch((caught: unknown) => {
-        toast.show({ title: caught instanceof ApiError ? caught.message : messageFor('internal_error') });
-      })
-      .finally(() => setHanding(false));
   }
 
   if (failed) {
@@ -149,6 +133,10 @@ export function LearnHome() {
         <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ ...geist('600'), fontSize: 16, letterSpacing: -0.2, color: parent.color.ink }}>Learn</Text>
         </View>
+        <LearnSectionSwitch value={section} onChange={setSection} />
+        {section === 'games' ? (
+          <GamesTab />
+        ) : (
         <ErrorState
           title="Lessons didn't load"
           body={
@@ -158,6 +146,7 @@ export function LearnHome() {
           }
           onRetry={retry}
         />
+        )}
       </Screen>
     );
   }
@@ -175,6 +164,10 @@ export function LearnHome() {
         </View>
       </View>
 
+      <LearnSectionSwitch value={section} onChange={setSection} />
+
+      {section === 'games' ? <GamesTab /> : (
+      <>
       {!online ? <OfflineBanner onRetry={retry} /> : null}
 
       <LearnPress
@@ -206,75 +199,6 @@ export function LearnHome() {
 
       {!loading ? (
         <>
-          <LearnEnter>
-          <View
-            style={{
-              marginTop: 14,
-              height: 170,
-              borderRadius: 26,
-              overflow: 'hidden',
-              backgroundColor: '#F4DFC2',
-              ...shadow('e2'),
-            }}>
-            <HeroArt />
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: 0,
-                backgroundColor: 'transparent',
-              }}>
-              <View
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: '66%',
-                  backgroundColor: 'rgba(250,236,214,0.92)',
-                }}
-              />
-            </View>
-            <View style={{ position: 'absolute', left: 18, top: 16, width: 190 }}>
-              <Text
-                style={{
-                  ...geist('600'),
-                  fontSize: 11.5,
-                  lineHeight: 16,
-                  letterSpacing: 0.92,
-                  textTransform: 'uppercase',
-                  color: '#36643F',
-                }}>
-                {name ? `${name}'s space` : 'Child space'}
-              </Text>
-              <Text
-                style={{
-                  marginTop: 6,
-                  ...geist('600'),
-                  fontSize: 23,
-                  lineHeight: 27,
-                  letterSpacing: -0.8,
-                  color: parent.color.ink,
-                }}>
-                {'Pip is ready\nto play'}
-              </Text>
-            </View>
-            <View style={{ position: 'absolute', left: 16, bottom: 16 }}>
-              <Button
-                label={name ? `Play with ${name}` : 'Play'}
-                variant="gold"
-                size="sm"
-                icon="play-filled"
-                disabled={!activeChild || handing}
-                onPress={handOver}
-              />
-            </View>
-          </View>
-          </LearnEnter>
-
           <LearnEnter delay={50}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginHorizontal: 2, marginBottom: 10 }}>
             <Text style={{ ...geist('600'), fontSize: 18, lineHeight: 24, letterSpacing: -0.4, color: parent.color.ink }}>
@@ -371,7 +295,14 @@ export function LearnHome() {
                       accessibilityRole="button"
                       accessibilityLabel={skill.title}
                       onPress={() =>
-                        router.push({ pathname: '/learn/lesson/[id]', params: { id: String(skill.id) } } as Href)
+                        setPickedLesson({
+                          id: skill.id,
+                          title: skill.title,
+                          thumbnailUrl: skill.thumbnail_url,
+                          minutes: skill.minutes,
+                          questionCount: skill.question_count,
+                          categoryName,
+                        })
                       }
                       style={{
                         flexDirection: 'row',
@@ -472,11 +403,11 @@ export function LearnHome() {
               const width = layout.device === 'tablet' ? '31.5%' : '31.5%';
               const color = categoryTileColor(category.name, index);
               const local = categoryArt(category.name);
-              const count = category.skill_count ?? (
-                category.id === -1
-                  ? 0
-                  : skills.filter((skill) => skill.category_id === category.id).length
-              );
+              const count =
+                category.id === AUTHORED_CATEGORY_ID
+                  ? skills.filter((skill) => isAuthoredSkill(skill, userId)).length
+                  : (category.skill_count ??
+                    skills.filter((skill) => skill.category_id === category.id).length);
               return (
                 <LearnEnter key={category.id} delay={160 + Math.min(index, 8) * 35} style={{ width }}>
                 <LearnPress
@@ -525,23 +456,22 @@ export function LearnHome() {
           </View>
         </>
       ) : null}
+      </>
+      )}
+      <LessonStartSheet
+        lesson={pickedLesson}
+        childName={name}
+        onClose={() => setPickedLesson(null)}
+        onPlayTogether={(lesson) => {
+          setPickedLesson(null);
+          router.push({ pathname: '/learn/lesson/[id]', params: { id: String(lesson.id) } } as Href);
+        }}
+        onHandToRick={(lesson) => {
+          setPickedLesson(null);
+          router.push({ pathname: '/learn/hand-to-lesson/[id]', params: { id: String(lesson.id) } } as Href);
+        }}
+      />
     </Screen>
-  );
-}
-
-function HeroArt() {
-  const reduced = useReducedMotion();
-  const settle = useSharedValue(reduced ? 1 : 0);
-  useEffect(() => {
-    settle.value = reduced ? 1 : withTiming(1, { duration: 640, easing: Easing.out(Easing.cubic) });
-  }, [reduced, settle]);
-  const anim = useAnimatedStyle(() => ({
-    transform: [{ scale: 1.045 - settle.value * 0.045 }],
-  }));
-  return (
-    <Animated.View style={[{ position: 'absolute', width: '100%', height: '100%' }, anim]}>
-      <Image source={learnArt.hero} style={{ width: '100%', height: '100%' }} contentFit="cover" contentPosition="right" />
-    </Animated.View>
   );
 }
 

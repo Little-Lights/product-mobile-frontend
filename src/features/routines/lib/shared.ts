@@ -20,7 +20,7 @@ export const HELP = [
 export type HelpId = (typeof HELP)[number]['id'];
 
 export const TEMPLATES: { name: string; pic: string }[] = [
-  { name: 'Pack his bag', pic: 'steps' },
+  { name: 'Pack the bag', pic: 'steps' },
   { name: 'Toilet', pic: 'steps' },
   { name: 'Bath time', pic: 'bath' },
   { name: 'Shoes on', pic: 'shoes' },

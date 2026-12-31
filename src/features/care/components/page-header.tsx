@@ -56,6 +56,7 @@ export function SheetTopBar({
   childName,
   saveLabel = 'Save',
   canSave,
+  hideSave,
   onCancel,
   onSave,
 }: {
@@ -63,31 +64,36 @@ export function SheetTopBar({
   childName: string;
   saveLabel?: string;
   canSave: boolean;
+  hideSave?: boolean;
   onCancel: () => void;
   onSave: () => void;
 }) {
   return (
     <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-      <HeaderPill label="Cancel" onPress={onCancel} />
+      <HeaderPill label={hideSave ? 'Close' : 'Cancel'} onPress={onCancel} />
       <View style={{ flex: 1, alignItems: 'center' }}>
         <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink }}>{title}</Text>
         <Text style={{ ...geist('500'), fontSize: 13, color: parent.color.ink2 }}>For {childName}</Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={saveLabel}
-        disabled={!canSave}
-        onPress={onSave}
-        style={{
-          height: 34,
-          paddingHorizontal: 14,
-          borderRadius: 999,
-          backgroundColor: canSave ? parent.color.primary : parent.color.track,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Text style={{ ...geist('600'), fontSize: 13, color: parent.color.onPrimary }}>{saveLabel}</Text>
-      </Pressable>
+      {hideSave ? (
+        <View style={{ width: 64 }} />
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={saveLabel}
+          disabled={!canSave}
+          onPress={onSave}
+          style={{
+            height: 34,
+            paddingHorizontal: 14,
+            borderRadius: 999,
+            backgroundColor: canSave ? parent.color.primary : parent.color.track,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Text style={{ ...geist('600'), fontSize: 13, color: parent.color.onPrimary }}>{saveLabel}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

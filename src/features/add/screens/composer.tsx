@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/icon';
 import { useToast } from '@/components/ui/toast';
 import { DockedSheet } from '@/features/add/components/sheet';
 import { itemArt, starterArt } from '@/features/today/lib/art';
+import { isLessonItem } from '@/features/today/lib/lessons';
 import { clockFromIso, localIsoDate } from '@/features/today/lib/format';
 import { queryClient } from '@/queries/client';
 import { keys } from '@/queries/keys';
@@ -62,6 +63,10 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
     if (!nextId) return null;
     const next = day.data?.items.find((item) => item.id === nextId);
     if (!next?.title.trim()) return null;
+    if (isLessonItem(next) && (next.skill_id ?? 0) > 0) {
+      return { type: 'skill', id: next.skill_id as number, title: next.title.trim(), icon: null };
+    }
+    if (next.id < 1) return null;
     return { type: 'item', id: next.id, title: next.title.trim(), icon: next.icon ?? null };
   }, [day.data]);
   const selected = touched ? about : upNext;
@@ -125,8 +130,8 @@ export function ComposerSheet({ kind }: { kind: Kind }) {
     };
     if (selected) {
       payload.tag = selected.title.slice(0, 40);
-      if (selected.type === 'item') payload.day_item_id = selected.id;
-      else payload.skill_id = selected.id;
+      if (selected.type === 'item' && selected.id > 0) payload.day_item_id = selected.id;
+      else if (selected.type === 'skill') payload.skill_id = selected.id;
     }
     try {
       const created = await createNote(payload);

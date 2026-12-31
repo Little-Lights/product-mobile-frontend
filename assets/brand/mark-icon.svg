@@ -1,0 +1,26 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1024" height="1024" fill="#08090B"/>
+  <g transform="translate(196 292) scale(15.05)">
+    <path d="M3.5 30.8333C8.5 29.1667 15.1667 22.5 17.25 15C18.9167 8.75 17.25 2.91667 13.9167 3.75C10.5833 4.58333 10.5833 10.8333 12.25 17.5C13.9167 24.1667 18.0833 30 23.5 29.5833C26.4167 29.1667 28.5 27.0833 29.75 24.5833" stroke-width="2.33333" stroke-linecap="round" stroke-linejoin="round" stroke="url(#stroke)"/>
+    <path d="M31.4167 30.4167C36.2492 30.4167 40.1667 26.4992 40.1667 21.6667C40.1667 16.8342 36.2492 12.9167 31.4167 12.9167C26.5842 12.9167 22.6667 16.8342 22.6667 21.6667C22.6667 26.4992 26.5842 30.4167 31.4167 30.4167Z" fill="url(#glow)"/>
+    <path d="M31.4167 24.9167C33.2116 24.9167 34.6667 23.4616 34.6667 21.6667C34.6667 19.8717 33.2116 18.4167 31.4167 18.4167C29.6217 18.4167 28.1667 19.8717 28.1667 21.6667C28.1667 23.4616 29.6217 24.9167 31.4167 24.9167Z" fill="url(#core)"/>
+    <defs>
+      <linearGradient id="stroke" x1="2.66667" y1="-3.33333" x2="32.6667" y2="-3.33333" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#8FE3C3" stop-opacity="0.55"/>
+        <stop offset="0.3" stop-color="#8CC8F0" stop-opacity="0.9"/>
+        <stop offset="0.56" stop-color="#EE8FB0"/>
+        <stop offset="1" stop-color="#F5C66B"/>
+      </linearGradient>
+      <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(31.4167 21.6667) scale(8.75)">
+        <stop stop-color="#F5C66B" stop-opacity="0.62"/>
+        <stop offset="0.45" stop-color="#EE8FB0" stop-opacity="0.2"/>
+        <stop offset="1" stop-color="#EE8FB0" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="core" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(30.6667 20.9167) scale(3.5)">
+        <stop stop-color="#FFF8E8"/>
+        <stop offset="0.45" stop-color="#FBE3A6"/>
+        <stop offset="1" stop-color="#F5C66B"/>
+      </radialGradient>
+    </defs>
+  </g>
+</svg>

@@ -2,18 +2,14 @@ import { apiFetch } from '@/api/client';
 import { pathId } from '@/api/ids';
 import {
   approveAllResultSchema,
-  buyResultSchema,
-  cheerListSchema,
   cheerSchema,
   coinRequestListSchema,
   decideResultSchema,
-  itemsSchema,
   jarReadSchema,
   prefsSchema,
   rewardDeleteSchema,
   rewardListSchema,
   rewardSchema,
-  shopSchema,
   treatListSchema,
   treatSchema,
 } from '@/api/schemas';
@@ -126,35 +122,6 @@ export function patchCoinPrefs(
   });
 }
 
-export function readShop(signal?: AbortSignal) {
-  return apiFetch('GET', '/api/coins/shop', { schema: shopSchema, signal });
-}
-
-export function listItems(childId: number, signal?: AbortSignal) {
-  return apiFetch('GET', `/api/coins/children/${pathId(childId)}/items`, {
-    schema: itemsSchema,
-    signal,
-  });
-}
-
-export function buyShopItem(body: { id: string; child_id: number; item_id: string }, signal?: AbortSignal) {
-  return apiFetch('POST', '/api/coins/shop/buy', {
-    body,
-    schema: buyResultSchema,
-    idempotencyKey: body.id,
-    signal,
-  });
-}
-
-export function askTreat(body: { id: string; child_id: number; reward_id: number }, signal?: AbortSignal) {
-  return apiFetch('POST', '/api/coins/treats', {
-    body,
-    schema: treatSchema,
-    idempotencyKey: body.id,
-    signal,
-  });
-}
-
 export function listTreats(childId: number, status: 'ASKED' | 'DONE' | undefined, signal?: AbortSignal) {
   return apiFetch('GET', `/api/coins/children/${pathId(childId)}/treats`, {
     query: status ? { status_filter: status } : undefined,
@@ -166,22 +133,6 @@ export function listTreats(childId: number, status: 'ASKED' | 'DONE' | undefined
 export function finishTreat(treatId: string, signal?: AbortSignal) {
   return apiFetch('POST', `/api/coins/treats/${encodeURIComponent(treatId)}/done`, {
     schema: treatSchema,
-    signal,
-  });
-}
-
-export function listCheers(childId: number, unseen = false, signal?: AbortSignal) {
-  return apiFetch('GET', `/api/cheers/children/${pathId(childId)}`, {
-    query: unseen ? { unseen: true } : undefined,
-    schema: cheerListSchema,
-    signal,
-  });
-}
-
-export function markCheerSeen(cheerId: number, childId: number, signal?: AbortSignal) {
-  return apiFetch('POST', `/api/cheers/${pathId(cheerId)}/seen`, {
-    body: { child_id: childId },
-    schema: cheerSchema,
     signal,
   });
 }
