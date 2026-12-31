@@ -74,7 +74,7 @@ import { spokenQuestionLine } from '@/features/games/lib/spoken-question';
 import { applyLevelNudge, readLevelNudge } from '@/features/games/lib/level-nudge';
 import { alwaysLocalPlay, comingSoonLocalPlay } from '@/features/games/lib/local-play';
 import { topicBackground } from '@/features/games/lib/topic-bg';
-import { readLocalStarsToday } from '@/features/games/lib/local-stars';
+import { DAILY_STAR_CAP, readLocalStarsToday } from '@/features/games/lib/local-stars';
 import { getProgress } from '@/api/endpoints/learning';
 import { wordsFromProgress, STARTER_WORDS } from '@/features/games/lib/lesson-words';
 import { useSession } from '@/providers/session-provider';
@@ -104,7 +104,7 @@ const COUNT_CONTENT: GameContent = {
 /**
  * The shared game frame. Every game plays inside it: Pip reads the task aloud,
  * the panda friend gives a hint, +1 star for a right answer, +5 when a round of
- * 8 answered questions is done, a pause button, and the 25-a-day star limit.
+ * 8 answered questions is done, a pause button, and the 300-a-day star limit.
  * The game itself is content (see game-content.ts), so new games are mostly data.
  */
 export type GameFrameFocus = {
@@ -714,7 +714,7 @@ export function GameFrameScreen({
           </Pressable>
         )}
         <View
-          accessibilityLabel={`${sessionStars} stars this game, ${todayEarned} of 25 stars today`}
+          accessibilityLabel={`${sessionStars} stars this game, ${todayEarned} of ${DAILY_STAR_CAP} stars today`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF6DF', borderRadius: 22, paddingHorizontal: 14, height: 42, borderWidth: 1, borderColor: '#F1D79A' }}>
           <Image source={gamesStarArt} style={{ width: 22, height: 22 }} contentFit="contain" />
           <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink }}>{sessionStars}</Text>
@@ -1196,7 +1196,7 @@ export function GameFrameScreen({
             <Image source={gamesStarArt} style={{ width: 28, height: 28 }} contentFit="contain" />
           </View>
           <Text style={{ ...geist('500'), fontSize: 15, color: parent.color.ink2 }}>
-            {roundStars} {roundStars === 1 ? 'star' : 'stars'} this round · {todayEarned} of 25 stars today
+            {roundStars} {roundStars === 1 ? 'star' : 'stars'} this round · {todayEarned} of {DAILY_STAR_CAP} stars today
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
             <Image source={pipCheering} style={{ width: 120, height: 130 }} contentFit="contain" />

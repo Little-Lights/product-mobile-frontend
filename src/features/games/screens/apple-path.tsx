@@ -8,7 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { gamesStarArt } from '@/features/games/lib/art';
 import { COUNT_STOPS, COUNT_WITH_PIP_SLUG } from '@/features/games/lib/count-with-pip-stops';
 import { localCountPath, readCountProgress } from '@/features/games/lib/count-progress';
-import { readLocalStarsToday } from '@/features/games/lib/local-stars';
+import { DAILY_STAR_CAP, readLocalStarsToday } from '@/features/games/lib/local-stars';
 import { topicBackground } from '@/features/games/lib/topic-bg';
 import type { GameFrameFocus } from '@/features/games/screens/game-frame';
 import { useSession } from '@/providers/session-provider';
@@ -51,6 +51,7 @@ export function ApplePathScreen({
   }, [childId]);
 
   const earned = stars.data?.earned ?? localEarned;
+  const starCap = stars.data?.cap ?? DAILY_STAR_CAP;
   const stops =
     path.data?.stops ??
     localStops ??
@@ -119,7 +120,7 @@ export function ApplePathScreen({
             borderColor: '#F1D79A',
           }}>
           <Image source={gamesStarArt} style={{ width: 22, height: 22 }} contentFit="contain" />
-          <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink }}>{earned} of 25 today</Text>
+          <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink }}>{earned} of {starCap} today</Text>
         </View>
       </View>
 

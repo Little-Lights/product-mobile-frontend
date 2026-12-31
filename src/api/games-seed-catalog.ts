@@ -3,6 +3,7 @@ import {
   type GamesCatalog,
   type GamesCatalogGame,
 } from '@/api/schemas';
+import { DAILY_STAR_CAP } from '@/features/games/lib/local-stars';
 
 /**
  * TEMPORARY: local seed catalog for the Games tab.
@@ -108,7 +109,7 @@ const GAMES = [
 
 function buildSeed(): GamesCatalog {
   const raw = {
-    stars_today: { earned: 0, cap: 25, balance: 0 },
+    stars_today: { earned: 0, cap: DAILY_STAR_CAP, balance: 0 },
     topics: TOPICS.map((topic) => ({
       slug: topic.slug,
       name: topic.name,

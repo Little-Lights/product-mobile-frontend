@@ -3,10 +3,10 @@ import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
 
 /**
  * TEMPORARY: stars counted on this phone while the Games backend is not built.
- * Same rules as the server: at most 25 game stars a day. Stars are the one balance.
+ * Same rules as the server: at most 300 game stars a day. Stars are the one balance.
  */
 
-export const DAILY_STAR_CAP = 25;
+export const DAILY_STAR_CAP = 300;
 
 export type LocalStars = {
   day: string;

@@ -17,7 +17,7 @@ import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
  * TEMPORARY: while the Games backend is not built, its endpoints answer 404.
  * Then the session lives on this phone: answers are kept here and stars are
  * counted here with the same rules as the server (+1 per right answer, +5 when
- * a round of 8 answered questions is done, at most 25 game stars a day).
+ * a round of 8 answered questions is done, at most 300 game stars a day).
  * Answers that could not be sent are queued on the phone and sent later.
  * Stars are the child's one balance (the old coins).
  */
