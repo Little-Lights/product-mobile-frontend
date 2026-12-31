@@ -90,7 +90,7 @@ export function GamesTab() {
                   snapToAlignment="start"
                   style={bleed}
                   contentContainerStyle={{ paddingHorizontal: layout.pad, gap: GAME_CARD_GAP, paddingBottom: 6 }}>
-                  {topic.games.map((game) =>
+                  {topic.games.map((game, index) =>
                     pictures ? (
                       <PictureCard
                         key={game.slug}
@@ -102,7 +102,7 @@ export function GamesTab() {
                       />
                     ) : (
                       <GameCard
-                        key={game.slug}
+                        key={`${game.slug}-${game.name}-${index}`}
                         game={game}
                         childName={childName}
                         width={GAME_CARD_WIDTH}

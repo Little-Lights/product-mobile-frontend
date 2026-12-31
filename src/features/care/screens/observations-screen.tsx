@@ -9,6 +9,7 @@ import { observationsHome, useObservationsBase } from '@/features/care/lib/obser
 import {
   observationForPeriod,
   observationPeriodLabel,
+  observationSummary,
   observationsOfKind,
   useObservations,
   type Observation,
@@ -160,7 +161,7 @@ function ObservationRow({ row, last, onPress }: { row: Observation; last: boolea
         {observationPeriodLabel(row.kind, row.periodStart)}
       </Text>
       <Text variant="small" style={{ marginTop: 2, color: parent.color.ink2 }}>
-        {row.mood} · {row.communication} · {row.behaviour}
+        {observationSummary(row)}
       </Text>
     </Pressable>
   );

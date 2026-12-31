@@ -310,7 +310,13 @@ function findQuestion(topic: PictureTopic, answer: PictureItem, n: number): Pick
   const choices = placeAnswer(answer, others, n + 1);
   const showNumber = topic.slug === 'numbers' && n % 2 === 1;
   const prompt =
-    topic.slug === 'numbers' ? `Find ${answer.count}` : topic.slug === 'letters-a-z' ? `Find ${answer.letter}` : `Find the ${answer.name.toLowerCase()}`;
+    topic.slug === 'numbers'
+      ? showNumber
+        ? `Find the number ${answer.count}.`
+        : `Find the picture with ${answer.count} ${answer.count === 1 ? 'apple' : 'apples'}.`
+      : topic.slug === 'letters-a-z'
+        ? `Find the letter ${answer.letter}.`
+        : `Find the ${answer.name.toLowerCase()}.`;
   return {
     key: `${topic.slug}-find-${answer.id}-${n}`,
     prompt,
@@ -319,6 +325,7 @@ function findQuestion(topic: PictureTopic, answer: PictureItem, n: number): Pick
     answerId: answer.id,
     success: `Yes! ${answer.name}!`,
     look: 'pictures',
+    speak: prompt,
   };
 }
 
@@ -344,13 +351,13 @@ function startsWithQuestion(topic: PictureTopic, letter: string, n: number): Pic
   const choices = placeAnswer(answer, distractors, n + letter.charCodeAt(0));
   return {
     key: `${topic.slug}-starts-${letter}-${n}`,
-    prompt: `Starts with ${letter}`,
+    prompt: `Which picture starts with ${letter}?`,
     hint: 'Look at the glowing picture.',
     choices: choices.map((row) => choiceFromItem(row)),
     answerId: answer.id,
     success: `Yes! ${answer.name}!`,
     look: 'pictures',
-    speak: `Starts with ${letter}`,
+    speak: `Which picture starts with ${letter}?`,
   };
 }
 

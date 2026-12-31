@@ -11,33 +11,16 @@ import {
   type GameStopContent,
   type PickQuestion,
 } from '@/features/games/lib/game-content';
+import { mulberry32, shuffleWithRng } from '@/features/games/lib/rng';
 
 export const ROUND_SIZE = 8;
 
 export type RoundItem = { q: GameQuestion; stop: GameStopContent };
 
+export { mulberry32, shuffleWithRng };
+
 export function newSessionSeed(): number {
   return (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 || 1;
-}
-
-export function mulberry32(seed: number): () => number {
-  let value = seed || 1;
-  return () => {
-    value += 0x6d2b79f5;
-    let next = value;
-    next = Math.imul(next ^ (next >>> 15), next | 1);
-    next ^= next + Math.imul(next ^ (next >>> 7), next | 61);
-    return ((next ^ (next >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function shuffleWithRng<T>(items: T[], rng: () => number): T[] {
-  const next = [...items];
-  for (let i = next.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    [next[i], next[j]] = [next[j], next[i]];
-  }
-  return next;
 }
 
 function levelStops(content: GameContent, level: number): GameStopContent[] {

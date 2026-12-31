@@ -65,6 +65,16 @@ export function ObservationDetailScreen() {
     );
   }
 
+  const checkins = (
+    [
+      ['Mood', row.mood],
+      ['Sleep', row.sleep],
+      ['Communication', row.communication],
+      ['Meals', row.meals],
+      ['Behaviour', row.behaviour],
+    ] as const
+  ).filter((entry): entry is readonly [(typeof entry)[0], string] => Boolean(entry[1]));
+
   const remove = async () => {
     try {
       cache(await removeObservation(activeChild.id, row.id));
@@ -96,11 +106,9 @@ export function ObservationDetailScreen() {
 
       <View style={{ marginTop: 16 }}>
         <WhiteCard>
-          <Detail label="Mood" value={row.mood} />
-          <Detail label="Sleep" value={row.sleep} />
-          <Detail label="Communication" value={row.communication} />
-          <Detail label="Meals" value={row.meals} />
-          <Detail label="Behaviour" value={row.behaviour} last={!row.note} />
+          {checkins.map(([label, value], index) => (
+            <Detail key={label} label={label} value={value} last={!row.note && index === checkins.length - 1} />
+          ))}
           {row.note ? <Detail label="Note" value={row.note} last /> : null}
         </WhiteCard>
       </View>

@@ -1,7 +1,7 @@
 import type { GamesCatalog, GamesCatalogGame, GamesCatalogTopic } from '@/api/schemas';
 
 /** Topics the child can see. Live servers may still return removed topics. */
-export const VISIBLE_TOPIC_SLUGS = ['maths', 'reading-letters', 'shapes-space', 'thinking-creative', 'picture-world'] as const;
+export const VISIBLE_TOPIC_SLUGS = ['authored-games', 'maths', 'reading-letters', 'shapes-space', 'thinking-creative', 'picture-world'] as const;
 
 /** Games the child can see and play. Old slugs from a live server stay hidden. */
 export const KEPT_GAME_SLUGS = [

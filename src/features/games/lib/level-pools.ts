@@ -265,26 +265,26 @@ function letterSoundQuestions(level: number): PickQuestion[] {
       const choices = [{ id: end, label: end.toUpperCase() }, ...others].slice(0, want);
       return pick(
         `sounds-l3-${answer.id}`,
-        `Which letter ends ${answer.word}?`,
+        `Which letter ends the word ${answer.word}?`,
         'Listen to the ending sound.',
         end,
         choices,
         `Yes! ${end.toUpperCase()}!`,
         'letters',
-        { speak: answer.word, hero: WORD_ART[answer.word] },
+        { speak: `Which letter ends the word ${answer.word}?`, hero: WORD_ART[answer.word] },
       );
     }
     const answerChoice = { id: answer.word, label: answer.word, art: WORD_ART[answer.word] };
     const others = playable.filter((row) => row.id !== answer.id).map((row) => ({ id: row.word, label: row.word, art: WORD_ART[row.word] }));
     return pick(
       `sounds-l${level}-${answer.id}`,
-      `Which picture starts with ${answer.sound}?`,
+      'Which picture starts with this sound?',
       'Listen, then tap the glowing picture.',
       answer.word,
       takeChoices(answerChoice, others, level).slice(0, want),
       `Yes! ${answer.word}!`,
       'pictures',
-      { speak: answer.sound, showLabels: true },
+      { speak: `Which picture starts with this sound? ${answer.sound}`, showLabels: true },
     );
   });
   const extra = packWords()
@@ -298,13 +298,13 @@ function letterSoundQuestions(level: number): PickQuestion[] {
       const others = playable.filter((item) => item.word !== word).map((item) => ({ id: item.word, label: item.word, art: WORD_ART[item.word] }));
       return [pick(
         `sounds-l${level}-pack-${word}`,
-        `Which picture starts with ${row.sound}?`,
+        'Which picture starts with this sound?',
         'Listen, then tap the glowing picture.',
         word,
         takeChoices({ id: word, label: word, art: artSrc }, others, level),
         `Yes! ${word}!`,
         'pictures',
-        { speak: row.sound, showLabels: true },
+        { speak: `Which picture starts with this sound? ${row.sound}`, showLabels: true },
       )];
     });
   return [...seeded, ...extra];
@@ -337,26 +337,26 @@ function shapeMatchQuestions(level: number): PickQuestion[] {
       rows.push(
         pick(
           `shape-l1-${answer}`,
-          `Tap the ${answer}`,
+          `Tap the ${answer}.`,
           'Look at the sides and corners.',
           answer,
           takeChoices(shapeChoice(answer), others.map(shapeChoice), 1),
           `Yes! A ${answer}!`,
           'pictures',
-          { speak: `Tap the ${answer}`, showLabels: true },
+          { speak: `Tap the ${answer}.`, showLabels: true },
         ),
       );
       const other = others[i % others.length]!;
       rows.push(
         pick(
           `shape-l1-${answer}-alt`,
-          `Find the ${answer}`,
+          `Find the ${answer}.`,
           'Look at the shape, not the colour.',
           answer,
           takeChoices(shapeChoice(answer), [other, ...others.filter((id) => id !== other)].map(shapeChoice), 1),
           `Yes! A ${answer}!`,
           'pictures',
-          { speak: `Find the ${answer}`, showLabels: true },
+          { speak: `Find the ${answer}.`, showLabels: true },
         ),
       );
     }
@@ -393,14 +393,14 @@ function shapeMatchQuestions(level: number): PickQuestion[] {
     });
   }
   const tricky = [
-    { prompt: 'Tap the oval', answer: 'oval', others: ['circle', 'rectangle', 'square'] },
-    { prompt: 'Tap the circle', answer: 'circle', others: ['oval', 'hexagon', 'square'] },
-    { prompt: 'Tap the rectangle', answer: 'rectangle', others: ['square', 'oval', 'diamond'] },
-    { prompt: 'Tap the square', answer: 'square', others: ['rectangle', 'diamond', 'pentagon'] },
-    { prompt: 'Tap the diamond', answer: 'diamond', others: ['square', 'rectangle', 'triangle'] },
-    { prompt: 'Tap the pentagon', answer: 'pentagon', others: ['hexagon', 'diamond', 'square'] },
-    { prompt: 'Tap the hexagon', answer: 'hexagon', others: ['pentagon', 'circle', 'square'] },
-    { prompt: 'Tap the triangle', answer: 'triangle', others: ['diamond', 'pentagon', 'star'] },
+    { prompt: 'Tap the oval.', answer: 'oval', others: ['circle', 'rectangle', 'square'] },
+    { prompt: 'Tap the circle.', answer: 'circle', others: ['oval', 'hexagon', 'square'] },
+    { prompt: 'Tap the rectangle.', answer: 'rectangle', others: ['square', 'oval', 'diamond'] },
+    { prompt: 'Tap the square.', answer: 'square', others: ['rectangle', 'diamond', 'pentagon'] },
+    { prompt: 'Tap the diamond.', answer: 'diamond', others: ['square', 'rectangle', 'triangle'] },
+    { prompt: 'Tap the pentagon.', answer: 'pentagon', others: ['hexagon', 'diamond', 'square'] },
+    { prompt: 'Tap the hexagon.', answer: 'hexagon', others: ['pentagon', 'circle', 'square'] },
+    { prompt: 'Tap the triangle.', answer: 'triangle', others: ['diamond', 'pentagon', 'star'] },
     { prompt: 'Which shape is longer than a square?', answer: 'rectangle', others: ['square', 'circle', 'oval'] },
     { prompt: 'Which shape is stretched, not round?', answer: 'oval', others: ['circle', 'square', 'hexagon'] },
     { prompt: 'Which shape has five sides?', answer: 'pentagon', others: ['hexagon', 'square', 'triangle'] },
@@ -518,7 +518,7 @@ function memoryQuestions(level: number): PairsQuestion[] {
       ]);
       boards.push({
         key: `memory-l${level}-${theme.name}-${start}`,
-        prompt: `${theme.name}: find the matching pairs`,
+        prompt: `Find the matching ${theme.name.toLowerCase()} pairs.`,
         hint: 'Turn one card, then look for its twin.',
         success: 'A match!',
         theme: theme.name,
@@ -563,7 +563,7 @@ function rhymeQuestions(level: number): PickQuestion[] {
             choices,
             `Yes! ${answer}!`,
             'pictures',
-            { cue, speak: cue, showLabels: true, hero: wordPng(cue) },
+            { cue, speak: `Which word rhymes with ${cue}?`, showLabels: true, hero: wordPng(cue) },
           ),
         );
       }
@@ -597,13 +597,13 @@ function bigSmallQuestions(level: number): PickQuestion[] {
     const choices = [{ id: little, label: little }, ...others].slice(0, want);
     return pick(
       `big-small-l${level}-${letter}`,
-      `Find little ${little} for big ${letter}`,
+      `Find the little ${little} for big ${letter}.`,
       'Look at the letter shapes.',
       little,
       choices,
       `Big ${letter}, little ${little}!`,
       'letters',
-      { speak: `Find the little partner for ${letter}!`, heroLetter: letter },
+      { speak: `Find the little ${little} for big ${letter}.`, heroLetter: letter },
     );
   });
 }
@@ -646,7 +646,7 @@ function spellingQuestions(_words: string[], level: number): PickQuestion[] {
       choices,
       `${spelled}, ${titleWord(word)}!`,
       'letters',
-      { word, missingIndex, speak: `${titleWord(word)}!` },
+      { word, missingIndex, speak: `${titleWord(word)}! What letter is missing in ${word}?` },
     );
   });
 }
@@ -743,13 +743,13 @@ function floatQuestions(level: number): PickQuestion[] {
       const others = [sinkers[n % sinkers.length]!, sinkers[(n + 3) % sinkers.length]!, sinkers[(n + 5) % sinkers.length]!];
       return pick(
         `float-l2-${item.id}`,
-        'Which one floats?',
+        'Which picture floats?',
         'Look for the light one.',
         item.id,
         takeChoices({ id: item.id, label: item.label, art: item.art }, others.map((row) => ({ id: row.id, label: row.label, art: row.art })), 2),
         item.why,
         'pictures',
-        { speak: 'Which one floats?', floatItem: item, showLabels: true },
+        { speak: 'Which picture floats?', floatItem: item, showLabels: true },
       );
     });
   }
@@ -757,7 +757,7 @@ function floatQuestions(level: number): PickQuestion[] {
   return surprising.map((item, n) => {
     const pool = item.floats ? sinkers : floaters;
     const others = [pool[n % pool.length]!, pool[(n + 2) % pool.length]!, pool[(n + 4) % pool.length]!];
-    const prompt = item.floats ? 'Which one floats?' : 'Which one sinks?';
+    const prompt = item.floats ? 'Which picture floats?' : 'Which picture sinks?';
     return pick(
       `float-l3-${item.id}`,
       prompt,
@@ -905,10 +905,10 @@ function sizeQuestions(level: number): OrderQuestion[] {
         ];
         rows.push({
           key: `size-l1-${theme.id}-${s}`,
-          prompt: `Line the ${theme.label}s from smallest to biggest`,
+          prompt: `Line up the ${theme.label}s from smallest to biggest.`,
           hint: 'Start with the smallest picture.',
           success: 'Smallest to biggest!',
-          speak: `Line the ${theme.label}s from smallest to biggest`,
+          speak: `Line up the ${theme.label}s from smallest to biggest.`,
           choices: scrambleChoices(choices, t + s + 1),
           order: ['s', 'm', 'b'],
         });
@@ -927,10 +927,10 @@ function sizeQuestions(level: number): OrderQuestion[] {
   if (level === 2) {
     return triples.map((nums, n) => ({
       key: `size-l2-${nums.join('-')}`,
-      prompt: 'Put the numbers from smallest to biggest',
+      prompt: 'Put the numbers from smallest to biggest.',
       hint: 'Start with the smallest number.',
       success: 'Smallest to biggest!',
-      speak: 'Put the numbers from smallest to biggest',
+      speak: 'Put the numbers from smallest to biggest.',
       choices: scrambleChoices(nums.map((value) => ({ id: String(value), label: String(value) })), n + 2),
       order: nums.map(String),
     }));
@@ -948,7 +948,7 @@ function sizeQuestions(level: number): OrderQuestion[] {
   return quads.map((nums, n) => {
     const reverse = n % 2 === 1;
     const ordered = reverse ? [...nums].reverse() : nums;
-    const prompt = reverse ? 'Put the numbers from biggest to smallest' : 'Put the numbers from smallest to biggest';
+    const prompt = reverse ? 'Put the numbers from biggest to smallest.' : 'Put the numbers from smallest to biggest.';
     return {
       key: `size-l3-${nums.join('-')}-${reverse ? 'down' : 'up'}`,
       prompt,
@@ -1002,7 +1002,7 @@ function traceQuestions(level: number): TraceQuestion[] {
     return [
       ...warm.map((id) => ({
         key: `trace-l1-${id}`,
-        prompt: `Trace the ${id} line`,
+        prompt: `Trace the ${id} line.`,
         hint: 'Start at the green dot and follow the path.',
         success: 'You traced it!',
         letter: id,
@@ -1013,7 +1013,7 @@ function traceQuestions(level: number): TraceQuestion[] {
       })),
       ...letters.map((letter) => ({
         key: `trace-l1-${letter}`,
-        prompt: `Trace ${letter}! ${letter} is for ${PICTURE_WORDS[letter]}!`,
+        prompt: `Trace the letter ${letter}. ${letter} is for ${PICTURE_WORDS[letter]}.`,
         hint: 'Start at the green dot and follow the path.',
         success: `${letter} is for ${PICTURE_WORDS[letter]}!`,
         letter,
@@ -1029,7 +1029,7 @@ function traceQuestions(level: number): TraceQuestion[] {
   if (level === 2) {
     return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => ({
       key: `trace-l2-${letter}`,
-      prompt: `Trace ${letter}!`,
+      prompt: `Trace the letter ${letter}.`,
       hint: 'Start at the green dot and follow the path.',
       success: `${letter} is for ${PICTURE_WORDS[letter]}!`,
       letter,
@@ -1046,7 +1046,7 @@ function traceQuestions(level: number): TraceQuestion[] {
   return [
     ...lower.map((letter) => ({
       key: `trace-l3-${letter}`,
-      prompt: `Trace ${letter}!`,
+      prompt: `Trace the letter ${letter}.`,
       hint: 'Start at the green dot and follow the path.',
       success: `You traced ${letter}!`,
       letter,
@@ -1059,7 +1059,7 @@ function traceQuestions(level: number): TraceQuestion[] {
     })),
     ...words.map((word) => ({
       key: `trace-l3-${word}`,
-      prompt: `Trace ${word}`,
+      prompt: `Trace the word ${word}.`,
       hint: 'Trace each letter.',
       success: `Yes! ${word}!`,
       letter: word[0]!,
@@ -1094,7 +1094,7 @@ function shapeTraceQuestions(level: number): TraceQuestion[] {
       const strokes = SHAPES[id] ?? PREWRITING[id] ?? PREWRITING.straight;
       return {
         key: `trace-shape-l${level}-${id}`,
-        prompt: SHAPES[id] ? `Trace the ${id}!` : `Follow the ${id} line!`,
+        prompt: SHAPES[id] ? `Trace the ${id}.` : `Follow the ${id} line.`,
         hint: 'Start at the green dot and follow the path.',
         success: 'You traced it!',
         letter: id,
@@ -1138,7 +1138,7 @@ function shapeTraceQuestions(level: number): TraceQuestion[] {
       const strokes = SHAPES[id]!;
       return {
         key: `trace-shape-l3-${id}`,
-        prompt: `Trace the ${id}!`,
+        prompt: `Trace the ${id}.`,
         hint: 'Start at the green dot and follow the path.',
         success: 'You traced it!',
         letter: id,
@@ -1173,9 +1173,9 @@ function firstWordQuestions(level: number): PickQuestion[] {
     const sameStart = words.filter((item) => item !== word && item[0] === word[0]);
     const rest = words.filter((item) => item !== word && item[0] !== word[0]);
     const others = (level === 3 ? [...sameStart, ...rest] : [...rest, ...sameStart]).map((item) => ({ id: item, label: item, art: WORD_ART[item] ?? wordPng(item) }));
-    return pick(`first-words-l${level}-${word}`, `Tap ${word}`, 'Look at the glowing picture.', word, takeChoices(answer, others, level), `Yes! ${word}!`, 'pictures', {
+    return pick(`first-words-l${level}-${word}`, `Tap the word ${word}.`, 'Look at the glowing picture.', word, takeChoices(answer, others, level), `Yes! ${word}!`, 'pictures', {
       showLabels: true,
-      speak: word,
+      speak: `Tap the word ${word}.`,
     });
   });
 }
@@ -1244,7 +1244,7 @@ export function levelPoolContent(slug: string, lessonWords: string[] = [...START
       return pack(slug, 'Trace Numbers', 'pick_one', (level) =>
         (level === 1 ? [1, 2, 3, 4] : level === 2 ? [4, 5, 6, 7] : [7, 8, 9, 10]).map((value) => ({
           key: `trace-num-l${level}-${value}`,
-          prompt: `Trace ${value}`,
+          prompt: `Trace the number ${value}.`,
           hint: 'Start at the green dot and follow the path.',
           choices: [{ id: String(value), label: String(value) }],
           answerId: String(value),

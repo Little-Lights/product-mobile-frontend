@@ -91,7 +91,7 @@ function bowlQuestions(level: number): PickQuestion[] {
     const word = row.ask === 'more' ? 'more' : 'fewer';
     return q(
       `bowls-l${level}-${word}-${row.left}v${row.right}`,
-      `Which bowl has ${word}?`,
+      `Which bowl has ${word} apples?`,
       'Count the apples in each bowl!',
       answer,
       [
@@ -213,7 +213,8 @@ function hopPrompt(start: number, hop: number): string {
   const steps = Math.abs(hop);
   const dir = hop > 0 ? 'forward' : 'back';
   const stepWord = steps === 1 ? '1' : String(steps);
-  return `Start at ${start}. Hop ${dir} ${stepWord}!`;
+  const unit = steps === 1 ? 'step' : 'steps';
+  return `Pip starts at ${start}. Hop ${dir} ${stepWord} ${unit}. Where does Pip land?`;
 }
 
 function hopQuestions(level: number): PickQuestion[] {
@@ -308,7 +309,7 @@ function picnicQuestions(level: number): PickQuestion[] {
         rows.push(
           q(
             `picnic-l3-share-${treat}-${total}-${friends}`,
-            `Share ${total} ${TREAT_WORD[treat]} with ${friends} friends. How many each?`,
+            `Share ${total} ${TREAT_WORD[treat]} with ${friends} friends. How many does each friend get?`,
             'Share them equally.',
             String(each),
             numbers(each, [each - 1, each + 1, friends, total, each + 2], level),
@@ -332,7 +333,7 @@ function shareQuestions(level: number): PickQuestion[] {
       rows.push(
         q(
           `share-l${level}-${treat}-${total}`,
-          `${total} ${treat === 'berries' ? 'berries' : `${treat}s`} for ${friends} friends. How many each?`,
+          `${total} ${treat === 'berries' ? 'berries' : `${treat}s`} for ${friends} friends. How many does each friend get?`,
           'Share them equally into the friend bowls.',
           String(each),
           numbers(each, [each - 1, each + 1, friends, each + 2], level),
@@ -424,7 +425,7 @@ function shopQuestions(level: number): PickQuestion[] {
         rows.push(
           q(
             `shop-l3-${item}-${have}-${cost}`,
-            `You have ${have} stars. The ${item} costs ${cost}. How many stars left?`,
+            `You have ${have} stars. The ${item} costs ${cost}. How many stars are left?`,
             'Take away the cost from the stars you have.',
             String(left),
             numbers(left, [left - 1, left + 1, have, cost, left + 2], level),

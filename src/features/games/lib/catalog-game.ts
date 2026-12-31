@@ -7,7 +7,7 @@ export function findCatalogGame(
 ): { game: GamesCatalogGame; topicName: string; topicSlug: string } | null {
   if (!catalog || !slug) return null;
   for (const topic of catalog.topics) {
-    if (!isVisibleTopicSlug(topic.slug)) continue;
+    if (!isVisibleTopicSlug(topic.slug) || topic.slug === 'authored-games') continue;
     const game = topic.games.find((row) => row.slug === slug);
     if (game && isVisibleGame(game)) return { game, topicName: topic.name, topicSlug: topic.slug };
   }

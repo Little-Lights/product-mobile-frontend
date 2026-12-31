@@ -24,6 +24,7 @@ const TOPIC_LINES: Record<string, string> = {
   'shapes-space': 'Shapes, sizes and places',
   'thinking-creative': 'Memory, patterns and making',
   'picture-world': 'Pictures and their names',
+  'authored-games': 'Games you made in the studio',
 };
 
 /** "See all" page for one Games topic: a 2-column grid of its games. */
@@ -76,12 +77,12 @@ export function GamesTopicScreen({ topicSlug }: { topicSlug: string }) {
           </Text>
           <StarsTodayBar stars={catalog.data.stars_today} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, marginTop: 16 }}>
-            {games.map((game) =>
+            {games.map((game, index) =>
               pictures ? (
                 <PictureCard key={game.slug} game={game} width={pictureWidth} onPress={() => setPicked({ game, topicName: topic.name })} />
               ) : (
                 <GameCard
-                  key={game.slug}
+                  key={`${game.slug}-${game.name}-${index}`}
                   game={game}
                   childName={childName}
                   width={cardWidth}

@@ -134,6 +134,22 @@ export function observationPeriodLabel(kind: ObservationKind, periodStart: strin
   return periodStart === weekMonday() ? `This week · ${startLabel}–${endLabel}` : `${startLabel}–${endLabel}`;
 }
 
+/** The answered check-ins, in form order. Unanswered ones are left out. */
+export function observationAnswered(row: Observation): string[] {
+  return [row.mood, row.sleep, row.communication, row.meals, row.behaviour].filter(
+    (value): value is NonNullable<typeof value> => Boolean(value),
+  );
+}
+
+/** Short line for a list row: the answered check-ins, or the note if none were answered. */
+export function observationSummary(row: Observation, max = 3): string {
+  const answered = observationAnswered(row);
+  if (answered.length) return answered.slice(0, max).join(' · ');
+  const note = row.note.trim();
+  if (!note) return 'Logged';
+  return note.length > 60 ? note.slice(0, 57).trimEnd() + '…' : note;
+}
+
 export function observationsTileSubtitle(record: ObservationsRecord | null | undefined): string {
   const daily = observationForPeriod(record, 'daily');
   const weekly = observationForPeriod(record, 'weekly');

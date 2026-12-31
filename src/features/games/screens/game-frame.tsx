@@ -36,7 +36,6 @@ import { findCatalogGame } from '@/features/games/lib/catalog-game';
 import { readCountProgress, recordLocalCountAnswer, syncCountProgressFromServer, writeCountLevel } from '@/features/games/lib/count-progress';
 import {
   COUNT_GUIDED_SIZE,
-  countAskSpeech,
   countTapTarget,
   countTeachQuestion,
   generateCountQuestion,
@@ -71,6 +70,7 @@ import {
 } from '@/features/games/lib/play-sync';
 import { noteGameLevelAnswer, readGameLevel, writeGameLevel } from '@/features/games/lib/game-level';
 import { buildPlayRound, newSessionSeed, questionFingerprint, ROUND_SIZE as SESSION_ROUND_SIZE, type RoundItem } from '@/features/games/lib/session-round';
+import { spokenQuestionLine } from '@/features/games/lib/spoken-question';
 import { applyLevelNudge, readLevelNudge } from '@/features/games/lib/level-nudge';
 import { alwaysLocalPlay, comingSoonLocalPlay } from '@/features/games/lib/local-play';
 import { topicBackground } from '@/features/games/lib/topic-bg';
@@ -229,7 +229,7 @@ export function GameFrameScreen({
     isCount ? countQuestion : question && isPickQuestion(question) ? question : null;
   const questionStop = isCount ? playStop : (current?.stop.index ?? 1);
   const questionLevel = isCount ? playLevel : (current?.stop.level ?? 1);
-  const spokenLine = question ? ('speak' in question && question.speak ? question.speak : question.prompt) : '';
+  const spokenLine = question ? spokenQuestionLine(question) : '';
   const bowlScene = pickQuestion?.scene?.kind === 'bowls' ? pickQuestion.scene : null;
   const hopScene = pickQuestion?.scene?.kind === 'hop' ? pickQuestion.scene : null;
   const picnicScene = pickQuestion?.scene?.kind === 'picnic' ? pickQuestion.scene : null;
@@ -332,7 +332,6 @@ export function GameFrameScreen({
 
   useEffect(() => {
     if (phase !== 'question' || paused || !question) return;
-    if (isCount && countPhase === 'teach') return;
     say(spokenLine);
   }, [phase, index, paused, question, say, spokenLine, isCount, countPhase]);
 
@@ -809,7 +808,7 @@ export function GameFrameScreen({
             <View style={{ flexShrink: 0 }}>
               <Icon name="sound-on" size={18} color={parent.color.ink2} />
             </View>
-            <Text style={{ ...geist('700'), fontSize: compactStage ? 18 : 22, color: parent.color.ink, flexShrink: 1 }}>{question.prompt}</Text>
+            <Text style={{ ...geist('700'), fontSize: compactStage ? 18 : 22, color: parent.color.ink, flexShrink: 1 }}>{spokenLine || question.prompt}</Text>
           </Pressable>
 
           {pickQuestion?.scene && !isBowlGame && !isHopGame && !isPicnicGame && !isShareGame && !isBalanceGame && !isShopGame ? (
@@ -942,7 +941,7 @@ export function GameFrameScreen({
                   onPick={(id) => void choose(id)}
                   onCountComplete={() => {
                     setCountUnlocked(true);
-                    if (countPhase === 'guided') say(countAskSpeech(countQuestion.visual));
+                    if (countPhase === 'guided') say(spokenLine);
                   }}
                   onTeachReady={() => setTeachReady(true)}
                 />

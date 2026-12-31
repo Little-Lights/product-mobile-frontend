@@ -100,20 +100,21 @@ function firstWordQuestions(): PickQuestion[] {
   const words = ['cat', 'sun', 'cup', 'dog', 'hat', 'fish'];
   return words.map((word, n) => {
     const others = words.filter((item) => item !== word).slice(0, 2);
-    return pick(`first-words-${word}`, `Tap ${word}`, 'Look at the glowing word.', word, rotate(wordChoices([word, ...others]), n), `Yes! ${word}!`, 'pictures', {
+    return pick(`first-words-${word}`, `Tap the word ${word}.`, 'Look at the glowing word.', word, rotate(wordChoices([word, ...others]), n), `Yes! ${word}!`, 'pictures', {
       showLabels: true,
+      speak: `Tap the word ${word}.`,
     });
   });
 }
 
 function rhymeQuestions(): PickQuestion[] {
   return [
-    pick('rhyme-cat', 'Which word rhymes with cat?', 'Listen to the ending sound.', 'hat', wordChoices(['dog', 'sun', 'hat']), 'Yes! hat!', 'pictures', { hero: art.cat, cue: 'cat', speak: 'cat' }),
-    pick('rhyme-dog', 'Which word rhymes with dog?', 'Listen to the ending sound.', 'frog', wordChoices(['cat', 'frog', 'sun']), 'Yes! frog!', 'pictures', { hero: art.dog, cue: 'dog', speak: 'dog' }),
-    pick('rhyme-hat', 'Which word rhymes with hat?', 'Listen to the ending sound.', 'cat', wordChoices(['sun', 'fish', 'cat']), 'Yes! cat!', 'pictures', { hero: art.hat, cue: 'hat', speak: 'hat' }),
-    pick('rhyme-frog', 'Which word rhymes with frog?', 'Listen to the ending sound.', 'dog', wordChoices(['hat', 'sun', 'dog']), 'Yes! dog!', 'pictures', { hero: art.frog, cue: 'frog', speak: 'frog' }),
-    pick('rhyme-sun', 'Which word rhymes with sun?', 'Listen to the ending sound.', 'bun', [{ id: 'bun', label: 'bun' }, { id: 'hat', label: 'hat' }, { id: 'dog', label: 'dog' }], 'Yes! bun!', 'pictures', { hero: art.sun, cue: 'sun', speak: 'sun' }),
-    pick('rhyme-bed', 'Which word rhymes with bed?', 'Listen to the ending sound.', 'red', [{ id: 'red', label: 'red' }, { id: 'sun', label: 'sun' }, { id: 'cat', label: 'cat' }], 'Yes! red!', 'pictures', { cue: 'bed', speak: 'bed' }),
+    pick('rhyme-cat', 'Which word rhymes with cat?', 'Listen to the ending sound.', 'hat', wordChoices(['dog', 'sun', 'hat']), 'Yes! hat!', 'pictures', { hero: art.cat, cue: 'cat', speak: 'Which word rhymes with cat?' }),
+    pick('rhyme-dog', 'Which word rhymes with dog?', 'Listen to the ending sound.', 'frog', wordChoices(['cat', 'frog', 'sun']), 'Yes! frog!', 'pictures', { hero: art.dog, cue: 'dog', speak: 'Which word rhymes with dog?' }),
+    pick('rhyme-hat', 'Which word rhymes with hat?', 'Listen to the ending sound.', 'cat', wordChoices(['sun', 'fish', 'cat']), 'Yes! cat!', 'pictures', { hero: art.hat, cue: 'hat', speak: 'Which word rhymes with hat?' }),
+    pick('rhyme-frog', 'Which word rhymes with frog?', 'Listen to the ending sound.', 'dog', wordChoices(['hat', 'sun', 'dog']), 'Yes! dog!', 'pictures', { hero: art.frog, cue: 'frog', speak: 'Which word rhymes with frog?' }),
+    pick('rhyme-sun', 'Which word rhymes with sun?', 'Listen to the ending sound.', 'bun', [{ id: 'bun', label: 'bun' }, { id: 'hat', label: 'hat' }, { id: 'dog', label: 'dog' }], 'Yes! bun!', 'pictures', { hero: art.sun, cue: 'sun', speak: 'Which word rhymes with sun?' }),
+    pick('rhyme-bed', 'Which word rhymes with bed?', 'Listen to the ending sound.', 'red', [{ id: 'red', label: 'red' }, { id: 'sun', label: 'sun' }, { id: 'cat', label: 'cat' }], 'Yes! red!', 'pictures', { cue: 'bed', speak: 'Which word rhymes with bed?' }),
   ];
 }
 
@@ -121,7 +122,7 @@ function bigSmallQuestions(): PickQuestion[] {
   return ['C', 'O', 'S', 'M', 'B', 'G'].map((letter) =>
     pick(
       `big-small-${letter}`,
-      `Find little ${letter.toLowerCase()} for big ${letter}`,
+      `Find the little ${letter.toLowerCase()} for big ${letter}.`,
       'Look at the letter shapes.',
       letter.toLowerCase(),
       [
@@ -131,7 +132,7 @@ function bigSmallQuestions(): PickQuestion[] {
       ].filter((row, index, all) => all.findIndex((item) => item.id === row.id) === index),
       `Big ${letter}, little ${letter.toLowerCase()}!`,
       'letters',
-      { speak: `Find the little partner for ${letter}!`, heroLetter: letter },
+      { speak: `Find the little ${letter.toLowerCase()} for big ${letter}.`, heroLetter: letter },
     ),
   );
 }
@@ -150,7 +151,7 @@ function orderLetters(word: string, n: number): OrderQuestion {
   void order;
   return {
     key: `build-${word}-${n}`,
-    prompt: `Spell ${word}`,
+    prompt: `Build the word ${word}.`,
     hint: 'Tap the glowing letter.',
     success: `Yes! ${word}!`,
     choices,
@@ -191,7 +192,7 @@ function spellingQuestions(words: string[]): PickQuestion[] {
       rotate([{ id: missing, label: missing }, ...others.map((letter) => ({ id: letter, label: letter }))], n),
       `${word.split('').join(' - ').toUpperCase()}, ${title}!`,
       'letters',
-      { hero: WORD_ART[word], speak: `${title}!`, word, missingIndex: 1 },
+      { hero: WORD_ART[word], speak: `${title}! What letter is missing in ${word}?`, word, missingIndex: 1 },
     );
   });
 }
@@ -246,7 +247,7 @@ function traceQuestions(words: string[]): TraceQuestion[] {
   const use = letters.length > 0 ? letters : ['S', 'A', 'C', 'O', 'M', 'T'];
   return use.map((letter, n) => ({
     key: `trace-${letter}-${n}`,
-    prompt: `Trace ${letter}`,
+    prompt: `Trace the letter ${letter}.`,
     hint: 'Follow the glowing dots with your finger.',
     success: `You traced ${letter}!`,
     letter,
@@ -282,7 +283,7 @@ function mazeQuestions(): MazeQuestion[] {
   ];
   return boards.concat(boards).slice(0, 5).map((board, n) => ({
     key: `maze-${n}`,
-    prompt: 'Help Pip find Panda',
+    prompt: 'Help Pip find the panda.',
     hint: 'Follow the glowing path. Dead ends turn back.',
     success: 'You found Panda!',
     maze: true as const,
@@ -298,7 +299,7 @@ function mazeQuestions(): MazeQuestion[] {
 function sizeQuestions(): OrderQuestion[] {
   return [0, 1, 2, 3, 4].map((n) => ({
     key: `size-${n}`,
-    prompt: 'Tap the smallest',
+    prompt: 'Tap the plants from smallest to biggest.',
     hint: 'Start with the glowing plant.',
     success: 'Smallest to biggest!',
     choices: rotate(
@@ -315,23 +316,23 @@ function sizeQuestions(): OrderQuestion[] {
 
 function floatQuestions(): PickQuestion[] {
   return [
-    pick('float-leaf', 'What will float?', 'Look at the glowing picture.', 'leaf', [
+    pick('float-leaf', 'Which picture will float?', 'Look at the glowing picture.', 'leaf', [
       { id: 'leaf', label: 'Leaf', art: art.leaf },
       { id: 'stone', label: 'Stone', art: art.sinkStone },
     ], 'The leaf floats!'),
-    pick('float-boat', 'What will float?', 'Look at the glowing picture.', 'sail', [
+    pick('float-boat', 'Which picture will float?', 'Look at the glowing picture.', 'sail', [
       { id: 'stone', label: 'Stone', art: art.sinkStone },
       { id: 'sail', label: 'Boat', art: art.sail },
     ], 'The boat floats!'),
-    pick('float-leaf-2', 'What will float?', 'Look at the glowing picture.', 'leaf', [
+    pick('float-leaf-2', 'Which picture will float?', 'Look at the glowing picture.', 'leaf', [
       { id: 'stone', label: 'Stone', art: art.sinkStone },
       { id: 'leaf', label: 'Leaf', art: art.leaf },
     ], 'The leaf floats!'),
-    pick('float-boat-2', 'What will float?', 'Look at the glowing picture.', 'sail', [
+    pick('float-boat-2', 'Which picture will float?', 'Look at the glowing picture.', 'sail', [
       { id: 'sail', label: 'Boat', art: art.sail },
       { id: 'stone', label: 'Stone', art: art.sinkStone },
     ], 'The boat floats!'),
-    pick('float-leaf-3', 'What will float?', 'Look at the glowing picture.', 'leaf', [
+    pick('float-leaf-3', 'Which picture will float?', 'Look at the glowing picture.', 'leaf', [
       { id: 'leaf', label: 'Leaf', art: art.leaf },
       { id: 'stone', label: 'Stone', art: art.sinkStone },
     ], 'The leaf floats!'),

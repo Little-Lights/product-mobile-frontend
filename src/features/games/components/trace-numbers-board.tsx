@@ -54,7 +54,7 @@ export function TraceNumbersBoard({
           paddingHorizontal: 14,
           paddingVertical: 12,
         }}>
-        <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink }}>{`Count the ${object.label.toLowerCase()}s`}</Text>
+        <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink }}>{`Count the ${object.label.toLowerCase()}s.`}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 280 }}>
           {Array.from({ length: value }, (_, i) => (
             <Pressable
@@ -95,7 +95,7 @@ export function TraceNumbersBoard({
       hintOn={hintOn}
       paused={paused}
       onComplete={() => {
-        speak(`Now count ${value}.`, { force: true });
+        speak(`Now count the ${object.label.toLowerCase()}s.`, { force: true });
         setPhase('count');
       }}
     />

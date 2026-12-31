@@ -84,7 +84,7 @@ export function TraceBoard({
       {question.picture ? <Image source={question.picture} style={{ width: 64, height: 64, marginTop: 8 }} contentFit="contain" /> : null}
       {question.word ? (
         <Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink, marginTop: 4 }}>
-          {letters.length > 1 ? `Trace ${question.word}` : `${question.letter.toUpperCase()} is for ${question.word}`}
+          {letters.length > 1 ? `Trace the word ${question.word}.` : `${question.letter.toUpperCase()} is for ${question.word}.`}
         </Text>
       ) : null}
       <TraceEngine

@@ -168,7 +168,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={styles.root}>
         <SafeAreaProvider>
-          <KeyboardProvider statusBarTranslucent>
+          <KeyboardProvider>
             <ToastProvider>
               <SessionProvider>
                 <QueueBridge />

@@ -27,15 +27,15 @@ for (const stop of content.stops) {
     const right = question.scene.right;
     const diff = Math.abs(left - right);
     if (stop.level === 1) {
-      assert(question.prompt === 'Which bowl has more?', 'L1 must ask MORE');
+      assert(question.prompt === 'Which bowl has more apples?', 'L1 must ask MORE');
       assert(left >= 1 && left <= 6 && right >= 1 && right <= 6, `L1 counts out of 1-6: ${left} vs ${right}`);
       assert(diff >= 2 && diff <= 4, `L1 diff should be 2-4, got ${diff}`);
     } else if (stop.level === 2) {
-      assert(question.prompt === 'Which bowl has more?' || question.prompt === 'Which bowl has fewer?', 'L2 must mix MORE/FEWER');
+      assert(question.prompt === 'Which bowl has more apples?' || question.prompt === 'Which bowl has fewer apples?', 'L2 must mix MORE/FEWER');
       assert(left >= 2 && left <= 10 && right >= 2 && right <= 10, `L2 counts out of 2-10: ${left} vs ${right}`);
       assert(diff === 2, `L2 diff should be 2, got ${diff}`);
     } else {
-      assert(question.prompt === 'Which bowl has more?' || question.prompt === 'Which bowl has fewer?', 'L3 must mix MORE/FEWER');
+      assert(question.prompt === 'Which bowl has more apples?' || question.prompt === 'Which bowl has fewer apples?', 'L3 must mix MORE/FEWER');
       assert(left >= 4 && left <= 12 && right >= 4 && right <= 12, `L3 counts out of 4-12: ${left} vs ${right}`);
       assert(diff >= 1 && diff <= 2, `L3 diff should be 1-2, got ${diff}`);
     }
@@ -46,11 +46,11 @@ assert(prints.size >= 12, `which-bowl has only ${prints.size} unique items`);
 const l2Asks = new Set(
   content.stops.find((stop) => stop.level === 2)?.questions.map((question) => question.prompt) ?? [],
 );
-assert(l2Asks.has('Which bowl has more?') && l2Asks.has('Which bowl has fewer?'), 'L2 must mix MORE and FEWER');
+assert(l2Asks.has('Which bowl has more apples?') && l2Asks.has('Which bowl has fewer apples?'), 'L2 must mix MORE and FEWER');
 const l3Asks = new Set(
   content.stops.find((stop) => stop.level === 3)?.questions.map((question) => question.prompt) ?? [],
 );
-assert(l3Asks.has('Which bowl has more?') && l3Asks.has('Which bowl has fewer?'), 'L3 must mix MORE and FEWER');
+assert(l3Asks.has('Which bowl has more apples?') && l3Asks.has('Which bowl has fewer apples?'), 'L3 must mix MORE and FEWER');
 
 for (const level of [1, 2, 3]) {
   const slotHits = [0, 0];

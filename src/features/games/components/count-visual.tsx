@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import {
   COUNT_TEACH_MS,
+  COUNT_TEACH_PROMPT_MS,
   countCardinalitySpeech,
   countTapTarget,
   numberWord,
@@ -451,12 +452,13 @@ export function CountVisualView({
 
   useEffect(() => {
     if (mode !== 'teach' || paused) return;
+    const firstBeat = counted === 0 ? COUNT_TEACH_PROMPT_MS : COUNT_TEACH_MS;
     if (tapTarget <= 0) {
       const t = setTimeout(() => {
         setTeachDone(true);
         speak(countCardinalitySpeech(visual, answerId ?? ''), { force: true });
         teachReadyRef.current?.();
-      }, COUNT_TEACH_MS);
+      }, COUNT_TEACH_PROMPT_MS);
       return () => clearTimeout(t);
     }
     if (counted >= tapTarget) {
@@ -471,7 +473,7 @@ export function CountVisualView({
       const next = counted + 1;
       setCounted(next);
       speak(numberWord(next), { force: true });
-    }, COUNT_TEACH_MS);
+    }, firstBeat);
     return () => clearTimeout(t);
   }, [mode, paused, visual, hidden, counted, tapTarget, answerId]);
 

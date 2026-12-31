@@ -38,6 +38,7 @@ type Rng = () => number;
 export const COUNT_GUIDED_SIZE = 2;
 export const COUNT_INDEPENDENT_SIZE = 6;
 export const COUNT_TEACH_MS = 700;
+export const COUNT_TEACH_PROMPT_MS = 2600;
 
 const NUMBER_WORDS = [
   'Zero',
@@ -177,14 +178,14 @@ export function countCardinalitySpeech(visual: CountVisual, answerId: string): s
 }
 
 export function countAskSpeech(visual: CountVisual): string {
-  if (visual.kind === 'baskets') return 'Which basket?';
+  if (visual.kind === 'baskets') return 'Which basket has more or fewer apples?';
   if (visual.kind === 'number_line' || visual.kind === 'order') return 'What number is missing?';
-  if (visual.kind === 'add') return 'How many altogether?';
-  if (visual.kind === 'subtract') return 'How many are left?';
-  if (visual.kind === 'missing') return 'How many more?';
-  if (visual.kind === 'share') return 'How many each?';
-  if (visual.kind === 'add_sub_20') return visual.op === 'add' ? 'How many altogether?' : 'How many are left?';
-  return 'How many apples?';
+  if (visual.kind === 'add') return 'How many apples altogether?';
+  if (visual.kind === 'subtract') return 'How many apples are left?';
+  if (visual.kind === 'missing') return 'How many more apples are needed?';
+  if (visual.kind === 'share') return 'How many apples does each friend get?';
+  if (visual.kind === 'add_sub_20') return visual.op === 'add' ? 'How many apples altogether?' : 'How many apples are left?';
+  return 'How many apples are there?';
 }
 
 function hideMsFor(level: number): number {
@@ -261,7 +262,7 @@ function teachFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
   const op = rules.op || stop.rules.op || 'count';
   const max = maxOf(rules, 10);
   if (op === 'subitize') {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip look!', 'Look quickly. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip look at the apples.', 'Look quickly. Tap the number.', 3, {
       kind: 'quick',
       count: 3,
       show,
@@ -272,7 +273,7 @@ function teachFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
   if (op === 'compare') {
     return {
       key: `teach-${stop.slug}`,
-      prompt: 'Watch Pip look!',
+      prompt: 'Watch Pip look at the apples.',
       hint: 'Count the apples in each basket.',
       choices: [
         { id: 'left', label: 'This basket' },
@@ -286,40 +287,40 @@ function teachFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
     };
   }
   if (op === 'order' || op === 'next_prev') {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip hop!', 'Hop to the next stone. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip hop to the next stone.', 'Hop to the next stone. Tap the number.', 3, {
       kind: op === 'next_prev' ? 'number_line' : 'order',
       ...(op === 'next_prev' ? { line: [1, 2, null, 4], max } : { stones: [1, 2, null] }),
     } as CountVisual, rng, 1, max);
   }
   if (op === 'add') {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add!', 'Count them all. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add the apples.', 'Count them all. Tap the number.', 3, {
       kind: 'add', a: 2, b: 1, show, tapCount: true,
     }, rng, 1, max);
   }
   if (op === 'subtract') {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip take away!', 'See which apples leave. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip take some apples away.', 'See which apples leave. Tap the number.', 3, {
       kind: 'subtract', a: 4, b: 1, show,
     }, rng, 0, max);
   }
   if (op === 'missing_addend' || op === 'make_ten') {
     const total = op === 'make_ten' ? 10 : 4;
     const a = op === 'make_ten' ? 6 : 2;
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip find more!', 'Find the missing apples. Tap the number.', total - a, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip find the missing apples.', 'Find the missing apples. Tap the number.', total - a, {
       kind: 'missing', a, total, show,
     }, rng, 1, Math.max(max, total));
   }
   if (op === 'add_sub') {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add!', 'Ten and some more. Tap the number.', 12, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add the apples.', 'Ten and some more. Tap the number.', 12, {
       kind: 'add_sub_20', a: 10, b: 2, op: 'add', show,
     }, rng, 1, max);
   }
   if (op === 'share') {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip share!', 'Share them equally. Tap the number.', 2, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip share the apples.', 'Share them equally. Tap the number.', 2, {
       kind: 'share', total: 4, friends: 2, show,
     }, rng, 1, 8);
   }
   const count = Math.min(3, max);
-  return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count!', 'Tap each apple. Then tap the number.', count, {
+  return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count the apples.', 'Tap each apple. Then tap the number.', count, {
     kind: max > 10 ? 'double_ten' : max > 5 ? 'ten_frame' : 'group',
     count,
     show,
@@ -341,7 +342,7 @@ export function countTeachQuestion(
   const index = stop.index;
 
   if (index === 1) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count!', 'Tap each apple. Then tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count the apples.', 'Tap each apple. Then tap the number.', 3, {
       kind: 'group',
       count: 3,
       show,
@@ -350,7 +351,7 @@ export function countTeachQuestion(
     }, rng, 1, 5);
   }
   if (index === 2) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip look!', 'Look quickly. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip look at the apples.', 'Look quickly. Tap the number.', 3, {
       kind: 'quick',
       count: 3,
       show,
@@ -359,7 +360,7 @@ export function countTeachQuestion(
     }, rng, 1, 6);
   }
   if (index === 3) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count!', 'Tap each apple. Then tap the number.', 5, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count the apples.', 'Tap each apple. Then tap the number.', 5, {
       kind: 'ten_frame',
       count: 5,
       show,
@@ -368,13 +369,13 @@ export function countTeachQuestion(
   }
   if (index === 4) {
     if (level <= 1) {
-      return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count!', 'Ten and some more. Tap the number.', 12, {
+      return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count the apples.', 'Ten and some more. Tap the number.', 12, {
         kind: 'double_ten',
         count: 12,
         tapCount: true,
       }, rng, 11, 13);
     }
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip hop!', 'Hop along the stones. Tap the number.', 13, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip hop to the next stone.', 'Hop along the stones. Tap the number.', 13, {
       kind: 'number_line',
       line: [11, 12, null, 14],
       max: 20,
@@ -383,7 +384,7 @@ export function countTeachQuestion(
   if (index === 5) {
     return {
       key: `teach-${stop.slug}`,
-      prompt: 'Watch Pip look!',
+      prompt: 'Watch Pip look at the apples.',
       hint: 'Count the apples in each basket.',
       choices: [
         { id: 'left', label: 'This basket' },
@@ -397,13 +398,13 @@ export function countTeachQuestion(
     };
   }
   if (index === 6) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip hop!', 'Hop to the next stone. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip hop to the next stone.', 'Hop to the next stone. Tap the number.', 3, {
       kind: 'order',
       stones: [1, 2, null],
     }, rng, 1, 5);
   }
   if (index === 7) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add!', 'Count them all. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add the apples.', 'Count them all. Tap the number.', 3, {
       kind: 'add',
       a: 2,
       b: 1,
@@ -412,7 +413,7 @@ export function countTeachQuestion(
     }, rng, 1, 5);
   }
   if (index === 8) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip take away!', 'See which apples leave. Tap the number.', 3, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip take some apples away.', 'See which apples leave. Tap the number.', 3, {
       kind: 'subtract',
       a: 4,
       b: 1,
@@ -420,7 +421,7 @@ export function countTeachQuestion(
     }, rng, 0, 5);
   }
   if (index === 9) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip find more!', 'Find the missing apples. Tap the number.', 2, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip find the missing apples.', 'Find the missing apples. Tap the number.', 2, {
       kind: 'missing',
       a: 2,
       total: 4,
@@ -428,7 +429,7 @@ export function countTeachQuestion(
     }, rng, 1, 5);
   }
   if (index === 10) {
-    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add!', 'Ten and some more. Tap the number.', 12, {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add the apples.', 'Ten and some more. Tap the number.', 12, {
       kind: 'add_sub_20',
       a: 10,
       b: 2,
@@ -436,7 +437,7 @@ export function countTeachQuestion(
       show,
     }, rng, 1, 15);
   }
-  return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip share!', 'Share them equally. Tap the number.', 2, {
+  return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip share the apples.', 'Share them equally. Tap the number.', 2, {
     kind: 'share',
     total: 4,
     friends: 2,
@@ -450,7 +451,7 @@ function buildFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
   const max = maxOf(rules, 10);
   if (op === 'subitize') {
     const count = level === 1 ? randInt(rng, 1, Math.min(3, max)) : randInt(rng, 1, Math.min(max, 6));
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Look quickly. Tap the number.', count, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples are there?', 'Look quickly. Tap the number.', count, {
       kind: 'quick',
       count,
       show: level === 3 ? 'dots' : 'apples',
@@ -468,7 +469,7 @@ function buildFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
     const answer = askMore ? (left > right ? 'left' : 'right') : left < right ? 'left' : 'right';
     return {
       key: `${stop.slug}-l${level}-${word}-${left}v${right}`,
-      prompt: `Which has ${word}?`,
+      prompt: `Which basket has ${word} apples?`,
       hint: 'Count the apples in each basket.',
       choices: [
         { id: 'left', label: 'This basket' },
@@ -499,21 +500,21 @@ function buildFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
   if (op === 'add') {
     const a = randInt(rng, 1, Math.max(1, max - 1));
     const b = randInt(rng, 1, Math.max(1, max - a));
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Count them all. Tap the number.', a + b, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more. How many altogether?`, 'Count them all. Tap the number.', a + b, {
       kind: 'add', a, b, show, tapCount: true, tenFrame: level === 3,
     }, rng, 1, max);
   }
   if (op === 'subtract') {
     const a = randInt(rng, 2, max);
     const b = randInt(rng, 1, a - 1);
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}`, 'See which apples leave. Tap the number.', a - b, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}. How many are left?`, 'See which apples leave. Tap the number.', a - b, {
       kind: 'subtract', a, b, show,
     }, rng, 0, max);
   }
   if (op === 'missing_addend' || op === 'make_ten') {
     const total = op === 'make_ten' ? 10 : randInt(rng, 3, max);
     const a = randInt(rng, 1, total - 1);
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+?=${total}`, op === 'make_ten' ? 'How many more to make 10?' : 'How many more?', 'Find the missing apples. Tap the number.', total - a, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+?=${total}`, op === 'make_ten' ? 'How many more to make 10?' : 'How many more apples are needed?', 'Find the missing apples. Tap the number.', total - a, {
       kind: 'missing', a, total, show,
     }, rng, 1, Math.max(max, total));
   }
@@ -522,13 +523,13 @@ function buildFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
     if (add) {
       const a = randInt(rng, 1, Math.max(1, max - 1));
       const b = randInt(rng, 1, Math.max(1, max - a));
-      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Count across. Tap the number.', a + b, {
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more. How many altogether?`, 'Count across. Tap the number.', a + b, {
         kind: 'add_sub_20', a, b, op: 'add', show,
       }, rng, 1, max);
     }
     const a = randInt(rng, 2, max);
     const b = randInt(rng, 1, a - 1);
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}`, 'Take some away. Tap the number.', a - b, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}. How many are left?`, 'Take some away. Tap the number.', a - b, {
       kind: 'add_sub_20', a, b, op: 'sub', show,
     }, rng, 0, max);
   }
@@ -536,28 +537,28 @@ function buildFromOp(stop: CountStopDef, level: number, rules: CountStopRules, r
     const friends = friendsFor(level);
     const each = randInt(rng, 1, Math.max(1, Math.floor(max / friends)));
     const total = each * friends;
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${total}/${friends}`, `Share ${total} apples`, 'Share them equally. Tap the number.', each, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${total}/${friends}`, `Share ${total} apples equally. How many does each friend get?`, 'Share them equally. Tap the number.', each, {
       kind: 'share', total, friends, show,
     }, rng, 1, Math.max(each, 8));
   }
   const count = level === 1 ? randInt(rng, 1, Math.min(3, max)) : level === 2 ? randInt(rng, 2, Math.min(5, max)) : randInt(rng, 3, max);
   const layout = level === 1 ? 'row' : level === 2 ? 'dice' : 'scatter';
   if (max > 10) {
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Ten and some more. Tap the number.', count, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples are there?', 'Ten and some more. Tap the number.', count, {
       kind: 'double_ten',
       count,
       tapCount: true,
     }, rng, 1, max);
   }
   if (max > 5) {
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Tap each apple. Then tap the number.', count, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples are there?', 'Tap each apple. Then tap the number.', count, {
       kind: 'ten_frame',
       count,
       show,
       tapCount: true,
     }, rng, 1, max);
   }
-  return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-${layout}`, 'How many apples?', 'Tap each apple. Then tap the number.', count, {
+  return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-${layout}`, 'How many apples are there?', 'Tap each apple. Then tap the number.', count, {
     kind: 'group',
     count,
     show,
@@ -575,7 +576,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
   if (index === 1) {
     const count = level === 1 ? randInt(rng, 1, 3) : level === 2 ? randInt(rng, 2, 5) : randInt(rng, 3, 5);
     const layout = level === 1 ? 'row' : level === 2 ? (rng() < 0.5 ? 'row' : 'dice') : 'scatter';
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-${layout}`, 'How many apples?', 'Tap each apple. Then tap the number.', count, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-${layout}`, 'How many apples are there?', 'Tap each apple. Then tap the number.', count, {
       kind: 'group',
       count,
       show,
@@ -587,7 +588,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
   if (index === 2) {
     const count = level === 1 ? randInt(rng, 1, 3) : level === 2 ? randInt(rng, 1, 5) : randInt(rng, 2, 6);
     const layout = level === 1 ? 'dice' : level === 2 ? (count > 5 ? 'ten_frame' : rng() < 0.5 ? 'dice' : 'ten_frame') : 'scatter';
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-${layout}`, 'How many apples?', 'Look quickly. Tap the number.', count, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-${layout}`, 'How many apples are there?', 'Look quickly. Tap the number.', count, {
       kind: 'quick',
       count,
       show: level === 3 && rng() < 0.5 ? 'dots' : 'apples',
@@ -599,7 +600,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
   if (index === 3) {
     const count = level === 1 ? randInt(rng, 4, 6) : level === 2 ? randInt(rng, 5, 8) : randInt(rng, 6, 10);
     if (level === 3 && rng() < 0.4) {
-      return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-scatter`, 'How many apples?', 'Tap each apple. Then tap the number.', count, {
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-scatter`, 'How many apples are there?', 'Tap each apple. Then tap the number.', count, {
         kind: 'group',
         count,
         show,
@@ -607,7 +608,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
         layout: 'scatter',
       }, rng, 1, 10);
     }
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Tap each apple. Then tap the number.', count, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples are there?', 'Tap each apple. Then tap the number.', count, {
       kind: 'ten_frame',
       count,
       show,
@@ -618,7 +619,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
   if (index === 4) {
     if (level === 1) {
       const count = randInt(rng, 11, 13);
-      return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Ten and some more. Tap the number.', count, {
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples are there?', 'Ten and some more. Tap the number.', count, {
         kind: 'double_ten',
         count,
         tapCount: true,
@@ -649,7 +650,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     const answer = askMore ? (left > right ? 'left' : 'right') : left < right ? 'left' : 'right';
     return {
       key: `${stop.slug}-l${level}-${word}-${left}v${right}`,
-      prompt: `Which has ${word}?`,
+      prompt: `Which basket has ${word} apples?`,
       hint: 'Count the apples in each basket.',
       choices: [
         { id: 'left', label: 'This basket' },
@@ -701,7 +702,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     const max = level === 1 ? 5 : level === 2 ? 8 : 10;
     const a = randInt(rng, 1, max - 1);
     const b = randInt(rng, 1, max - a);
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Count them all. Tap the number.', a + b, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more. How many altogether?`, 'Count them all. Tap the number.', a + b, {
       kind: 'add',
       a,
       b,
@@ -715,7 +716,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     const max = level === 1 ? 5 : level === 2 ? 8 : 10;
     const a = randInt(rng, 2, max);
     const b = randInt(rng, 1, a - 1);
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}`, 'See which apples leave. Tap the number.', a - b, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}. How many are left?`, 'See which apples leave. Tap the number.', a - b, {
       kind: 'subtract',
       a,
       b,
@@ -727,7 +728,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     const max = level === 1 ? 5 : level === 2 ? 8 : 10;
     const total = randInt(rng, 3, max);
     const a = randInt(rng, 1, total - 1);
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+?=${total}`, 'How many more?', 'Find the missing apples. Tap the number.', total - a, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+?=${total}`, 'How many more apples are needed?', 'Find the missing apples. Tap the number.', total - a, {
       kind: 'missing',
       a,
       total,
@@ -739,7 +740,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     if (level === 1) {
       const a = randInt(rng, 10, 12);
       const b = randInt(rng, 1, Math.min(3, 15 - a));
-      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Ten and some more. Tap the number.', a + b, {
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more. How many altogether?`, 'Ten and some more. Tap the number.', a + b, {
         kind: 'add_sub_20',
         a,
         b,
@@ -750,7 +751,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     if (level === 2) {
       const a = randInt(rng, 6, 9);
       const b = randInt(rng, 11 - a, Math.min(6, 20 - a));
-      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Count across ten. Tap the number.', a + b, {
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more. How many altogether?`, 'Count across ten. Tap the number.', a + b, {
         kind: 'add_sub_20',
         a,
         b,
@@ -762,7 +763,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     if (add) {
       const a = randInt(rng, 5, 12);
       const b = randInt(rng, 2, Math.min(8, 20 - a));
-      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Count across ten. Tap the number.', a + b, {
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more. How many altogether?`, 'Count across ten. Tap the number.', a + b, {
         kind: 'add_sub_20',
         a,
         b,
@@ -772,7 +773,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     }
     const a = randInt(rng, 12, 20);
     const b = randInt(rng, 2, Math.min(6, a - 1));
-    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}`, 'Take some away. Tap the number.', a - b, {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}. How many are left?`, 'Take some away. Tap the number.', a - b, {
       kind: 'add_sub_20',
       a,
       b,
@@ -786,7 +787,7 @@ function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules,
     level === 1 ? [4, 6, 8] : level === 2 ? [6, 9, 12] : [8, 12, 16];
   const total = totals[randInt(rng, 0, totals.length - 1)] ?? friends * 2;
   const each = total / friends;
-  return numberQuestion(stop, level, `${stop.slug}-l${level}-${total}/${friends}`, `Share ${total} apples`, 'Share them equally. Tap the number.', each, {
+  return numberQuestion(stop, level, `${stop.slug}-l${level}-${total}/${friends}`, `Share ${total} apples equally. How many does each friend get?`, 'Share them equally. Tap the number.', each, {
     kind: 'share',
     total,
     friends,

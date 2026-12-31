@@ -106,7 +106,7 @@ for (const stop of float.stops) {
       assert(question.choices.length === 2, 'float L1 Float/Sink');
       assert(question.answerId === 'float' || question.answerId === 'sink', 'float L1 answer');
     }
-    if (stop.level === 2) assert(question.prompt === 'Which one floats?', 'float L2 prompt');
+    if (stop.level === 2) assert(question.prompt === 'Which picture floats?', 'float L2 prompt');
     if (stop.level >= 2) assert(question.choices.length >= 3, 'float L2/L3 choices');
   }
 }

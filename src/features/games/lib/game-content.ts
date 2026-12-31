@@ -8,6 +8,8 @@ import { ensureThreeLevels } from '@/features/games/lib/expand-levels';
 import { levelPoolContent } from '@/features/games/lib/level-pools';
 import { isKeptGameSlug } from '@/features/games/lib/visible-catalog';
 
+export { spokenQuestionLine } from '@/features/games/lib/spoken-question';
+
 /**
  * TEMPORARY local game content, used while the Games backend is not built.
  * The server's game detail (GET /api/games/{slug}) sends stops and rules but no
@@ -250,8 +252,8 @@ function letterQuestion(answerIndex: number, n: number): PickQuestion {
   );
   return {
     key: `letter-sounds-${answer.id}-${n}`,
-    prompt: `Tap ${answer.ipa}`,
-    speak: answer.sound,
+    prompt: 'Tap the letter that makes this sound.',
+    speak: `Tap the letter that makes this sound. ${answer.sound}`,
     hint: 'Listen, then tap the glowing letter.',
     success: `You found ${answer.ipa}!`,
     choices,
@@ -296,53 +298,53 @@ const SHAPE_MATCH: GameContent = {
       title: 'Find the shapes',
       level: 1,
       questions: [
-        shapeBoard(1, 'Find the circles', 'Tap the glowing circle.', 'All circles!', [
+        shapeBoard(1, 'Find all the circles.', 'Tap the glowing circle.', 'All circles!', [
           { id: 'crate', label: 'Crate', shape: 'crate', match: false },
           { id: 'stone', label: 'Stone', shape: 'stone', match: true },
           { id: 'daisy', label: 'Daisy', shape: 'flower', match: true },
           { id: 'sun', label: 'Sunflower', shape: 'sunflower', match: true },
           { id: 'flag', label: 'Flag', shape: 'flag', match: false },
         ]),
-        shapeBoard(2, 'Find the squares', 'Tap the glowing square.', 'All squares!', [
+        shapeBoard(2, 'Find all the squares.', 'Tap the glowing square.', 'All squares!', [
           { id: 'stone', label: 'Stone', shape: 'stone', match: false },
           { id: 'crate', label: 'Crate', shape: 'crate', match: true },
           { id: 'block', label: 'Block', shape: 'square', match: true },
           { id: 'daisy', label: 'Daisy', shape: 'flower', match: false },
           { id: 'flag', label: 'Flag', shape: 'flag', match: false },
         ]),
-        shapeBoard(3, 'Find the triangles', 'Tap the glowing triangle.', 'All triangles!', [
+        shapeBoard(3, 'Find all the triangles.', 'Tap the glowing triangle.', 'All triangles!', [
           { id: 'flag', label: 'Flag', shape: 'flag', match: true },
           { id: 'tri', label: 'Triangle', shape: 'triangle', match: true },
           { id: 'stone', label: 'Stone', shape: 'stone', match: false },
           { id: 'crate', label: 'Crate', shape: 'crate', match: false },
           { id: 'sun', label: 'Sunflower', shape: 'sunflower', match: false },
         ]),
-        shapeBoard(4, 'Find the circles', 'Tap the glowing circle.', 'All circles!', [
+        shapeBoard(4, 'Find all the circles.', 'Tap the glowing circle.', 'All circles!', [
           { id: 'sun', label: 'Sunflower', shape: 'sunflower', match: true },
           { id: 'crate', label: 'Crate', shape: 'crate', match: false },
           { id: 'stone', label: 'Stone', shape: 'stone', match: true },
           { id: 'flag', label: 'Flag', shape: 'flag', match: false },
           { id: 'daisy', label: 'Daisy', shape: 'flower', match: true },
         ]),
-        shapeBoard(5, 'Find the squares', 'Tap the glowing square.', 'All squares!', [
+        shapeBoard(5, 'Find all the squares.', 'Tap the glowing square.', 'All squares!', [
           { id: 'block', label: 'Block', shape: 'square', match: true },
           { id: 'flag', label: 'Flag', shape: 'flag', match: false },
           { id: 'crate', label: 'Crate', shape: 'crate', match: true },
           { id: 'stone', label: 'Stone', shape: 'stone', match: false },
         ]),
-        shapeBoard(6, 'Find the triangles', 'Tap the glowing triangle.', 'All triangles!', [
+        shapeBoard(6, 'Find all the triangles.', 'Tap the glowing triangle.', 'All triangles!', [
           { id: 'crate', label: 'Crate', shape: 'crate', match: false },
           { id: 'tri', label: 'Triangle', shape: 'triangle', match: true },
           { id: 'daisy', label: 'Daisy', shape: 'flower', match: false },
           { id: 'flag', label: 'Flag', shape: 'flag', match: true },
         ]),
-        shapeBoard(7, 'Find the circles', 'Tap the glowing circle.', 'All circles!', [
+        shapeBoard(7, 'Find all the circles.', 'Tap the glowing circle.', 'All circles!', [
           { id: 'daisy', label: 'Daisy', shape: 'flower', match: true },
           { id: 'block', label: 'Block', shape: 'square', match: false },
           { id: 'sun', label: 'Sunflower', shape: 'sunflower', match: true },
           { id: 'tri', label: 'Triangle', shape: 'triangle', match: false },
         ]),
-        shapeBoard(8, 'Find the squares', 'Tap the glowing square.', 'All squares!', [
+        shapeBoard(8, 'Find all the squares.', 'Tap the glowing square.', 'All squares!', [
           { id: 'sun', label: 'Sunflower', shape: 'sunflower', match: false },
           { id: 'crate', label: 'Crate', shape: 'crate', match: true },
           { id: 'flag', label: 'Flag', shape: 'flag', match: false },
@@ -380,7 +382,7 @@ function pairsBoard(n: number, faceIndexes: number[]): PairsQuestion {
   ]);
   return {
     key: `memory-garden-${n}`,
-    prompt: 'Find the match',
+    prompt: 'Find the matching cards.',
     hint: 'Tap the glowing card.',
     success: 'A match!',
     cards: rotate(cards, n),

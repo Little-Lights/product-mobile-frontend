@@ -1,5 +1,5 @@
 import type { MazeCell, MazeQuestion } from '@/features/games/lib/game-content';
-import { mulberry32, shuffleWithRng } from '@/features/games/lib/session-round';
+import { mulberry32, shuffleWithRng } from '@/features/games/lib/rng';
 
 export type MazeWall = { x: number; y: number; n: boolean; e: boolean; s: boolean; w: boolean };
 
@@ -129,7 +129,7 @@ export function mazeQuestion(level: number, index: number): MazeQuestion {
   const maze = generateMaze(size, (level * 1009 + index * 9176 + 17) >>> 0);
   return {
     key: `maze-l${level}-${index}-${maze.goal.x}-${maze.goal.y}-${maze.path.length}`,
-    prompt: 'Help Pip find Panda!',
+    prompt: 'Help Pip find the panda.',
     hint: 'Follow the glowing path.',
     success: 'You found Panda!',
     maze: true,

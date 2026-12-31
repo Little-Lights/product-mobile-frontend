@@ -81,12 +81,12 @@ for (const slug of [...MATHS, ...LETTERS]) {
         if (stop.level === 2) assert(Number(question.answerId) <= 10, 'L2 shop total');
         if (stop.level === 3) {
           assert((question.scene.have ?? 0) <= 12, 'L3 have within 12');
-          assert(question.prompt.includes('How many stars left?'), 'L3 change prompt');
+          assert(question.prompt.includes('How many stars are left?'), 'L3 change prompt');
         }
       }
       if (slug === 'spelling') {
         assert(question.word && SPELL.has(question.word), `spelling word ${question.word}`);
-        assert(question.speak === `${question.word!.charAt(0).toUpperCase()}${question.word!.slice(1)}!`, `spelling speak ${question.speak}`);
+        assert(question.speak === `${question.word!.charAt(0).toUpperCase()}${question.word!.slice(1)}! What letter is missing in ${question.word}?`, `spelling speak ${question.speak}`);
         assert(question.prompt.includes(`What letter is missing in ${question.word}?`), `spelling prompt ${question.prompt}`);
         if (stop.level === 1) {
           assert(question.word!.length === 3, 'L1 spelling CVC');
@@ -96,7 +96,7 @@ for (const slug of [...MATHS, ...LETTERS]) {
       }
       if (slug === 'big-small-letters') {
         assert(question.heroLetter && question.heroLetter === question.answerId.toUpperCase(), 'hero letter');
-        assert(question.prompt.startsWith('Find little '), `big-small prompt ${question.prompt}`);
+        assert(question.prompt.startsWith('Find the little '), `big-small prompt ${question.prompt}`);
         assert(question.success === `Big ${question.heroLetter}, little ${question.answerId}!`, `success ${question.success}`);
       }
     }
