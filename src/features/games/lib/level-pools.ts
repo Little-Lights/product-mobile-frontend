@@ -10,9 +10,10 @@ import type {
   PickQuestion,
   TraceQuestion,
 } from '@/features/games/lib/game-content';
+import { packGuessRows, packMemoryThemes, packWords } from '@/features/games/lib/game-packs';
 import { STARTER_WORDS } from '@/features/games/lib/lesson-words';
 import { mazeQuestion } from '@/features/games/lib/maze-generator';
-import { RHYME_FAMILIES, picturedTraps, rhymeFamilyOf } from '@/features/games/lib/rhyme-families';
+import { liveRhymeFamilies, picturedTraps, rhymeFamilyOf } from '@/features/games/lib/rhyme-families';
 import { hasRealPicture, wordPng } from '@/features/games/lib/word-art';
 import { letterStrokes, PICTURE_WORDS, PREWRITING, SHAPES } from '@/features/games/lib/stroke-paths';
 
@@ -249,7 +250,7 @@ function letterSoundQuestions(level: number): PickQuestion[] {
   const starterIds = ['a', 'b', 'c', 'd', 'm', 's', 'p', 't'];
   const pool = level === 1 ? PHONICS.filter((row) => starterIds.includes(row.id)) : PHONICS;
   const playable = pool.filter((row) => WORD_ART[row.word]);
-  return playable.map((answer) => {
+  const seeded = playable.map((answer) => {
     const want = level === 1 ? 2 : level === 2 ? 3 : 4;
     if (level === 3) {
       const end = answer.word[answer.word.length - 1] ?? answer.end;
@@ -286,6 +287,27 @@ function letterSoundQuestions(level: number): PickQuestion[] {
       { speak: answer.sound, showLabels: true },
     );
   });
+  const extra = packWords()
+    .filter((word) => wordPng(word) && !playable.some((row) => row.word === word))
+    .flatMap((word) => {
+      const letter = word[0];
+      const row = pool.find((item) => item.id === letter);
+      if (!row) return [];
+      const artSrc = wordPng(word);
+      if (!artSrc) return [];
+      const others = playable.filter((item) => item.word !== word).map((item) => ({ id: item.word, label: item.word, art: WORD_ART[item.word] }));
+      return [pick(
+        `sounds-l${level}-pack-${word}`,
+        `Which picture starts with ${row.sound}?`,
+        'Listen, then tap the glowing picture.',
+        word,
+        takeChoices({ id: word, label: word, art: artSrc }, others, level),
+        `Yes! ${word}!`,
+        'pictures',
+        { speak: row.sound, showLabels: true },
+      )];
+    });
+  return [...seeded, ...extra];
 }
 
 const SHAPE_ART: Record<string, ImageSource> = {
@@ -470,10 +492,21 @@ const MEMORY_THEMES: { name: string; faces: { pairId: string; label: string; art
   },
 ];
 
+function memoryThemes() {
+  const extra = packMemoryThemes().map((theme) => ({
+    name: theme.name,
+    faces: theme.words.flatMap((word) => {
+      const artSrc = wordPng(word);
+      return artSrc ? [{ pairId: word, label: word, art: artSrc }] : [];
+    }),
+  })).filter((theme) => theme.faces.length >= 8);
+  return [...MEMORY_THEMES, ...extra];
+}
+
 function memoryQuestions(level: number): PairsQuestion[] {
   const pairs = level === 1 ? 2 : level === 2 ? 6 : 8;
   const boards: PairsQuestion[] = [];
-  for (const theme of MEMORY_THEMES) {
+  for (const theme of memoryThemes()) {
     const maxStart = Math.max(1, theme.faces.length - pairs + 1);
     const starts = level === 1 ? [0, 2, 4].filter((start) => start + pairs <= theme.faces.length) : [0, Math.min(2, maxStart - 1)];
     for (const start of starts) {
@@ -497,7 +530,7 @@ function memoryQuestions(level: number): PairsQuestion[] {
 }
 function rhymeQuestions(level: number): PickQuestion[] {
   const rows: PickQuestion[] = [];
-  for (const words of Object.values(RHYME_FAMILIES)) {
+  for (const words of Object.values(liveRhymeFamilies())) {
     for (const cue of words) {
       for (const answer of words) {
         if (answer === cue) continue;
@@ -508,7 +541,7 @@ function rhymeQuestions(level: number): PickQuestion[] {
             if (trap !== answer && !distractors.includes(trap)) distractors.push(trap);
           }
         }
-        for (const otherFamily of Object.values(RHYME_FAMILIES)) {
+        for (const otherFamily of Object.values(liveRhymeFamilies())) {
           for (const word of otherFamily) {
             if (distractors.length >= 6) break;
             if (word === cue || word === answer) continue;
@@ -592,7 +625,9 @@ function titleWord(word: string): string {
 }
 
 function spellingQuestions(_words: string[], level: number): PickQuestion[] {
-  const list = level === 1 ? CVC3 : SPELL_WORDS;
+  const extra = packWords().filter((word) => word.length >= 3 && word.length <= 4 && /^[a-z]+$/.test(word));
+  const seeded = level === 1 ? CVC3 : SPELL_WORDS;
+  const list = [...seeded, ...extra.filter((word) => !seeded.includes(word) && (level !== 1 || word.length === 3))];
   return list.map((word) => {
     const missingIndex = level === 1 ? 0 : level === 2 ? word.length - 1 : vowelIndex(word);
     const missing = word[missingIndex] ?? word[0];
@@ -646,15 +681,16 @@ const GUESS_ROWS: { answer: string; category: 'animal' | 'fruit' | 'vehicle' | '
 ];
 
 function guessQuestions(level: number): PickQuestion[] {
-  const pool = GUESS_ROWS.filter((row) => WORD_ART[row.answer]);
+  const extra = packGuessRows().filter((row) => WORD_ART[row.answer] || wordPng(row.answer));
+  const pool = [...GUESS_ROWS.filter((row) => WORD_ART[row.answer]), ...extra.filter((row) => !GUESS_ROWS.some((seed) => seed.answer === row.answer))];
   return pool.map((row) => {
     const clueCount = level === 1 ? 1 : level === 2 ? 2 : 3;
     const prompt = `${row.clues.slice(0, clueCount).join('. ')}. Who am I?`;
-    const answer = { id: row.answer, label: row.answer, art: WORD_ART[row.answer] };
+    const answer = { id: row.answer, label: row.answer, art: WORD_ART[row.answer] ?? wordPng(row.answer) };
     const same = pool.filter((item) => item.answer !== row.answer && item.category === row.category);
     const other = pool.filter((item) => item.answer !== row.answer && item.category !== row.category);
     const ordered = level === 3 ? [...same, ...other] : [...other, ...same];
-    const others = ordered.map((item) => ({ id: item.answer, label: item.answer, art: WORD_ART[item.answer] }));
+    const others = ordered.map((item) => ({ id: item.answer, label: item.answer, art: WORD_ART[item.answer] ?? wordPng(item.answer) }));
     return pick(`guess-l${level}-${row.answer}`, prompt, 'Look at the glowing picture.', row.answer, takeChoices(answer, others, level), `Yes! ${row.answer}!`, 'pictures', {
       speak: prompt,
     });
@@ -1130,12 +1166,13 @@ function firstWordQuestions(level: number): PickQuestion[] {
   const words = [
     'cat', 'sun', 'cup', 'dog', 'hat', 'fish', 'apple', 'ball', 'duck', 'frog', 'book', 'car',
     'cow', 'fox', 'bear', 'bird', 'boat', 'bike', 'bus', 'bed', 'milk', 'pear', 'rain', 'train',
-  ].filter((word) => WORD_ART[word]);
+    ...packWords(),
+  ].filter((word, index, all) => (WORD_ART[word] || wordPng(word)) && all.indexOf(word) === index);
   return words.map((word) => {
-    const answer = { id: word, label: word, art: WORD_ART[word] };
+    const answer = { id: word, label: word, art: WORD_ART[word] ?? wordPng(word) };
     const sameStart = words.filter((item) => item !== word && item[0] === word[0]);
     const rest = words.filter((item) => item !== word && item[0] !== word[0]);
-    const others = (level === 3 ? [...sameStart, ...rest] : [...rest, ...sameStart]).map((item) => ({ id: item, label: item, art: WORD_ART[item] }));
+    const others = (level === 3 ? [...sameStart, ...rest] : [...rest, ...sameStart]).map((item) => ({ id: item, label: item, art: WORD_ART[item] ?? wordPng(item) }));
     return pick(`first-words-l${level}-${word}`, `Tap ${word}`, 'Look at the glowing picture.', word, takeChoices(answer, others, level), `Yes! ${word}!`, 'pictures', {
       showLabels: true,
       speak: word,
@@ -1144,9 +1181,10 @@ function firstWordQuestions(level: number): PickQuestion[] {
 }
 
 function buildQuestions(_words: string[], level: number): OrderQuestion[] {
-  const cvc = ['cat', 'dog', 'sun', 'hat', 'cup', 'bus', 'bed', 'pig', 'fox', 'cow', 'bug', 'hen'];
-  const four = ['frog', 'duck', 'fish', 'milk', 'ball', 'book', 'star', 'tree', 'bear', 'bird', 'boat', 'cake'];
-  const list = level === 3 ? four : cvc;
+  const packed = packWords().filter((word) => /^[a-z]+$/.test(word));
+  const cvc = ['cat', 'dog', 'sun', 'hat', 'cup', 'bus', 'bed', 'pig', 'fox', 'cow', 'bug', 'hen', ...packed.filter((word) => word.length === 3)];
+  const four = ['frog', 'duck', 'fish', 'milk', 'ball', 'book', 'star', 'tree', 'bear', 'bird', 'boat', 'cake', ...packed.filter((word) => word.length === 4)];
+  const list = [...new Set(level === 3 ? four : cvc)];
   const extra = ['a', 'e', 'm', 's', 't', 'p'];
   return list.map((word) => {
     const letters = word.split('');

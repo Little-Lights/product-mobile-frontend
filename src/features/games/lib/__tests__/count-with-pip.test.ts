@@ -1,9 +1,11 @@
 import { applyCountAdaptive, emptyCountProgress } from '@/features/games/lib/count-adaptive';
 import {
   countLinePrintsAnswer,
+  countTeachQuestion,
   countVisualShowsNumeral,
   generateCountQuestion,
 } from '@/features/games/lib/count-with-pip-generator';
+import { countStopByIndex, rememberCountStops } from '@/features/games/lib/count-with-pip-stops';
 
 function fail(message: string): never {
   throw new Error(message);
@@ -62,5 +64,38 @@ for (let i = 0; i < 8; i += 1) {
   assert(question.key !== last, 'Count questions repeated back-to-back');
   last = question.key;
 }
+
+rememberCountStops([
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((index) => {
+    const stop = countStopByIndex(index);
+    return { index: stop.index, slug: stop.slug, title: stop.title, parent_description: stop.parent_description, levels: stop.levels, rules: { ...stop.rules } };
+  }),
+  { index: 12, slug: 'count-8', title: 'Count to 8', parent_description: 'Counts apples up to 8', levels: 3, rules: { op: 'count', max: 8, show: ['apples', 'dots', 'numbers'] } },
+]);
+assert(countStopByIndex(12).title === 'Count to 8', 'Published stop 12 should keep its title');
+assert(countStopByIndex(12).index === 12, 'Unknown published stops must not fall back to stop 1');
+
+for (const level of [1, 2, 3]) {
+  for (let i = 0; i < 16; i += 1) {
+    const question = generateCountQuestion(12, level, { op: 'count', max: 8 });
+    assert(question.stopIndex === 12, 'Stop 12 question used the wrong stop');
+    const answer = Number(question.answerId);
+    assert(answer >= 1 && answer <= 8, `Stop 12 answer ${question.answerId} is outside 1-8`);
+    assert(!countVisualShowsNumeral(question.visual), 'Stop 12 rendered a numeral visual');
+  }
+}
+const teach = countTeachQuestion(12, 1, Math.random, { op: 'count', max: 8 });
+assert(teach.stopIndex === 12, 'Stop 12 teach used the wrong stop');
+
+let extra = { ...emptyCountProgress(), current_stop: 11, current_level: 3, correct_streak: 0 };
+let extraOpened: number | null = null;
+for (let i = 0; i < 3; i += 1) {
+  const result = applyCountAdaptive(extra, true, 12);
+  extra = result.progress;
+  extraOpened = result.stop_opened;
+}
+assert(extra.current_stop === 12, `Finishing stop 11 should open published stop 12, got ${extra.current_stop}`);
+assert(extraOpened === 12, `stop_opened should be 12, got ${extraOpened}`);
+rememberCountStops(undefined);
 
 console.log('count with pip ok');

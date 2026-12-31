@@ -1,5 +1,6 @@
 import type { PickQuestion } from '@/features/games/lib/game-content';
 import {
+  COUNT_STOPS,
   countStopByIndex,
   type CountShow,
   type CountStopDef,
@@ -246,8 +247,96 @@ export function generateCountRound(
   return round;
 }
 
-export function countTeachQuestion(stopIndex: number, level: number, rng: Rng = Math.random): CountQuestion {
+function isSeedStop(stop: CountStopDef): boolean {
+  return COUNT_STOPS.some((row) => row.index === stop.index && row.slug === stop.slug);
+}
+
+function maxOf(rules: CountStopRules, fallback: number): number {
+  const value = typeof rules.max === 'number' ? rules.max : fallback;
+  return Math.max(3, Math.min(20, value));
+}
+
+function teachFromOp(stop: CountStopDef, level: number, rules: CountStopRules, rng: Rng): CountQuestion {
+  const show: CountShow = 'apples';
+  const op = rules.op || stop.rules.op || 'count';
+  const max = maxOf(rules, 10);
+  if (op === 'subitize') {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip look!', 'Look quickly. Tap the number.', 3, {
+      kind: 'quick',
+      count: 3,
+      show,
+      hideAfterMs: rules.hide_after_ms ?? hideMsFor(level),
+      layout: 'dice',
+    }, rng, 1, Math.min(6, max));
+  }
+  if (op === 'compare') {
+    return {
+      key: `teach-${stop.slug}`,
+      prompt: 'Watch Pip look!',
+      hint: 'Count the apples in each basket.',
+      choices: [
+        { id: 'left', label: 'This basket' },
+        { id: 'right', label: 'This basket' },
+      ],
+      answerId: 'right',
+      stopIndex: stop.index,
+      level,
+      visual: { kind: 'baskets', left: 2, right: Math.min(5, max), show },
+      look: 'maths',
+    };
+  }
+  if (op === 'order' || op === 'next_prev') {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip hop!', 'Hop to the next stone. Tap the number.', 3, {
+      kind: op === 'next_prev' ? 'number_line' : 'order',
+      ...(op === 'next_prev' ? { line: [1, 2, null, 4], max } : { stones: [1, 2, null] }),
+    } as CountVisual, rng, 1, max);
+  }
+  if (op === 'add') {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add!', 'Count them all. Tap the number.', 3, {
+      kind: 'add', a: 2, b: 1, show, tapCount: true,
+    }, rng, 1, max);
+  }
+  if (op === 'subtract') {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip take away!', 'See which apples leave. Tap the number.', 3, {
+      kind: 'subtract', a: 4, b: 1, show,
+    }, rng, 0, max);
+  }
+  if (op === 'missing_addend' || op === 'make_ten') {
+    const total = op === 'make_ten' ? 10 : 4;
+    const a = op === 'make_ten' ? 6 : 2;
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip find more!', 'Find the missing apples. Tap the number.', total - a, {
+      kind: 'missing', a, total, show,
+    }, rng, 1, Math.max(max, total));
+  }
+  if (op === 'add_sub') {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip add!', 'Ten and some more. Tap the number.', 12, {
+      kind: 'add_sub_20', a: 10, b: 2, op: 'add', show,
+    }, rng, 1, max);
+  }
+  if (op === 'share') {
+    return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip share!', 'Share them equally. Tap the number.', 2, {
+      kind: 'share', total: 4, friends: 2, show,
+    }, rng, 1, 8);
+  }
+  const count = Math.min(3, max);
+  return numberQuestion(stop, level, `teach-${stop.slug}`, 'Watch Pip count!', 'Tap each apple. Then tap the number.', count, {
+    kind: max > 10 ? 'double_ten' : max > 5 ? 'ten_frame' : 'group',
+    count,
+    show,
+    tapCount: true,
+    layout: 'row',
+  } as CountVisual, rng, 1, max);
+}
+
+export function countTeachQuestion(
+  stopIndex: number,
+  level: number,
+  rng: Rng = Math.random,
+  rules?: CountStopRules | Record<string, unknown>,
+): CountQuestion {
   const stop = countStopByIndex(stopIndex);
+  const merged = rulesOf(stop, rules);
+  if (!isSeedStop(stop)) return teachFromOp(stop, level, merged, rng);
   const show: CountShow = 'apples';
   const index = stop.index;
 
@@ -355,7 +444,130 @@ export function countTeachQuestion(stopIndex: number, level: number, rng: Rng = 
   }, rng, 1, 8);
 }
 
+function buildFromOp(stop: CountStopDef, level: number, rules: CountStopRules, rng: Rng): CountQuestion {
+  const show: CountShow = 'apples';
+  const op = rules.op || stop.rules.op || 'count';
+  const max = maxOf(rules, 10);
+  if (op === 'subitize') {
+    const count = level === 1 ? randInt(rng, 1, Math.min(3, max)) : randInt(rng, 1, Math.min(max, 6));
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Look quickly. Tap the number.', count, {
+      kind: 'quick',
+      count,
+      show: level === 3 ? 'dots' : 'apples',
+      hideAfterMs: rules.hide_after_ms ?? hideMsFor(level),
+      layout: count > 5 ? 'ten_frame' : 'dice',
+    }, rng, 1, Math.min(max, 6));
+  }
+  if (op === 'compare') {
+    const diff = level === 1 ? randInt(rng, 2, 3) : level === 2 ? 2 : 1;
+    let left = randInt(rng, 1, Math.max(1, max - diff));
+    let right = Math.min(max, left + diff);
+    if (rng() < 0.5) [left, right] = [right, left];
+    const askMore = level === 1 ? true : rng() < 0.5;
+    const word = askMore ? 'more' : 'fewer';
+    const answer = askMore ? (left > right ? 'left' : 'right') : left < right ? 'left' : 'right';
+    return {
+      key: `${stop.slug}-l${level}-${word}-${left}v${right}`,
+      prompt: `Which has ${word}?`,
+      hint: 'Count the apples in each basket.',
+      choices: [
+        { id: 'left', label: 'This basket' },
+        { id: 'right', label: 'This basket' },
+      ],
+      answerId: answer,
+      stopIndex: stop.index,
+      level,
+      visual: { kind: 'baskets', left, right, show },
+      look: 'maths',
+    };
+  }
+  if (op === 'order' || op === 'next_prev') {
+    const start = randInt(rng, 1, Math.max(1, max - 2));
+    const stones = [start, start + 1, null];
+    if (op === 'next_prev') {
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-gap-${start}`, 'What number is missing?', 'Hop along the stones. Tap the number.', start + 2, {
+        kind: 'number_line',
+        line: stones,
+        max,
+      }, rng, 1, max);
+    }
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${start}`, 'What comes next?', 'Hop to the next stone. Tap the number.', start + 2, {
+      kind: 'order',
+      stones,
+    }, rng, 1, max);
+  }
+  if (op === 'add') {
+    const a = randInt(rng, 1, Math.max(1, max - 1));
+    const b = randInt(rng, 1, Math.max(1, max - a));
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Count them all. Tap the number.', a + b, {
+      kind: 'add', a, b, show, tapCount: true, tenFrame: level === 3,
+    }, rng, 1, max);
+  }
+  if (op === 'subtract') {
+    const a = randInt(rng, 2, max);
+    const b = randInt(rng, 1, a - 1);
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}`, 'See which apples leave. Tap the number.', a - b, {
+      kind: 'subtract', a, b, show,
+    }, rng, 0, max);
+  }
+  if (op === 'missing_addend' || op === 'make_ten') {
+    const total = op === 'make_ten' ? 10 : randInt(rng, 3, max);
+    const a = randInt(rng, 1, total - 1);
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+?=${total}`, op === 'make_ten' ? 'How many more to make 10?' : 'How many more?', 'Find the missing apples. Tap the number.', total - a, {
+      kind: 'missing', a, total, show,
+    }, rng, 1, Math.max(max, total));
+  }
+  if (op === 'add_sub') {
+    const add = level < 3 || rng() < 0.5;
+    if (add) {
+      const a = randInt(rng, 1, Math.max(1, max - 1));
+      const b = randInt(rng, 1, Math.max(1, max - a));
+      return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}+${b}`, `${a} and ${b} more`, 'Count across. Tap the number.', a + b, {
+        kind: 'add_sub_20', a, b, op: 'add', show,
+      }, rng, 1, max);
+    }
+    const a = randInt(rng, 2, max);
+    const b = randInt(rng, 1, a - 1);
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${a}-${b}`, `${a} take away ${b}`, 'Take some away. Tap the number.', a - b, {
+      kind: 'add_sub_20', a, b, op: 'sub', show,
+    }, rng, 0, max);
+  }
+  if (op === 'share') {
+    const friends = friendsFor(level);
+    const each = randInt(rng, 1, Math.max(1, Math.floor(max / friends)));
+    const total = each * friends;
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${total}/${friends}`, `Share ${total} apples`, 'Share them equally. Tap the number.', each, {
+      kind: 'share', total, friends, show,
+    }, rng, 1, Math.max(each, 8));
+  }
+  const count = level === 1 ? randInt(rng, 1, Math.min(3, max)) : level === 2 ? randInt(rng, 2, Math.min(5, max)) : randInt(rng, 3, max);
+  const layout = level === 1 ? 'row' : level === 2 ? 'dice' : 'scatter';
+  if (max > 10) {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Ten and some more. Tap the number.', count, {
+      kind: 'double_ten',
+      count,
+      tapCount: true,
+    }, rng, 1, max);
+  }
+  if (max > 5) {
+    return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}`, 'How many apples?', 'Tap each apple. Then tap the number.', count, {
+      kind: 'ten_frame',
+      count,
+      show,
+      tapCount: true,
+    }, rng, 1, max);
+  }
+  return numberQuestion(stop, level, `${stop.slug}-l${level}-${count}-${layout}`, 'How many apples?', 'Tap each apple. Then tap the number.', count, {
+    kind: 'group',
+    count,
+    show,
+    tapCount: true,
+    layout,
+  }, rng, 1, max);
+}
+
 function buildQuestion(stop: CountStopDef, level: number, rules: CountStopRules, rng: Rng): CountQuestion {
+  if (!isSeedStop(stop)) return buildFromOp(stop, level, rules, rng);
   const show: CountShow = 'apples';
   const index = stop.index;
   void rules;

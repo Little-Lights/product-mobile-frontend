@@ -83,11 +83,19 @@ export async function getGameDetail(slug: string, childId: number, signal?: Abor
       signal,
     });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404 && slug === COUNT_WITH_PIP_SLUG) {
+    if (error instanceof ApiError && error.status === 404) {
       const seed = SEED_GAMES_CATALOG.topics.flatMap((topic) => topic.games).find((game) => game.slug === slug);
       if (!seed) throw error;
-      const progress = childId > 0 ? await readCountProgress(childId) : await readCountProgress(0);
-      return localCountDetail(progress, seed);
+      if (slug === COUNT_WITH_PIP_SLUG) {
+        const progress = childId > 0 ? await readCountProgress(childId) : await readCountProgress(0);
+        return localCountDetail(progress, seed);
+      }
+      return {
+        game: seed,
+        stops: [],
+        packs: [],
+        progress: { current_stop: 1, current_level: 1, completed_stops: [] },
+      };
     }
     throw error;
   }

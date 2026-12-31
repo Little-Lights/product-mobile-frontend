@@ -1,4 +1,4 @@
-import { COUNT_STOPS, countStopByIndex } from '@/features/games/lib/count-with-pip-stops';
+import { countStopByIndex, countStopCount } from '@/features/games/lib/count-with-pip-stops';
 
 /**
  * Count with Pip adaptive rules. Pure, so tests can run without device storage.
@@ -27,6 +27,7 @@ export function emptyCountProgress(): CountProgress {
 export function applyCountAdaptive(
   progress: CountProgress,
   correct: boolean,
+  totalStops = countStopCount(),
 ): { progress: CountProgress; level_changed: 'up' | 'down' | null; stop_opened: number | null } {
   const next: CountProgress = {
     ...progress,
@@ -36,7 +37,7 @@ export function applyCountAdaptive(
   let level_changed: 'up' | 'down' | null = null;
   let stop_opened: number | null = null;
   const lastLevel = countStopByIndex(next.current_stop).levels;
-  const totalStops = COUNT_STOPS.length;
+  const stopTotal = Math.max(1, totalStops);
 
   if (correct) {
     next.wrong_streak = 0;
@@ -50,7 +51,7 @@ export function applyCountAdaptive(
           next.completed_stops.push(next.current_stop);
           next.completed_stops.sort((a, b) => a - b);
         }
-        if (next.current_stop < totalStops) {
+        if (next.current_stop < stopTotal) {
           next.current_stop += 1;
           next.current_level = 1;
           stop_opened = next.current_stop;

@@ -1,3 +1,4 @@
+import { packRhymeFamilies } from '@/features/games/lib/game-packs';
 import { hasRealPicture } from '@/features/games/lib/word-art';
 
 /**
@@ -56,12 +57,21 @@ for (const [family, words] of Object.entries(RHYME_FAMILIES)) {
   }
 }
 
+export function liveRhymeFamilies(): Record<string, readonly string[]> {
+  return { ...RHYME_FAMILIES, ...packRhymeFamilies() };
+}
+
 export function rhymeFamilyOf(word: string): string | null {
-  return WORD_FAMILY.get(word) ?? null;
+  const seeded = WORD_FAMILY.get(word);
+  if (seeded) return seeded;
+  for (const [family, words] of Object.entries(packRhymeFamilies())) {
+    if (words.includes(word)) return family;
+  }
+  return null;
 }
 
 export function allRhymeWords(): string[] {
-  return [...WORD_FAMILY.keys()];
+  return [...new Set([...WORD_FAMILY.keys(), ...Object.values(packRhymeFamilies()).flat()])];
 }
 
 export function picturedTraps(cue: string): string[] {

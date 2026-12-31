@@ -1053,9 +1053,20 @@ export const gamesProgressSchema = z.strictObject({
   completed_stops: z.array(z.number().int()),
 });
 
+export const gamesPackSchema = z.strictObject({
+  id: z.number().int().positive(),
+  kind: z.string().min(1),
+  slug: z.string(),
+  title: z.string(),
+  parent_description: z.string(),
+  scope: z.string(),
+  payload: z.record(z.string(), z.unknown()),
+});
+
 export const gamesDetailSchema = z.strictObject({
   game: gamesCatalogGameSchema,
   stops: z.array(gamesStopSchema),
+  packs: z.array(gamesPackSchema).optional().default([]),
   progress: gamesProgressSchema,
 });
 

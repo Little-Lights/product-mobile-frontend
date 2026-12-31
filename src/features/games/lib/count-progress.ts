@@ -1,6 +1,6 @@
 import type { GamesDetail, GamesPath } from '@/api/schemas';
 import { applyCountAdaptive, emptyCountProgress, type CountProgress } from '@/features/games/lib/count-adaptive';
-import { COUNT_STOPS, COUNT_WITH_PIP_SLUG, countStopByIndex, progressLabelFor } from '@/features/games/lib/count-with-pip-stops';
+import { COUNT_WITH_PIP_SLUG, countStopByIndex, countStopCount, countStops, progressLabelFor } from '@/features/games/lib/count-with-pip-stops';
 import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
 
 /**
@@ -54,9 +54,9 @@ export function localCountPath(progress: CountProgress, gameName = 'Count with P
   const current = progress.current_stop;
   return {
     game_name: gameName,
-    total_stops: COUNT_STOPS.length,
+    total_stops: countStopCount(),
     done_count: completed.size,
-    stops: COUNT_STOPS.map((stop) => {
+    stops: countStops().map((stop) => {
       let state: 'done' | 'current' | 'next' | 'later' = 'later';
       if (completed.has(stop.index)) state = 'done';
       else if (stop.index === current) state = 'current';
@@ -78,7 +78,7 @@ export function localCountDetail(progress: CountProgress, game: GamesDetail['gam
       ...game,
       progress_label: progressLabelFor(progress.current_stop),
     },
-    stops: COUNT_STOPS.map((stop) => ({
+    stops: countStops().map((stop) => ({
       index: stop.index,
       slug: stop.slug,
       title: stop.title,
@@ -86,6 +86,7 @@ export function localCountDetail(progress: CountProgress, game: GamesDetail['gam
       levels: stop.levels,
       rules: { ...stop.rules },
     })),
+    packs: [],
     progress: {
       current_stop: progress.current_stop,
       current_level: progress.current_level,

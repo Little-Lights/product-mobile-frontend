@@ -38,13 +38,65 @@ export const COUNT_STOPS: CountStopDef[] = [
   { index: 11, slug: 'sharing', title: 'Fair sharing', parent_description: 'Shares a group equally with friends', levels: 3, rules: { op: 'share', max: 16, show: [...COUNT_SHOW] } },
 ];
 
+let liveStops: CountStopDef[] = COUNT_STOPS;
+
+function asShow(value: unknown): CountShow[] | string | undefined {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.filter((item): item is CountShow => item === 'apples' || item === 'dots' || item === 'numbers');
+  return undefined;
+}
+
+export function rememberCountStops(
+  stops: { index: number; slug: string; title: string; parent_description: string; levels: number; rules: Record<string, unknown> }[] | undefined,
+): void {
+  if (!stops?.length) {
+    liveStops = COUNT_STOPS;
+    return;
+  }
+  liveStops = stops.map((stop) => {
+    const local = COUNT_STOPS.find((row) => row.index === stop.index);
+    const rules = stop.rules ?? {};
+    return {
+      index: stop.index,
+      slug: stop.slug || local?.slug || `stop-${stop.index}`,
+      title: stop.title || local?.title || `Stop ${stop.index}`,
+      parent_description: stop.parent_description || local?.parent_description || '',
+      levels: stop.levels || local?.levels || 3,
+      rules: {
+        op: typeof rules.op === 'string' ? rules.op : local?.rules.op || 'count',
+        max: typeof rules.max === 'number' ? rules.max : local?.rules.max,
+        show: asShow(rules.show) ?? local?.rules.show,
+        hide_after_ms: typeof rules.hide_after_ms === 'number' ? rules.hide_after_ms : local?.rules.hide_after_ms,
+      },
+    };
+  });
+}
+
+export function countStops(): CountStopDef[] {
+  return liveStops;
+}
+
+export function countStopCount(): number {
+  return liveStops.length;
+}
+
 export function countStopByIndex(index: number): CountStopDef {
-  return COUNT_STOPS.find((stop) => stop.index === index) ?? COUNT_STOPS[0];
+  return (
+    liveStops.find((stop) => stop.index === index) ??
+    COUNT_STOPS.find((stop) => stop.index === index) ?? {
+      index,
+      slug: `stop-${index}`,
+      title: `Stop ${index}`,
+      parent_description: '',
+      levels: 3,
+      rules: { op: 'count', max: 10, show: [...COUNT_SHOW] },
+    }
+  );
 }
 
 export function progressLabelFor(stopIndex: number, title?: string): string {
   const stop = countStopByIndex(stopIndex);
-  return `${title || stop.title} · stop ${stop.index} of ${COUNT_STOPS.length}`;
+  return `${title || stop.title} · stop ${stop.index} of ${countStopCount()}`;
 }
 
 export function showForLevel(level: number, rules: CountStopRules): CountShow {

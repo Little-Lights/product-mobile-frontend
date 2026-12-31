@@ -42,7 +42,8 @@ import {
   generateCountQuestion,
   type CountQuestion,
 } from '@/features/games/lib/count-with-pip-generator';
-import { COUNT_WITH_PIP_SLUG, countStopByIndex } from '@/features/games/lib/count-with-pip-stops';
+import { COUNT_WITH_PIP_SLUG, countStopByIndex, rememberCountStops } from '@/features/games/lib/count-with-pip-stops';
+import { rememberGamePacks } from '@/features/games/lib/game-packs';
 import {
   isMazeQuestion,
   isOrderQuestion,
@@ -142,7 +143,7 @@ export function GameFrameScreen({
   const childName = activeChild?.name?.trim().split(/\s+/)[0] || 'friend';
   const catalog = useGamesCatalog(childId);
   const isCount = slug === COUNT_WITH_PIP_SLUG;
-  const detail = useGameDetail(isCount ? slug : '', childId);
+  const detail = useGameDetail(slug, childId);
   const catalogMatch = findCatalogGame(catalog.data, slug);
   const catalogGame = catalogMatch?.game ?? null;
   const topicSlug = catalogMatch?.topicSlug ?? null;
@@ -161,7 +162,11 @@ export function GameFrameScreen({
     () => (usesLessons ? wordsFromProgress(lessonProgress.data) : [...STARTER_WORDS]),
     [usesLessons, lessonProgress.data],
   );
-  const content = useMemo(() => (isCount ? COUNT_CONTENT : localGameContent(slug, lessonWords)), [isCount, slug, lessonWords]);
+  const packs = detail.data?.packs;
+  const content = useMemo(() => {
+    rememberGamePacks(packs);
+    return isCount ? COUNT_CONTENT : localGameContent(slug, lessonWords);
+  }, [isCount, slug, lessonWords, packs]);
 
   const [phase, setPhase] = useState<Phase>('start');
   const [index, setIndex] = useState(0);
@@ -245,6 +250,11 @@ export function GameFrameScreen({
   const isNextGame = slug === 'what-comes-next';
   const customPictureBoard = isRhymeGame || isFloatGame || isNextGame;
 
+  useEffect(() => {
+    if (isCount) rememberCountStops(detail.data?.stops);
+    rememberGamePacks(detail.data?.packs);
+  }, [detail.data, isCount]);
+
   const dealCountQuestion = (nextStop: number, nextLevel: number, phase: 'guided' | 'play') => {
     const rules = detail.data?.stops.find((row) => row.index === nextStop)?.rules;
     const next = generateCountQuestion(nextStop, nextLevel, rules, Math.random, usedKeys.current, lastCountKey.current);
@@ -263,7 +273,8 @@ export function GameFrameScreen({
     setCountPhase('teach');
     setTeachReady(false);
     setCountUnlocked(false);
-    setCountQuestion(countTeachQuestion(nextStop, nextLevel));
+    const rules = detail.data?.stops.find((row) => row.index === nextStop)?.rules;
+    setCountQuestion(countTeachQuestion(nextStop, nextLevel, Math.random, rules));
   };
 
   useEffect(() => {
@@ -345,7 +356,9 @@ export function GameFrameScreen({
 
   const start = async () => {
     if (catalog.isPending) return;
-    if (isCount && detail.isPending) return;
+    if (detail.isPending) return;
+    if (isCount) rememberCountStops(detail.data?.stops);
+    rememberGamePacks(detail.data?.packs);
     if (catalogNotLive) {
       setNotLive(true);
       return;
@@ -1275,7 +1288,7 @@ export function GameFrameScreen({
                   setCountPhase('teach');
                   setTeachReady(false);
                   setCountUnlocked(false);
-                  setCountQuestion(countTeachQuestion(playStop, playLevel));
+                  setCountQuestion(countTeachQuestion(playStop, playLevel, Math.random, detail.data?.stops.find((row) => row.index === playStop)?.rules));
                   setPaused(false);
                 }}
                 style={{ marginTop: 12, width: '100%', height: 48, borderRadius: 18, backgroundColor: '#FFF3D1', alignItems: 'center', justifyContent: 'center' }}>
