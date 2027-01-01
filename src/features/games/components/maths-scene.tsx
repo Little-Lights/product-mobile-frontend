@@ -3,17 +3,18 @@ import { View } from 'react-native';
 
 import type { MathsScene } from '@/features/games/lib/maths-games';
 import { gamesStarArt } from '@/features/games/lib/art';
-import { Text } from '@/theme/text';
+import { Quantity } from './quantity';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
-const pearArt = require('../../../../assets/images/games/item-pear.png');
-const bananaArt = require('../../../../assets/images/games/item-banana.png');
-const orangeArt = require('../../../../assets/images/games/item-orange.png');
-const milkArt = require('../../../../assets/images/games/item-milk.png');
-const flowerArt = require('../../../../assets/images/games/item-flower.png');
-const hatArt = require('../../../../assets/images/games/item-hat.png');
-const ballArt = require('../../../../assets/images/games/item-ball.png');
+const appleArt = require('../../../../assets/optimized/games/item-apple.webp');
+const pearArt = require('../../../../assets/optimized/games/item-pear.webp');
+const bananaArt = require('../../../../assets/optimized/games/item-banana.webp');
+const orangeArt = require('../../../../assets/optimized/games/item-orange.webp');
+const milkArt = require('../../../../assets/optimized/games/item-milk.webp');
+const flowerArt = require('../../../../assets/optimized/games/item-flower.webp');
+const hatArt = require('../../../../assets/optimized/games/item-hat.webp');
+const ballArt = require('../../../../assets/optimized/games/item-ball.webp');
 
 const SHOP_ART: Record<string, typeof appleArt> = {
   apple: appleArt,
@@ -82,7 +83,8 @@ function Stone({ value, empty, large }: { value?: number | null; empty?: boolean
     <View
       style={{
         width: size,
-        height: size,
+        minHeight: size,
+        paddingVertical: 6,
         borderRadius: size / 2,
         backgroundColor: empty ? '#F7F3EA' : '#E8D3B0',
         borderWidth: empty ? 2 : 0,
@@ -92,6 +94,7 @@ function Stone({ value, empty, large }: { value?: number | null; empty?: boolean
         justifyContent: 'center',
       }}>
       <Text style={{ ...geist('700'), fontSize: large ? 26 : 22, color: parent.color.ink }}>{empty ? '?' : value}</Text>
+      {value != null ? <Quantity value={value} width={38} /> : null}
     </View>
   );
 }
@@ -134,9 +137,9 @@ export function MathsSceneView({ scene }: { scene: MathsScene }) {
   if (scene.kind === 'missing') {
     return (
       <Stage>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, flexWrap: 'wrap' }}>
           {scene.line.map((value, index) => (
-            <Stone key={index} value={value} empty={value == null} large />
+            <Stone key={index} value={value} empty={value == null} />
           ))}
         </View>
       </Stage>
@@ -145,7 +148,7 @@ export function MathsSceneView({ scene }: { scene: MathsScene }) {
   if (scene.kind === 'hop') {
     return (
       <Stage>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, flexWrap: 'wrap' }}>
           {scene.stones.map((n) => (
             <Stone key={n} value={n === scene.land ? null : n} empty={n === scene.land} />
           ))}

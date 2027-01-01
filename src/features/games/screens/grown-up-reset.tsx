@@ -12,7 +12,7 @@ import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
-const lockArt = require('../../../../assets/images/games/priv-lock.png');
+const lockArt = require('../../../../assets/optimized/games/priv-lock.webp');
 
 const RESEND_SECONDS = 60;
 

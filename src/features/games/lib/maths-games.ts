@@ -187,10 +187,10 @@ const PICNIC_TREATS: PicnicTreat[] = ['apple', 'pear', 'berries', 'carrot', 'san
 const TREAT_WORD: Record<PicnicTreat, string> = {
   apple: 'apples',
   pear: 'pears',
-  berries: 'berries',
+  berries: 'baskets of berries',
   carrot: 'carrots',
   sandwich: 'sandwiches',
-  milk: 'cups of milk',
+  milk: 'glasses of milk',
 };
 
 function meadowStones(start: number, land: number, min: number, max: number): number[] {
@@ -271,7 +271,7 @@ function picnicQuestions(level: number): PickQuestion[] {
           rows.push(
             q(
               `picnic-l2-${treat}-${a}+${b}`,
-              `Pip brought ${a} ${TREAT_WORD[treat]} and Panda brought ${b}. How many altogether?`,
+              `Count the ${TREAT_WORD[treat]} on both plates.`,
               'Count both plates.',
               String(total),
               numbers(total, [total - 1, total + 1, a, b, total + 2], level),
@@ -292,7 +292,7 @@ function picnicQuestions(level: number): PickQuestion[] {
         rows.push(
           q(
             `picnic-l3-take-${treat}-${total}-${eaten}`,
-            `There were ${total} ${TREAT_WORD[treat]}. Pip ate ${eaten}. How many are left?`,
+            `There were ${total} ${TREAT_WORD[treat]}. Pip ${treat === 'milk' ? 'drank' : 'ate'} ${eaten}. How many are left?`,
             'See which treats are still on the blanket.',
             String(left),
             numbers(left, [left - 1, left + 1, total, eaten, left + 2], level),
@@ -333,7 +333,7 @@ function shareQuestions(level: number): PickQuestion[] {
       rows.push(
         q(
           `share-l${level}-${treat}-${total}`,
-          `${total} ${treat === 'berries' ? 'berries' : `${treat}s`} for ${friends} friends. How many does each friend get?`,
+          `${total} ${TREAT_WORD[treat]} for ${friends} friends. How many does each friend get?`,
           'Share them equally into the friend bowls.',
           String(each),
           numbers(each, [each - 1, each + 1, friends, each + 2], level),
@@ -404,7 +404,7 @@ function shopQuestions(level: number): PickQuestion[] {
             rows.push(
               q(
                 `shop-l2-${left}-${a}-${right}-${b}`,
-                `A ${left} and a ${right}. How many stars altogether?`,
+                `How many stars for the ${left} and the ${right}?`,
                 'Add the stars under both pictures.',
                 String(total),
                 numbers(total, [total - 1, total + 1, a, b, total + 2], level),

@@ -13,7 +13,7 @@ import { useChildFirstName } from '@/features/games/screens/games-tab';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
-const lockArt = require('../../../../assets/images/games/priv-lock.png');
+const lockArt = require('../../../../assets/optimized/games/priv-lock.webp');
 
 /** Settings > Grown-up code: change the code, reset it by email, change the default play time. */
 export function GrownUpCodeSettingsScreen() {

@@ -2,12 +2,14 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
 
-import { Text } from '@/theme/text';
+import { Quantity } from './quantity';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 /** Child-size answer tile: big Geist letters or numbers, gold highlight, never tiny type. */
 export function LargeTile({
   label,
+  quantity,
   art,
   highlight = false,
   dim = false,
@@ -18,6 +20,7 @@ export function LargeTile({
   children,
 }: {
   label: string;
+  quantity?: number;
   art?: ImageSource;
   highlight?: boolean;
   dim?: boolean;
@@ -35,7 +38,7 @@ export function LargeTile({
       disabled={disabled}
       onPress={onPress}
       style={{
-        minWidth: Math.max(68, minSize),
+        minWidth: quantity != null ? 110 : Math.max(68, minSize),
         minHeight: Math.max(68, minSize),
         paddingHorizontal: 14,
         paddingVertical: 10,
@@ -49,6 +52,7 @@ export function LargeTile({
         ...shadow('e1'),
       }}>
       {art ? <Image source={art} style={{ width: 56, height: 56 }} contentFit="contain" /> : null}
+      {quantity != null ? <Quantity value={quantity} /> : null}
       {children ?? (
         <Text style={{ ...geist('700'), fontSize: size, color: parent.color.ink, marginTop: art ? 4 : 0 }}>{label}</Text>
       )}

@@ -5,13 +5,13 @@ import { Pressable, View } from 'react-native';
 import { TraceEngine } from '@/features/games/components/trace-engine';
 import { gamesStarArt } from '@/features/games/lib/art';
 import { numberStrokes } from '@/features/games/lib/stroke-paths';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
-const flowerArt = require('../../../../assets/images/games/item-flower.png');
-const duckArt = require('../../../../assets/images/games/item-duck.png');
+const appleArt = require('../../../../assets/optimized/games/item-apple.webp');
+const flowerArt = require('../../../../assets/optimized/games/item-flower.webp');
+const duckArt = require('../../../../assets/optimized/games/item-duck.webp');
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 const OBJECTS = [
   { art: appleArt, label: 'Apple' },
@@ -26,6 +26,7 @@ export function TraceNumbersBoard({
   hintOn,
   paused,
   objectIndex = 0,
+  onPrompt,
   onComplete,
 }: {
   value: number;
@@ -33,6 +34,7 @@ export function TraceNumbersBoard({
   hintOn: boolean;
   paused: boolean;
   objectIndex?: number;
+  onPrompt: (line: string) => void;
   onComplete: () => void;
 }) {
   const [phase, setPhase] = useState<'trace' | 'count'>('trace');
@@ -54,18 +56,18 @@ export function TraceNumbersBoard({
           paddingHorizontal: 14,
           paddingVertical: 12,
         }}>
-        <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink }}>{`Count the ${object.label.toLowerCase()}s.`}</Text>
+        <Text style={{ ...geist('700'), fontSize: 28, color: parent.color.ink }}>{value}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 280 }}>
           {Array.from({ length: value }, (_, i) => (
             <Pressable
               key={i}
               accessibilityRole="button"
-              accessibilityLabel={object.label}
+              accessibilityLabel={`${object.label} ${i + 1}`}
               onPress={() => {
                 if (paused || i !== counted) return;
                 const next = counted + 1;
                 setCounted(next);
-                speak(WORDS[next] ?? String(next), { force: true });
+                speak(WORDS[next] ?? String(next));
                 if (next >= value) onComplete();
               }}
               style={{ alignItems: 'center' }}>
@@ -95,7 +97,7 @@ export function TraceNumbersBoard({
       hintOn={hintOn}
       paused={paused}
       onComplete={() => {
-        speak(`Now count the ${object.label.toLowerCase()}s.`, { force: true });
+        onPrompt(`Tap ${value === 1 ? 'the' : 'each'} ${object.label.toLowerCase()}.`);
         setPhase('count');
       }}
     />

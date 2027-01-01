@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
+const appleArt = require('../../../../assets/optimized/games/item-apple.webp');
 
 function BowlApples({ count }: { count: number }) {
   const size = count > 8 ? 16 : count > 6 ? 18 : 22;
@@ -33,13 +33,13 @@ function PaintedBowl({
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        width: 148,
+        width: 132,
         alignItems: 'center',
         opacity: dim ? 0.55 : 1,
       }}>
       <View
         style={{
-          width: 140,
+          width: 128,
           minHeight: 108,
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
@@ -114,7 +114,7 @@ export function BowlBoard({
         borderRadius: 24,
         borderWidth: 1,
         borderColor: '#E8D7B8',
-        paddingHorizontal: 12,
+        paddingHorizontal: 6,
         paddingVertical: 14,
         maxWidth: '100%',
       }}>
@@ -128,7 +128,7 @@ export function BowlBoard({
               count={side === 'left' ? left : right}
               highlight={highlight}
               dim={dim}
-              label={side === 'left' ? 'This bowl' : 'That bowl'}
+              label={`${side} bowl, ${side === 'left' ? left : right} apples`}
               onPress={() => {
                 if (paused || solved) return;
                 onPick(side);

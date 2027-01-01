@@ -14,7 +14,7 @@ import { isVisibleTopicSlug, visibleGames } from '@/features/games/lib/visible-c
 import { useChildFirstName, type PickedGame } from '@/features/games/screens/games-tab';
 import { useSession } from '@/providers/session-provider';
 import { useGamePath, useGamesCatalog } from '@/queries/use-games';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 

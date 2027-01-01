@@ -11,15 +11,15 @@ import {
   type CountVisual,
 } from '@/features/games/lib/count-with-pip-generator';
 import type { CountShow } from '@/features/games/lib/count-with-pip-stops';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
-const pipArt = require('../../../../assets/images/games/item-fox.png');
-const pandaArt = require('../../../../assets/images/games/panda-cheering.png');
-const bunnyArt = require('../../../../assets/images/games/item-bunny.png');
-const bearArt = require('../../../../assets/images/games/item-bear.png');
+const appleArt = require('../../../../assets/optimized/games/item-apple.webp');
+const pipArt = require('../../../../assets/optimized/games/item-fox.webp');
+const pandaArt = require('../../../../assets/optimized/games/panda-cheering.webp');
+const bunnyArt = require('../../../../assets/optimized/games/item-bunny.webp');
+const bearArt = require('../../../../assets/optimized/games/item-bear.webp');
 
 const FRIENDS = [pipArt, pandaArt, bunnyArt, bearArt];
 
@@ -91,7 +91,8 @@ function AppleButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={done ? `Apple ${index + 1}` : 'Apple'}
+      disabled={!tapEnabled || faded}
+      accessibilityLabel={`Apple ${index + 1}${done ? ', counted' : next ? ', next' : ''}`}
       onPress={() => {
         if (faded) return;
         onTap(index);
@@ -253,9 +254,10 @@ function TenFrame({
               <Pressable
                 key={col}
                 accessibilityRole="button"
-                accessibilityLabel={filled ? 'Apple' : 'Empty space'}
+                disabled={!tapEnabled || !filled || faded}
+                accessibilityLabel={filled ? `Apple ${index + 1}${next ? ', next' : ''}` : 'Empty space'}
                 onPress={() => {
-                  if (faded) return;
+                  if (!tapEnabled || !filled || faded) return;
                   onTap(index);
                 }}
                 style={{
@@ -386,6 +388,7 @@ function Basket({
     <View
       style={{
         width: 132,
+        maxWidth: '100%',
         minHeight: 112,
         borderRadius: 22,
         backgroundColor: '#FFF8EC',
@@ -395,6 +398,7 @@ function Basket({
         justifyContent: 'center',
         padding: 8,
       }}>
+      <View pointerEvents={tapEnabled ? 'auto' : 'none'}>
       <Group
         count={count}
         show={show}
@@ -402,6 +406,7 @@ function Basket({
         counted={Math.max(0, counted - offset)}
         onTap={(index) => onTap(offset + index)}
       />
+      </View>
     </View>
   );
 }
@@ -431,7 +436,7 @@ export function CountVisualView({
   const [replay, setReplay] = useState(0);
   const [teachDone, setTeachDone] = useState(false);
   const hideAfterMs = visual.kind === 'quick' ? visual.hideAfterMs : 0;
-  const tapEnabled = mode === 'play' || mode === 'guided';
+  const tapEnabled = !paused && (mode === 'play' || mode === 'guided');
   const ringAll = (mode === 'teach' && teachDone) || (mode === 'guided' && counted >= tapTarget && tapTarget > 0);
   const countCompleteRef = useRef(onCountComplete);
   const teachReadyRef = useRef(onTeachReady);
@@ -456,7 +461,7 @@ export function CountVisualView({
     if (tapTarget <= 0) {
       const t = setTimeout(() => {
         setTeachDone(true);
-        speak(countCardinalitySpeech(visual, answerId ?? ''), { force: true });
+        speak(countCardinalitySpeech(visual, answerId ?? ''));
         teachReadyRef.current?.();
       }, COUNT_TEACH_PROMPT_MS);
       return () => clearTimeout(t);
@@ -464,7 +469,7 @@ export function CountVisualView({
     if (counted >= tapTarget) {
       const t = setTimeout(() => {
         setTeachDone(true);
-        speak(countCardinalitySpeech(visual, answerId ?? ''), { force: true });
+        speak(countCardinalitySpeech(visual, answerId ?? ''));
         teachReadyRef.current?.();
       }, COUNT_TEACH_MS);
       return () => clearTimeout(t);
@@ -472,19 +477,16 @@ export function CountVisualView({
     const t = setTimeout(() => {
       const next = counted + 1;
       setCounted(next);
-      speak(numberWord(next), { force: true });
+      speak(numberWord(next));
     }, firstBeat);
     return () => clearTimeout(t);
   }, [mode, paused, visual, hidden, counted, tapTarget, answerId]);
 
   const handleTap = (index: number) => {
-    if (!tapEnabled) return;
-    if (mode === 'guided' && index !== counted) return;
-    if (mode === 'play' && index !== counted) return;
-    if (index !== counted) return;
+    if (!tapEnabled || index !== counted) return;
     const nextCount = counted + 1;
     setCounted(nextCount);
-    speak(numberWord(nextCount), { force: true });
+    speak(numberWord(nextCount));
     if (nextCount >= tapTarget && tapTarget > 0) onCountComplete?.();
   };
 
@@ -581,7 +583,7 @@ export function CountVisualView({
             <Pressable
               key={side}
               accessibilityRole="button"
-              accessibilityLabel={side === 'left' ? 'Left basket' : 'Right basket'}
+              accessibilityLabel={`${side} basket with ${side === 'left' ? visual.left : visual.right} apples`}
               onPress={() => {
                 if (mode === 'teach') return;
                 if (mode === 'guided' && counted < tapTarget) return;
@@ -597,7 +599,7 @@ export function CountVisualView({
                 show={visual.show}
                 counted={counted}
                 offset={side === 'left' ? 0 : visual.left}
-                tapEnabled={tapEnabled}
+                tapEnabled={mode === 'guided' && counted < tapTarget}
                 ringAll={ringAll}
                 onTap={handleTap}
               />
@@ -712,7 +714,7 @@ export function CountVisualView({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-              <Image source={FRIENDS[i % FRIENDS.length]} style={{ width: 36, height: 36 }} contentFit="contain" />
+              <Image accessible accessibilityLabel={`Friend ${i + 1}`} source={FRIENDS[i % FRIENDS.length]} style={{ width: 36, height: 36 }} contentFit="contain" />
               <Text style={{ ...geist('700'), fontSize: 20, color: '#C4922A' }}>?</Text>
             </View>
           ))}

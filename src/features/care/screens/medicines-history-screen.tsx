@@ -9,10 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
-import { careArt } from '@/features/care/lib/art';
 import { HeaderBack, LighthouseHeader, WhiteCard } from '@/features/care/components/lighthouse-parts';
-import { useLighthouse } from '@/features/care/stores/lighthouse-store';
 import { DoseWarningDialog } from '@/features/care/components/medicines-dialogs';
+import { careArt } from '@/features/care/lib/art';
+import { useLighthouse } from '@/features/care/stores/lighthouse-store';
 import {
   activeMedicines,
   contactPhone,
@@ -32,8 +32,8 @@ import {
   type DoseSafety,
   type Medicine,
 } from '@/features/care/stores/medicines-store';
-import { useOnline } from '@/queries/use-online';
 import { useSession } from '@/providers/session-provider';
+import { useOnline } from '@/queries/use-online';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
@@ -299,6 +299,7 @@ function EarlierDoseSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginBottom: 12 }}>Log an earlier dose</Text>
+      {medicines.length === 0 ? <Text variant="small" style={{ marginBottom: 12 }}>Add a medicine before logging a dose.</Text> : null}
       <View style={{ gap: 8 }}>
         {medicines.map((medicine) => {
           const on = selected?.id === medicine.id;

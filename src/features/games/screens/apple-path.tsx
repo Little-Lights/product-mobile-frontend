@@ -13,12 +13,12 @@ import { topicBackground } from '@/features/games/lib/topic-bg';
 import type { GameFrameFocus } from '@/features/games/screens/game-frame';
 import { useSession } from '@/providers/session-provider';
 import { useGamePath, useStarsToday } from '@/queries/use-games';
-import { speak, stopSpeaking } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak, stopSpeaking } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
-const pipPointing = require('../../../../assets/images/games/pip-pointing.png');
+const appleArt = require('../../../../assets/optimized/games/item-apple.webp');
+const pipPointing = require('../../../../assets/optimized/games/pip-pointing.webp');
 
 export function ApplePathScreen({
   focus,
@@ -46,7 +46,7 @@ export function ApplePathScreen({
   useEffect(() => {
     void readLocalStarsToday(childId).then((row) => setLocalEarned(row.earned));
     void readCountProgress(childId).then((progress) => setLocalStops(localCountPath(progress).stops));
-    speak("Pip's Apple Path. Tap the apple that is open.", { force: true });
+    speak("Pip's Apple Path. Tap the apple that is open.");
     return () => stopSpeaking();
   }, [childId]);
 

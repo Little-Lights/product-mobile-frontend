@@ -3,8 +3,8 @@ import { Animated, Pressable, View } from 'react-native';
 
 import { WordPicture } from '@/features/games/components/word-picture';
 import type { OrderQuestion } from '@/features/games/lib/game-content';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 export function WordBuilderBoard({
@@ -40,7 +40,7 @@ export function WordBuilderBoard({
   };
 
   const sayWord = () => {
-    if (!paused) speak(`Build the word ${word.toUpperCase()}!`, { force: true });
+    if (!paused) speak(`Build the word ${word}!`, { force: true });
   };
 
   const place = (id: string) => {
@@ -52,7 +52,7 @@ export function WordBuilderBoard({
     setUsed(nextUsed);
     if (nextPlaced.some((slot) => slot == null)) return;
 
-    const wrong = nextPlaced.flatMap((slot, index) => (slot === question.order[index] ? [] : [index]));
+    const wrong = nextPlaced.flatMap((slot, index) => (question.choices.find(choice => choice.id === slot)?.label === word[index] ? [] : [index]));
     if (wrong.length === 0) {
       setSolved(true);
       onComplete();
@@ -61,7 +61,7 @@ export function WordBuilderBoard({
     setWrongSlots(wrong);
     bumpShake();
     const spelled = word.split('').join(' - ').toUpperCase();
-    speak(`Listen: ${spelled}!`, { force: true });
+    speak(`Listen: ${spelled}!`);
     onWrong();
     setTimeout(() => {
       setPlaced((rows) => rows.map((slot, index) => (wrong.includes(index) ? null : slot)));
@@ -71,7 +71,7 @@ export function WordBuilderBoard({
   };
 
   const undo = () => {
-    if (paused || solved || used.length === 0) return;
+    if (paused || solved || wrongSlots.length || used.length === 0) return;
     const last = used[used.length - 1]!;
     setUsed((rows) => rows.slice(0, -1));
     setPlaced((rows) => {
@@ -106,7 +106,7 @@ export function WordBuilderBoard({
               <Animated.View
                 key={`slot-${index}`}
                 style={{
-                  width: 60,
+                  width: 53,
                   height: 64,
                   borderRadius: 14,
                   alignItems: 'center',
@@ -120,12 +120,13 @@ export function WordBuilderBoard({
               </Animated.View>
             );
           })}
+        </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Undo"
             onPress={undo}
             style={{
-              height: 36,
+              height: 46, marginTop: 6,
               paddingHorizontal: 12,
               borderRadius: 18,
               backgroundColor: '#FFFDF8',
@@ -136,12 +137,11 @@ export function WordBuilderBoard({
             }}>
             <Text style={{ ...geist('700'), fontSize: 14, color: parent.color.ink }}>Undo</Text>
           </Pressable>
-        </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
         {question.choices.map((choice) => {
           const taken = used.includes(choice.id);
-          const highlight = hintOn && choice.id === question.order[nextEmpty];
+          const highlight = hintOn && !taken && choice.label === word[nextEmpty];
           return (
             <Pressable
               key={choice.id}
@@ -150,7 +150,7 @@ export function WordBuilderBoard({
               disabled={paused || taken || solved}
               onPress={() => place(choice.id)}
               style={{
-                width: 64,
+                width: 50,
                 height: 64,
                 borderRadius: 16,
                 alignItems: 'center',

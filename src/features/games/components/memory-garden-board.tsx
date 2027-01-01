@@ -1,16 +1,14 @@
-import { Image } from 'expo-image';
-import { useAudioPlayer } from 'expo-audio';
+import { GameImage as Image } from './game-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
 
 import type { PairsQuestion } from '@/features/games/lib/game-content';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, shadow } from '@/theme/tokens';
 
-const leafBack = require('../../../../assets/images/games/garden-leaf-back.png');
-const chime = require('../../../../assets/sounds/match-chime.wav');
+const leafBack = require('../../../../assets/optimized/games/garden-leaf-back.webp');
 
 function shuffleCards<T>(items: T[]): T[] {
   const next = [...items];
@@ -122,15 +120,15 @@ export function MemoryGardenBoard({
   const [matched, setMatched] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
   const busy = useRef(false);
-  const player = useAudioPlayer(chime);
   const totalPairs = question.cards.length / 2;
   const unmatched = cards.filter((card) => !matched.includes(card.pairId));
   const hintPair = unmatched[0]?.pairId ?? null;
   const sixteen = cards.length >= 16;
   const twelve = cards.length >= 12;
-  const cardSize = sixteen ? 74 : twelve ? 78 : 108;
+  const { width } = useWindowDimensions();
+  const cardSize = twelve ? Math.min(78, Math.floor((width - 70) / 4)) : 108;
   const gap = sixteen ? 8 : 10;
-  const artSize = sixteen ? 40 : twelve ? 44 : 64;
+  const artSize = Math.min(cardSize - 26, twelve ? 42 : 64);
 
   useEffect(() => {
     return () => {
@@ -141,7 +139,7 @@ export function MemoryGardenBoard({
   const tap = (cardId: string, pairId: string, label: string) => {
     if (paused || locked || busy.current) return;
     if (matched.includes(pairId) || open.includes(cardId)) return;
-    speak(label, { force: true });
+    speak(label);
     if (open.length === 0) {
       setOpen([cardId]);
       return;
@@ -156,8 +154,6 @@ export function MemoryGardenBoard({
       setMatched(nextMatched);
       setOpen([]);
       busy.current = false;
-      player.seekTo(0);
-      player.play();
       onMatch(nextMatched.length, totalPairs);
       return;
     }
@@ -180,7 +176,7 @@ export function MemoryGardenBoard({
           <Text style={{ ...geist('700'), fontSize: 14, color: '#8A5A00' }}>Moves: {moves}</Text>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap, maxWidth: sixteen ? 328 : 340 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap, width: twelve ? 4 * cardSize + gap * 3 : 226 }}>
         {cards.map((card) => {
           const faceUp = matched.includes(card.pairId) || open.includes(card.id);
           const matchedCard = matched.includes(card.pairId);

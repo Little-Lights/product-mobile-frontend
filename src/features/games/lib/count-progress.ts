@@ -33,7 +33,7 @@ export async function writeCountProgress(childId: number, progress: CountProgres
 /** Pause-menu Easier / Harder for Count with Pip. Does not touch game-level.ts. */
 export async function writeCountLevel(childId: number, level: number): Promise<CountProgress> {
   const current = await readCountProgress(childId);
-  const next = { ...current, current_level: Math.max(1, Math.min(3, level)) };
+  const next = { ...current, current_level: Math.max(1, Math.min(3, level)), correct_streak: 0, wrong_streak: 0 };
   await writeCountProgress(childId, next);
   return next;
 }
@@ -100,6 +100,7 @@ export async function recordLocalCountAnswer(
   correct: boolean,
   usedHint: boolean,
   stopIndex?: number,
+  roundComplete?: boolean,
 ): Promise<{ progress: CountProgress; level_changed: 'up' | 'down' | null; stop_opened: number | null }> {
   const current = await readCountProgress(childId);
   // Replaying an earlier (or later) stop must not move the current stop, level or streaks.
@@ -110,7 +111,7 @@ export async function recordLocalCountAnswer(
     ...current,
     recent: [...current.recent, { correct, used_hint: usedHint }].slice(-10),
   };
-  const result = applyCountAdaptive(withRecent, correct);
+  const result = applyCountAdaptive(withRecent, correct, countStopCount(), roundComplete);
   await writeCountProgress(childId, result.progress);
   return result;
 }

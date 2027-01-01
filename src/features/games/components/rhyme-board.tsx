@@ -1,10 +1,10 @@
-import { Image } from 'expo-image';
+import { GameImage as Image } from './game-image';
 import { Pressable, View } from 'react-native';
 
 import type { PickQuestion } from '@/features/games/lib/game-content';
-import { wordPng } from '@/features/games/lib/word-art';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { wordImage } from '@/features/games/lib/word-art';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 export function RhymeBoard({
@@ -44,7 +44,7 @@ export function RhymeBoard({
           onPress={() => {
             if (!paused && cue) speak(cue, { force: true });
           }}>
-          {wordPng(cue) ? <Image source={wordPng(cue)!} style={{ width: 112, height: 112 }} contentFit="contain" /> : null}
+          {wordImage(cue) ? <Image source={wordImage(cue)!} style={{ width: 112, height: 112 }} contentFit="contain" /> : null}
         </Pressable>
         <Text style={{ ...geist('700'), fontSize: 28, color: parent.color.ink, marginTop: 4 }}>{cue}</Text>
       </View>
@@ -66,7 +66,7 @@ export function RhymeBoard({
                 if (!paused) speak(choice.label, { force: true });
               }}
               style={{
-                width: 92,
+                width: 124,
                 minHeight: 108,
                 borderRadius: 20,
                 backgroundColor: '#FFFFFF',
@@ -78,7 +78,7 @@ export function RhymeBoard({
                 opacity: dim ? 0.55 : 1,
                 ...shadow('e1'),
               }}>
-              {wordPng(choice.id) ? <Image source={wordPng(choice.id)!} style={{ width: 64, height: 64 }} contentFit="contain" /> : null}
+              {wordImage(choice.id) ? <Image source={wordImage(choice.id)!} style={{ width: 84, height: 84 }} contentFit="contain" /> : null}
               <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink, marginTop: 4 }}>{choice.label}</Text>
             </Pressable>
           );

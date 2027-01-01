@@ -12,7 +12,7 @@ import { gameIsPlayable } from '@/features/games/lib/local-play';
 import { visibleGames, visibleTopics } from '@/features/games/lib/visible-catalog';
 import { useSession } from '@/providers/session-provider';
 import { useGamePath, useGamesCatalog } from '@/queries/use-games';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 import { firstWord } from '@/utils/name';
@@ -96,9 +96,7 @@ export function GamesTab() {
                         key={game.slug}
                         game={game}
                         width={100}
-                        onPress={() =>
-                          router.push({ pathname: '/learn/games/[topic]', params: { topic: 'picture-world' } } as unknown as Href)
-                        }
+                        onPress={() => setPicked({ game, topicName: topic.name })}
                       />
                     ) : (
                       <GameCard
@@ -151,7 +149,11 @@ export function GamesTab() {
             params: { slug: game.slug, topic: picked?.topicName ?? '' },
           } as unknown as Href);
         }}
-        onSeePath={(game) => {
+        onLearnPictures={(game) => {
+          setPicked(null);
+          router.push({ pathname: '/learn/picture/[slug]', params: { slug: game.slug } } as unknown as Href);
+        }}
+        onSeePath={() => {
           setPicked(null);
           router.push('/learn/count-path' as Href);
         }}

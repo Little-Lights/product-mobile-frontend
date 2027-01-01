@@ -54,14 +54,14 @@ export function PhotoPickSheet({
           overflow: 'hidden',
         }}>
         <PhotoRow
-          art={require('../../../../assets/images/ico-camera.png')}
+          art={require('../../../../assets/optimized/ico-camera.webp')}
           disc="#E5EEF6"
           title="Take a photo"
           detail="Use the camera"
           onPress={onTake}
         />
         <PhotoRow
-          art={require('../../../../assets/images/ico-folder.png')}
+          art={require('../../../../assets/optimized/ico-folder.webp')}
           disc="#FCF1D9"
           title="Choose from gallery"
           detail="A photo already on this phone"

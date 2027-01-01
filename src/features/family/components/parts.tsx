@@ -7,21 +7,21 @@ import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 export const art = {
-  family: require('../../../../assets/images/family/family.png'),
-  hold: require('../../../../assets/images/family/holdhands.png'),
-  speech: require('../../../../assets/images/family/speech.png'),
-  school: require('../../../../assets/images/family/school.png'),
-  calendar: require('../../../../assets/images/family/calendar.png'),
-  sticker: require('../../../../assets/images/family/sticker.png'),
-  note: require('../../../../assets/images/family/note.png'),
-  passport: require('../../../../assets/images/family/passport.png'),
-  folder: require('../../../../assets/images/family/folder.png'),
-  bell: require('../../../../assets/images/family/bell.png'),
-  link: require('../../../../assets/images/family/link.png'),
-  mail: require('../../../../assets/images/family/mail.png'),
-  day: require('../../../../assets/images/family/day.png'),
-  lessons: require('../../../../assets/images/family/lessons.png'),
-  wins: require('../../../../assets/images/family/sticker.png'),
+  family: require('../../../../assets/optimized/ico-family.webp'),
+  hold: require('../../../../assets/optimized/family/holdhands.webp'),
+  speech: require('../../../../assets/optimized/day/speech.webp'),
+  school: require('../../../../assets/optimized/family/school.webp'),
+  calendar: require('../../../../assets/optimized/day/calendar.webp'),
+  sticker: require('../../../../assets/optimized/add/sticker.webp'),
+  note: require('../../../../assets/optimized/add/note.webp'),
+  passport: require('../../../../assets/optimized/care/passport.webp'),
+  folder: require('../../../../assets/optimized/ico-folder.webp'),
+  bell: require('../../../../assets/optimized/family/bell.webp'),
+  link: require('../../../../assets/optimized/family/link.webp'),
+  mail: require('../../../../assets/optimized/ico-mail.webp'),
+  day: require('../../../../assets/optimized/family/day.webp'),
+  lessons: require('../../../../assets/optimized/family/lessons.webp'),
+  wins: require('../../../../assets/optimized/add/sticker.webp'),
 } as const;
 
 export function Art({ source, size }: { source: ImageSource; size: number }) {

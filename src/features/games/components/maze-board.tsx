@@ -1,15 +1,15 @@
 import { Image } from 'expo-image';
 import { useCallback, useMemo, useState } from 'react';
-import { Animated, PanResponder, Pressable, View } from 'react-native';
+import { Animated, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { bfsPath, canWalk } from '@/features/games/lib/maze-generator';
 import type { MazeCell, MazeQuestion } from '@/features/games/lib/game-content';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const pip = require('../../../../assets/images/games/item-fox.png');
-const panda = require('../../../../assets/images/games/panda-cheering.png');
+const pip = require('../../../../assets/optimized/games/item-fox.webp');
+const panda = require('../../../../assets/optimized/games/panda-cheering.webp');
 
 function keyOf(cell: MazeCell): string {
   return `${cell.x},${cell.y}`;
@@ -49,7 +49,8 @@ export function MazeBoard({
   onComplete: () => void;
 }) {
   const size = question.cols;
-  const cell = Math.floor(320 / size);
+  const { width, height } = useWindowDimensions();
+  const cell = Math.floor(Math.min(width - 48, height * .36, 320) / size);
   const [here, setHere] = useState(question.start);
   const [visited, setVisited] = useState<string[]>([keyOf(question.start)]);
   const [shake] = useState(() => new Animated.Value(0));
@@ -103,8 +104,8 @@ export function MazeBoard({
       <View
         {...pan.panHandlers}
         style={{
-          width: cell * size,
-          height: cell * size,
+          width: cell * size + 6,
+          height: cell * size + 6,
           backgroundColor: '#F6E7C8',
           borderRadius: 16,
           overflow: 'hidden',
@@ -137,10 +138,10 @@ export function MazeBoard({
                   {walked && !onPip && !onGoal ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#C4922A' }} /> : null}
                   {onPip ? (
                     <Animated.View style={{ transform: [{ translateX: shake }] }}>
-                      <Image source={pip} style={{ width: cell - 8, height: cell - 8 }} contentFit="contain" />
+                      <Image accessible accessibilityLabel={`Pip, row ${y+1}, column ${x+1}`} source={pip} style={{ width: cell - 8, height: cell - 8 }} contentFit="contain" />
                     </Animated.View>
                   ) : null}
-                  {!onPip && onGoal ? <Image source={panda} style={{ width: cell - 8, height: cell - 8 }} contentFit="contain" /> : null}
+                  {!onPip && onGoal ? <Image accessible accessibilityLabel={`Panda, row ${y+1}, column ${x+1}`} source={panda} style={{ width: cell - 8, height: cell - 8 }} contentFit="contain" /> : null}
                 </View>
               );
             })}

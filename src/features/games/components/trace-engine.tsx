@@ -1,299 +1,145 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
-import Svg, { Circle, G, Path, Polygon, Text as SvgText } from 'react-native-svg';
+import { useRef, useState } from 'react';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
-import type { Stroke, StrokePoint } from '@/features/games/lib/stroke-paths';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
-import { geist, parent } from '@/theme/tokens';
+import type { Stroke, StrokePoint } from '../lib/stroke-paths';
+import { Text } from '@/features/games/components/game-text';
+import { geist } from '@/theme/tokens';
 
-const SIZE = 280;
-const HIT_START = 36;
-const HIT_CORRIDOR = 36;
-const COVER = 0.85;
-
-function distPx(a: StrokePoint, b: StrokePoint): number {
-  const dx = (a.x - b.x) * SIZE;
-  const dy = (a.y - b.y) * SIZE;
-  return Math.sqrt(dx * dx + dy * dy);
+function path(points: Stroke) {
+  return points.map(({ x, y }, i) => `${i ? 'L' : 'M'}${x * 280} ${y * 280}`).join(' ');
 }
 
-function pathD(stroke: Stroke): string {
-  return stroke.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x * SIZE} ${point.y * SIZE}`).join(' ');
-}
+const button = { borderRadius: 18, paddingHorizontal: 16, minHeight: 48, justifyContent: 'center' as const };
+const caption = { ...geist('700'), fontSize: 16, color: '#244D40' };
+type Ink = { points: Stroke; color: string };
 
-function inkD(points: StrokePoint[]): string {
-  if (points.length === 0) return '';
-  return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x * SIZE} ${point.y * SIZE}`).join(' ');
-}
-
-function tangentAt(stroke: Stroke, index: number): number {
-  const from = stroke[Math.max(0, index - 1)] ?? stroke[0];
-  const to = stroke[Math.min(stroke.length - 1, index + 1)] ?? stroke[stroke.length - 1];
-  return Math.atan2((to.y - from.y) * SIZE, (to.x - from.x) * SIZE);
-}
-
-function chevron(cx: number, cy: number, angle: number): string {
-  const size = 8;
-  const tipX = cx + Math.cos(angle) * size;
-  const tipY = cy + Math.sin(angle) * size;
-  const leftX = cx + Math.cos(angle + 2.5) * size;
-  const leftY = cy + Math.sin(angle + 2.5) * size;
-  const rightX = cx + Math.cos(angle - 2.5) * size;
-  const rightY = cy + Math.sin(angle - 2.5) * size;
-  return `${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}`;
-}
-
-export function TraceEngine({
-  strokes,
-  label,
-  guide = 'full',
-  hintOn,
-  paused,
-  onComplete,
-}: {
+export function TraceEngine({ strokes, label, guide = 'full', hintOn, paused, onComplete, onDecorate }: {
   strokes: Stroke[];
   label: string;
   guide?: 'full' | 'light' | 'minimal';
   hintOn: boolean;
   paused: boolean;
   onComplete: () => void;
+  onDecorate?: () => void;
 }) {
-  const [strokeIndex, setStrokeIndex] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [sparkle, setSparkle] = useState(false);
-  const [drawn, setDrawn] = useState<StrokePoint[][]>([]);
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(width - 48, Math.max(212, height * .36), 354);
+  const [index, setIndex] = useState(0);
+  const [position, setPosition] = useState(0);
+  const [ink, setInk] = useState<Ink[]>([]);
+  const [color, setColor] = useState('#DB5737');
+  const cursor = useRef(0);
   const drawing = useRef(false);
-  const covered = useRef(new Set<number>([0]));
-  const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [pulse] = useState(() => new Animated.Value(1));
-  const active = useMemo(() => strokes[strokeIndex] ?? strokes[0] ?? [], [strokes, strokeIndex]);
+  const finished = useRef(false);
+  const active = strokes[index];
+  const decorating = !active && !!onDecorate;
+  const point = active?.[position];
+  const showGuide = hintOn || guide === 'full';
+  const distance = (a: StrokePoint, b: StrokePoint) => Math.hypot(a.x - b.x, a.y - b.y) * size;
+  const normalize = (x: number, y: number) => ({ x: x / size, y: y / size });
 
-  const bumpIdle = () => {
-    if (idle.current) clearTimeout(idle.current);
-    idle.current = setTimeout(() => {
-      speak('Start at the green dot and follow the path.', { force: true });
-    }, 2800);
-  };
-
-  useEffect(() => {
-    bumpIdle();
-    return () => {
-      if (idle.current) clearTimeout(idle.current);
-    };
-  }, [strokeIndex]);
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.18, duration: 520, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 520, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse, strokeIndex]);
-
-  const reset = () => {
-    setStrokeIndex(0);
-    setProgress(0);
-    setSparkle(false);
-    setDrawn([]);
-    drawing.current = false;
-    covered.current = new Set([0]);
-  };
-
-  const finishStroke = () => {
-    setSparkle(true);
-    speak('Yes!', { force: true });
-    setDrawn((rows) => {
-      const next = [...rows];
-      next[strokeIndex] = active;
-      return next;
-    });
-    if (strokeIndex + 1 >= strokes.length) {
-      onComplete();
+  function advance(next: number) {
+    if (paused || !active || finished.current) return;
+    if (next < active.length - 1) {
+      cursor.current = next;
+      setPosition(next);
       return;
     }
-    setTimeout(() => {
-      setStrokeIndex((value) => value + 1);
-      setProgress(0);
-      setSparkle(false);
-      drawing.current = false;
-      covered.current = new Set([0]);
-    }, 420);
-  };
-
-  const pointFromEvent = (x: number, y: number): StrokePoint => ({ x: x / SIZE, y: y / SIZE });
-
-  const onGrant = (x: number, y: number) => {
-    if (paused || active.length === 0) return;
-    bumpIdle();
-    const point = pointFromEvent(x, y);
-    const anchor = progress === 0 ? active[0] : active[progress];
-    if (!anchor || distPx(point, anchor) > HIT_START) return;
-    drawing.current = true;
-  };
-
-  const onMove = (x: number, y: number) => {
-    if (paused || !drawing.current || active.length === 0) return;
-    bumpIdle();
-    const point = pointFromEvent(x, y);
-    const from = progress;
-    const limit = Math.min(from + 3, active.length - 1);
-    let next = from;
-    for (let i = from; i <= limit; i += 1) {
-      if (distPx(point, active[i]) <= HIT_CORRIDOR) next = i;
+    drawing.current = false;
+    cursor.current = 0;
+    setPosition(0);
+    setIndex(index + 1);
+    if (index + 1 === strokes.length) {
+      finished.current = true;
+      if (onDecorate) onDecorate();
+      else onComplete();
     }
-    if (next > from) {
-      for (let i = from; i <= next; i += 1) covered.current.add(i);
-      setProgress(next);
+  }
+
+  function begin(p: StrokePoint) {
+    if (paused) return;
+    if (decorating) {
+      drawing.current = true;
+      setInk(rows => [...rows.slice(-79), { points: [p], color }]);
+    } else if (point && distance(p, point) <= 36) {
+      drawing.current = true;
+      advance(position + 1);
     }
-    setDrawn((rows) => {
-      const copy = [...rows];
-      copy[strokeIndex] = [...(copy[strokeIndex] ?? []), point];
-      return copy;
-    });
-    const coverage = covered.current.size / active.length;
-    if (next >= active.length - 2 && coverage >= COVER) finishStroke();
-  };
+  }
 
-  const trackWidth = guide === 'full' ? 28 : guide === 'light' ? 18 : 10;
-  const showArrows = guide !== 'minimal';
-  const arrowAt = [Math.floor(active.length * 0.35), Math.floor(active.length * 0.7)].filter((index) => index > 0 && index < active.length);
+  function move(p: StrokePoint) {
+    if (paused || !drawing.current) return;
+    if (decorating) {
+      setInk(rows => {
+        const last = rows[rows.length - 1];
+        if (!last || last.points.length >= 600 || distance(last.points[last.points.length - 1], p) < 2) return rows;
+        return [...rows.slice(0, -1), { ...last, points: [...last.points, p] }];
+      });
+      return;
+    }
+    // Only accept nearby points ahead on this stroke, so loops cannot skip to the end.
+    let best = cursor.current;
+    let nearest = distance(p, active[best]);
+    for (let i = best + 1; i < Math.min(active.length, cursor.current + 7); i++) {
+      const d = distance(p, active[i]);
+      if (d < nearest) {
+        nearest = d;
+        best = i;
+      }
+    }
+    if (best > cursor.current && nearest <= (showGuide ? 38 : 28)) advance(best);
+  }
 
+  const stop = () => { drawing.current = false; };
   return (
-    <View style={{ alignItems: 'center' }}>
-      <View
+    <View style={{ alignItems: 'center', gap: 10, marginTop: 10 }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={decorating ? `Draw on your ${label}` : `${label}, stroke ${Math.min(index + 1, strokes.length)} of ${strokes.length}`}
         onStartShouldSetResponder={() => !paused}
-        onMoveShouldSetResponder={() => !paused}
-        onResponderGrant={(event) => onGrant(event.nativeEvent.locationX, event.nativeEvent.locationY)}
-        onResponderMove={(event) => onMove(event.nativeEvent.locationX, event.nativeEvent.locationY)}
-        onResponderRelease={() => {
-          drawing.current = false;
-        }}
-        style={{
-          alignSelf: 'center',
-          marginTop: 12,
-          width: SIZE,
-          height: SIZE,
-          borderRadius: 24,
-          backgroundColor: '#FFF8EA',
-          borderWidth: 6,
-          borderColor: '#C4A574',
-          overflow: 'hidden',
-        }}>
-        <Text style={{ position: 'absolute', top: 8, alignSelf: 'center', ...geist('700'), fontSize: 18, color: parent.color.ink2 }}>{label}</Text>
-        <Svg width={SIZE} height={SIZE}>
-          {strokes.map((stroke, index) => (
-            <Path
-              key={`track-${index}`}
-              d={pathD(stroke)}
-              stroke={index < strokeIndex ? '#E8C56A' : guide === 'minimal' ? '#F3E4C4' : '#F0D7A8'}
-              strokeWidth={trackWidth}
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity={guide === 'minimal' && index !== strokeIndex && index > strokeIndex ? 0.35 : 1}
-            />
-          ))}
-          {drawn.map((points, index) =>
-            points.length > 1 ? (
-              <Path
-                key={`ink-${index}`}
-                d={inkD(points)}
-                stroke={index < strokeIndex || (index === strokeIndex && sparkle) ? '#E2A23B' : '#E9854A'}
-                strokeWidth={14}
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ) : null,
-          )}
-          {showArrows
-            ? arrowAt.map((index) => {
-                const point = active[index];
-                if (!point) return null;
-                return <Polygon key={`arrow-${index}`} points={chevron(point.x * SIZE, point.y * SIZE, tangentAt(active, index))} fill="#C4922A" />;
-              })
-            : null}
-          {strokes.map((stroke, index) => {
-            const start = stroke[0];
-            if (!start) return null;
-            const done = index < strokeIndex;
-            const current = index === strokeIndex;
-            return (
-              <G key={`dot-${index}`}>
-                <Circle
-                  cx={start.x * SIZE}
-                  cy={start.y * SIZE}
-                  r={current ? 13 : 11}
-                  fill={done ? '#E2A23B' : current ? '#2F8F56' : '#F4E6CC'}
-                  stroke={current ? '#FFFFFF' : '#C4A574'}
-                  strokeWidth={2}
-                />
-                {done ? (
-                  <Path
-                    d={`M ${start.x * SIZE - 5} ${start.y * SIZE} L ${start.x * SIZE - 1} ${start.y * SIZE + 4} L ${start.x * SIZE + 6} ${start.y * SIZE - 4}`}
-                    stroke="#FFFFFF"
-                    strokeWidth={2.4}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                ) : (
-                  <SvgText
-                    x={start.x * SIZE}
-                    y={start.y * SIZE + 4}
-                    fill={current ? '#FFFFFF' : '#3A2A18'}
-                    fontSize="12"
-                    fontWeight="700"
-                    textAnchor="middle">
-                    {String(index + 1)}
-                  </SvgText>
-                )}
-              </G>
-            );
-          })}
-          {hintOn && active[progress] ? (
-            <Circle cx={active[progress].x * SIZE} cy={active[progress].y * SIZE} r={14} fill="#F5C66B" opacity={0.9} />
-          ) : null}
-          {sparkle && active[active.length - 1] ? (
-            <Circle cx={active[active.length - 1].x * SIZE} cy={active[active.length - 1].y * SIZE} r={16} fill="#F5C66B" />
-          ) : null}
-        </Svg>
-        <Animated.View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: ((strokes[strokeIndex]?.[0]?.x ?? 0) * SIZE) - 13,
-            top: ((strokes[strokeIndex]?.[0]?.y ?? 0) * SIZE) - 13,
-            width: 26,
-            height: 26,
-            borderRadius: 13,
-            transform: [{ scale: pulse }],
-            borderWidth: 2,
-            borderColor: 'rgba(47,143,86,0.35)',
-          }}
-        />
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={({ nativeEvent: e }) => begin(normalize(e.locationX, e.locationY))}
+        onResponderMove={({ nativeEvent: e }) => move(normalize(e.locationX, e.locationY))}
+        onResponderTerminate={stop} onResponderRelease={stop}
+        style={{ width: size, height: size, borderRadius: 26, overflow: 'hidden', backgroundColor: '#FFFDF7', touchAction: 'none' }}>
+        <View pointerEvents="none">
+          <Svg width={size} height={size} viewBox="0 0 280 280">
+            {strokes.map((stroke, i) => (
+              <Path key={i} d={path(stroke)} stroke={i < index ? '#24775E' : i === index ? '#D6B37E' : '#EDE3D0'}
+                strokeWidth={i < index ? 10 : showGuide ? 24 : guide === 'light' ? 16 : 9}
+                fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            ))}
+            {point && position > 0 ? <Path d={path(active.slice(0, position + 1))} stroke="#24775E" strokeWidth={11}
+              fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+            {point ? <>
+              <Circle cx={active[active.length - 1].x * 280} cy={active[active.length - 1].y * 280} r={9} fill="#A9542C" />
+              {active.slice(position + 1, position + 6).map((p, i) => (
+                <Circle key={i} cx={p.x * 280} cy={p.y * 280} r={4} fill="#876338" />
+              ))}
+              <Circle cx={point.x * 280} cy={point.y * 280} r={14} fill="#238155" stroke="#fff" strokeWidth={3} />
+            </> : null}
+            {ink.map((line, i) => line.points.length === 1
+              ? <Circle key={i} cx={line.points[0].x * 280} cy={line.points[0].y * 280} r={7} fill={line.color} />
+              : <Path key={i} d={path(line.points)} stroke={line.color} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
+          </Svg>
+        </View>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Try again"
-        onPress={reset}
-        style={{
-          marginTop: 10,
-          height: 40,
-          paddingHorizontal: 18,
-          borderRadius: 20,
-          backgroundColor: '#FFFDF8',
-          borderWidth: 1,
-          borderColor: '#E8D7B8',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Text style={{ ...geist('700'), fontSize: 15, color: parent.color.ink }}>Try again</Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {decorating ? <>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change ink colour"
+            onPress={() => setColor(color === '#DB5737' ? '#4C64BD' : '#DB5737')}
+            style={[button, { backgroundColor: color }]}><Text style={{ ...caption, color: 'white' }}>✎</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Undo last mark" onPress={() => setInk(rows => rows.slice(0,-1))}
+            style={[button, { backgroundColor: '#fff' }]}><Text style={caption}>↶ Undo</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Finish drawing" disabled={!ink.length || paused} onPress={onComplete}
+            style={[button, { backgroundColor: ink.length ? '#CBEEDC' : '#EEE' }]}><Text style={caption}>✓ Done</Text></Pressable>
+        </> : <>
+          <Pressable accessibilityRole="button" disabled={paused || !point} onPress={() => { cursor.current = 0; setPosition(0); setIndex(0); }}
+            style={[button, { backgroundColor: '#fff' }]}><Text style={caption}>↶ Reset</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Trace the next part" disabled={paused || !point}
+            onPress={() => advance(position + Math.ceil(active.length / 4))}
+            style={[button, { backgroundColor: '#CBEEDC' }]}><Text style={caption}>Trace  →</Text></Pressable>
+        </>}
+      </View>
     </View>
   );
 }

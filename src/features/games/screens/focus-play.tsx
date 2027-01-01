@@ -21,13 +21,13 @@ import { useSession } from '@/providers/session-provider';
 import { keys } from '@/queries/keys';
 import { useGamesCatalog } from '@/queries/use-games';
 import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
-import { speak, stopSpeaking } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak, stopSpeaking } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
-const pipFoxHand = require('../../../../assets/images/games/pip-fox-hand.png');
-const pipCheering = require('../../../../assets/images/games/pip-cheering.png');
-const pandaCheering = require('../../../../assets/images/games/panda-cheering.png');
+const pipFoxHand = require('../../../../assets/optimized/games/pip-fox-hand.webp');
+const pipCheering = require('../../../../assets/optimized/games/pip-cheering.webp');
+const pandaCheering = require('../../../../assets/optimized/games/panda-cheering.webp');
 
 const GUIDED_TIP_KEY = 'll.games.guidedAccessTipSeen';
 const WARNING_MS = 2 * 60 * 1000;
@@ -166,10 +166,10 @@ export function FocusPlayScreen({ slug, minutes }: { slug: string; minutes: stri
       setTimeUp(true);
       setOverlay('timesUp');
       stopSpeaking();
-      speak(`Great playing, ${childName}! Time to give the phone back.`, { force: true });
+      speak(`Great playing, ${childName}! Time to give the phone back.`);
     } else if (left <= WARNING_MS && plannedMinutes > 2 && !warning) {
       setWarning(true);
-      speak('2 more minutes!', { force: true });
+      speak('2 more minutes!');
     }
   }, [now, plannedMinutes, timeUp, warning, childName]);
 
@@ -192,8 +192,8 @@ export function FocusPlayScreen({ slug, minutes }: { slug: string; minutes: stri
   }, []);
 
   const focus: GameFrameFocus = useMemo(
-    () => ({ locked: true, plannedMinutes, onGrownUp: askGrownUp, onSession, onStars, warning: warning && !timeUp }),
-    [plannedMinutes, askGrownUp, onSession, onStars, warning, timeUp],
+    () => ({ locked: true, plannedMinutes, onGrownUp: askGrownUp, onSession, onStars, warning: warning && !timeUp, suspended: overlay !== 'none' || guidedTip }),
+    [plannedMinutes, askGrownUp, onSession, onStars, warning, timeUp, overlay, guidedTip],
   );
 
   // Count with Pip shows the map first. Start the lock timer at handover.

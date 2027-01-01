@@ -28,6 +28,7 @@ export const REST_WAVE_SLUGS = [
   'what-comes-next',
   'trace-numbers',
   'trace-shapes',
+  'draw-with-pip',
 ] as const;
 
 export function isMathsWaveSlug(slug: string | null | undefined): boolean {
@@ -48,7 +49,6 @@ export function comingSoonLocalPlay(slug: string, status: string | undefined): b
   return isPictureWorldSlug(slug) || isMathsWaveSlug(slug) || isRestWaveSlug(slug);
 }
 
-/** Kept so older call sites stay safe. No kept game is always-local. */
 export function alwaysLocalPlay(_slug: string): boolean {
   return false;
 }

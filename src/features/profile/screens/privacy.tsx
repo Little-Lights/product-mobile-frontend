@@ -182,10 +182,10 @@ export function PrivacyScreen() {
             <Image
               source={
                 label === 'Encrypted'
-                  ? require('../../../../assets/images/ico-encrypt.png')
+                  ? require('../../../../assets/optimized/ico-encrypt.webp')
                   : label === 'Never sold'
-                    ? require('../../../../assets/images/ico-notsold.png')
-                    : require('../../../../assets/images/ico-noads.png')
+                    ? require('../../../../assets/optimized/ico-notsold.webp')
+                    : require('../../../../assets/optimized/ico-noads.webp')
               }
               style={{ width: 18, height: 18 }}
               contentFit="contain"
@@ -200,7 +200,7 @@ export function PrivacyScreen() {
           title="Download everything"
           detail="Notes, documents, passport, Journey"
           last
-          leading={<Image source={require('../../../../assets/images/profile/v12-screens-ico-export.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/profile/v12-screens-ico-export.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => void download()}
         />
       </List>
@@ -215,7 +215,7 @@ export function PrivacyScreen() {
           title="Shared with others"
           detail={shared || undefined}
           last
-          leading={<Image source={require('../../../../assets/images/profile/v12-screens-ico-eye.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/profile/v12-screens-ico-eye.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => router.push('/(tabs)/family' as Href)}
         />
       </List>
@@ -274,7 +274,7 @@ export function PrivacyScreen() {
           title={`Delete ${childName}'s things`}
           detail={`${words.cap} profile, notes, documents, Journey`}
           danger
-          leading={<Image source={require('../../../../assets/images/ico-delete.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/ico-delete.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={activeChild ? () => setConfirmChild(true) : undefined}
         />
         <InfoRow
@@ -282,7 +282,7 @@ export function PrivacyScreen() {
           detail="Everything, for every child"
           danger
           last
-          leading={<Image source={require('../../../../assets/images/ico-delete.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/ico-delete.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => setDeletingAccount(true)}
         />
       </List>

@@ -19,17 +19,17 @@ export const ink2 = parent.color.ink2;
 export const ink3 = parent.color.ink3;
 
 export const art = {
-  day: require('../../../../assets/images/onboarding/ico-u-day.png'),
-  shares: require('../../../../assets/images/onboarding/ico-u-shares.png'),
-  calm: require('../../../../assets/images/onboarding/ico-u-calm.png'),
-  invite: require('../../../../assets/images/onboarding/ico-u-invite.png'),
-  lessons: require('../../../../assets/images/onboarding/ico-a-talk.png'),
-  notes: require('../../../../assets/images/onboarding/ico-note.png'),
-  folder: require('../../../../assets/images/ico-folder.png'),
-  family: require('../../../../assets/images/ico-family.png'),
-  clock: require('../../../../assets/images/onboarding/ico-clock.png'),
-  sent: require('../../../../assets/images/onboarding/ico-u-sent.png'),
-  mail: require('../../../../assets/images/ico-mail.png'),
+  day: require('../../../../assets/optimized/family/day.webp'),
+  shares: require('../../../../assets/optimized/onboarding/ico-u-shares.webp'),
+  calm: require('../../../../assets/optimized/onboarding/ico-u-calm.webp'),
+  invite: require('../../../../assets/optimized/onboarding/ico-u-invite.webp'),
+  lessons: require('../../../../assets/optimized/family/lessons.webp'),
+  notes: require('../../../../assets/optimized/add/note.webp'),
+  folder: require('../../../../assets/optimized/ico-folder.webp'),
+  family: require('../../../../assets/optimized/ico-family.webp'),
+  clock: require('../../../../assets/optimized/onboarding/ico-clock.webp'),
+  sent: require('../../../../assets/optimized/onboarding/ico-u-sent.webp'),
+  mail: require('../../../../assets/optimized/ico-mail.webp'),
 } as const;
 
 export type ArtId = keyof typeof art;

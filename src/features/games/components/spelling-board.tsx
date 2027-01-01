@@ -4,8 +4,8 @@ import { Animated, Pressable, View } from 'react-native';
 import { LargeTile } from '@/features/games/components/large-tile';
 import { WordPicture } from '@/features/games/components/word-picture';
 import type { PickQuestion } from '@/features/games/lib/game-content';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
 function titleWord(word: string): string {

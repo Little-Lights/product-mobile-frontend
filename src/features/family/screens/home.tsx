@@ -413,7 +413,7 @@ export function FamilyHome() {
             borderColor: parent.color.border,
           }}>
           <Image
-            source={require('../../../../assets/images/rewards/r-park.png')}
+            source={require('../../../../assets/optimized/rewards/r-park.webp')}
             style={{ width: 38, height: 38, borderRadius: 12 }}
             contentFit="cover"
           />

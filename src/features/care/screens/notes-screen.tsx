@@ -11,8 +11,9 @@ import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
+import { Segmented, WhiteCard } from '@/features/care/components/lighthouse-parts';
+import { CarePageHeader, SheetTopBar } from '@/features/care/components/page-header';
 import { isCarer, useCareAccess } from '@/features/care/lib/carer-access';
-import { WhiteCard, Segmented } from '@/features/care/components/lighthouse-parts';
 import {
   addCareNote,
   NOTE_TAGS,
@@ -25,7 +26,6 @@ import {
   type NoteTag,
   type NoteVisibility,
 } from '@/features/care/stores/notes-store';
-import { CarePageHeader, SheetTopBar } from '@/features/care/components/page-header';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
@@ -43,7 +43,10 @@ export function NotesScreen() {
   const name = firstWord(activeChild?.name) || 'Child';
   const author = firstWord(me?.profile.name) || 'Parent';
   const [query, setQuery] = useState('');
-  const [sheet, setSheet] = useState<CareNote | 'new' | null>(null);
+  // Keep the form mounted during exit; each opening gets a fresh session.
+  const [sheetState, setSheetState] = useState<{ value: CareNote | 'new' | null; open: boolean; session: number }>({ value: null, open: false, session: 0 });
+  const sheet = sheetState.value;
+  const setSheet = (next: CareNote | 'new' | null) => setSheetState((previous) => next === null ? { ...previous, open: false } : { value: next, open: true, session: previous.session + 1 });
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/care'));
 
@@ -149,7 +152,8 @@ export function NotesScreen() {
       </View>
 
       <NoteSheet
-        visible={Boolean(sheet)}
+        key={sheetState.session}
+        visible={sheetState.open}
         childName={name}
         editing={editing}
         onClose={() => setSheet(null)}
@@ -197,7 +201,7 @@ function NoteSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <NoteSheetBody
-        key={editing?.id ?? (visible ? 'new' : 'closed')}
+        key={editing?.id ?? 'new'}
         childName={childName}
         editing={editing}
         onClose={onClose}

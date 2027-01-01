@@ -26,7 +26,7 @@ import { getSkill } from '@/api/endpoints/learning';
 import { keys } from '@/queries/keys';
 import { useGamesCatalog } from '@/queries/use-games';
 import { useQuery } from '@tanstack/react-query';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 function first(value: string | string[] | undefined): string {

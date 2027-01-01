@@ -7,13 +7,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { TextField } from '@/components/ui/text-field';
 import { Segmented, WhiteCard } from '@/features/care/components/lighthouse-parts';
+import { RemoveMedicineDialog } from '@/features/care/components/medicines-dialogs';
 import { lighthouseTitle } from '@/features/care/stores/lighthouse-store';
 import {
   newMedicineId,
   type Medicine,
   type ScheduleType,
 } from '@/features/care/stores/medicines-store';
-import { RemoveMedicineDialog } from '@/features/care/components/medicines-dialogs';
 import { Toggle } from '@/features/together/components/together-toggle';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
@@ -89,13 +89,15 @@ export function MedicineSheet({
   onRemove?: (medicine: Medicine) => void;
 }) {
   const [draft, setDraft] = useState(() => draftFrom(medicine));
+  const [attemptedSave, setAttemptedSave] = useState(false);
   const [pickingTime, setPickingTime] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const name = firstWord(child?.name) || 'Child';
   const editing = Boolean(medicine);
 
   const save = () => {
-    if (!child || !draft.name.trim() || !draft.dose.trim()) return;
+    if (!child) return;
+    if (!draft.name.trim() || !draft.dose.trim()) { setAttemptedSave(true); return; }
     const max = Math.max(1, Number.parseInt(draft.maxIn24h, 10) || 1);
     onSave({
       id: medicine?.id ?? newMedicineId(),
@@ -143,6 +145,7 @@ export function MedicineSheet({
 
         <WhiteCard>
           <View style={{ padding: 14, gap: 12 }}>
+            {attemptedSave && (!draft.name.trim() || !draft.dose.trim()) ? <Text variant="small">Enter a medicine name and dose.</Text> : null}
             <TextField label="Medicine name" value={draft.name} onChangeText={(value) => setDraft((current) => ({ ...current, name: value }))} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}>

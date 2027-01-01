@@ -59,6 +59,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "optimize:art": "npm exec --yes --package=sharp@0.34.5 -- node scripts/optimize-art.cjs",
+    "test:games": "node scripts/test-games.cjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

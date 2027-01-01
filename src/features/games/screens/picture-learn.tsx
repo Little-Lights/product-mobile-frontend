@@ -1,4 +1,5 @@
-import { Image, ImageBackground } from 'expo-image';
+import { ImageBackground } from 'expo-image';
+import { GameImage as Image } from '../components/game-image';
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
@@ -7,12 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/icon';
 import { pictureTopic, type PictureItem } from '@/features/games/lib/picture-world';
 import { topicBackground } from '@/features/games/lib/topic-bg';
-import { speak, stopSpeaking } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak, stopSpeaking } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 
-const pipFoxHand = require('../../../../assets/images/games/pip-fox-hand.png');
+const pipFoxHand = require('../../../../assets/optimized/games/pip-fox-hand.webp');
 
 /**
  * Picture World Learn: swipe through pictures while Pip says each name.
@@ -28,13 +29,10 @@ export function PictureLearnScreen({ slug }: { slug: string }) {
   const [paused, setPaused] = useState(false);
   const width = layout.width;
 
-  const item = topic?.items[index] ?? null;
-
   useEffect(() => {
-    if (!item || paused) return;
-    speak(item.speak, { force: true });
+    if (!paused) scroller.current?.scrollTo({ x: index * width, animated: false });
     return () => stopSpeaking();
-  }, [item, paused]);
+  }, [index, width, paused]);
 
   const goTo = (next: number) => {
     if (!topic) return;
@@ -183,7 +181,7 @@ function LearnCard({
     <View style={{ backgroundColor: '#FFFFFF', borderRadius: 28, padding: 18, minHeight: 260, maxWidth: '100%', ...shadow('e1') }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Hear the name"
+        accessibilityLabel={`Hear ${item.name}`}
         onPress={onSpeak}
         style={{ position: 'absolute', top: 14, right: 14, width: 42, height: 42, borderRadius: 21, backgroundColor: '#FFF6DF', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}>
         <Icon name="sound-on" size={18} color={parent.color.ink} />
@@ -194,11 +192,11 @@ function LearnCard({
           <Text style={{ ...geist('700'), fontSize: 72, lineHeight: 80, color: '#C45A2A' }}>
             {item.letter} {item.letter?.toLowerCase()}
           </Text>
-          <Text style={{ ...geist('600'), fontSize: 18, color: parent.color.ink2, marginTop: 4 }}>{item.letter} is for...</Text>
+          <Text style={{ ...geist('600'), fontSize: 18, color: parent.color.ink2, marginTop: 4 }}>{item.letter === 'X' ? 'Fox ends with X' : `${item.letter} is for…`}</Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18, flexWrap: 'wrap', justifyContent: 'center' }}>
             {(item.examples ?? []).map((example) => (
-              <View key={example.name} style={{ width: 84, alignItems: 'center', backgroundColor: '#F7F3EA', borderRadius: 16, paddingVertical: 10 }}>
-                {example.art ? <Image source={example.art} style={{ width: 52, height: 52 }} contentFit="contain" /> : null}
+              <View key={example.name} style={{ width: 76, alignItems: 'center', backgroundColor: '#F7F3EA', borderRadius: 16, paddingVertical: 10 }}>
+                {example.art ? <Image accessible accessibilityLabel={example.name} source={example.art} style={{ width: 52, height: 52 }} contentFit="contain" /> : null}
                 <Text numberOfLines={2} style={{ ...geist('600'), fontSize: 13, color: parent.color.ink, marginTop: 6, textAlign: 'center' }}>{example.name}</Text>
               </View>
             ))}
@@ -210,7 +208,7 @@ function LearnCard({
             <Text style={{ ...geist('700'), fontSize: 64, color: '#2E6B3A' }}>{item.count}</Text>
             <Text style={{ ...geist('700'), fontSize: 28, color: parent.color.ink }}>{item.name}</Text>
           </View>
-          <View style={{ marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 240 }}>
+          <View accessible accessibilityLabel={`${item.count} apples`} style={{ marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 240 }}>
             {Array.from({ length: item.count ?? 0 }, (_, n) => (
               <Image key={n} source={item.art} style={{ width: 36, height: 36 }} contentFit="contain" />
             ))}
@@ -219,9 +217,9 @@ function LearnCard({
       ) : (
         <View style={{ alignItems: 'center', paddingTop: 18 }}>
           {item.color ? (
-            <View style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: item.color }} />
+            <View accessible accessibilityLabel={item.name} style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: item.color }} />
           ) : item.art ? (
-            <Image source={item.art} style={{ width: 150, height: 150 }} contentFit="contain" />
+            <Image accessible accessibilityLabel={item.name} source={item.art} style={{ width: 150, height: 150 }} contentFit="contain" />
           ) : null}
           <Text style={{ ...geist('700'), fontSize: 34, color: parent.color.ink, marginTop: 12 }}>{item.name}</Text>
           {item.letter ? (

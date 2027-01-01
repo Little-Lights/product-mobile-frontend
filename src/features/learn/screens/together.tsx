@@ -1,33 +1,33 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
-import { useRouter, type Href } from 'expo-router';
 import { speak, stopSpeaking } from '@/shared/speech';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Image } from 'expo-image';
+import { useRouter, type Href } from 'expo-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { getStep } from '@/api/endpoints/games';
-import { createNote } from '@/api/endpoints/notes';
 import { getSkill } from '@/api/endpoints/learning';
+import { createNote } from '@/api/endpoints/notes';
 import { ApiError, isOffline, messageFor } from '@/api/errors';
 import type { SkillStep } from '@/api/schemas';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { IconButton } from '@/components/ui/top-bar';
 import { ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
-import { LessonQuiz } from '@/features/learn/screens/lesson-quiz';
+import { IconButton } from '@/components/ui/top-bar';
 import { LessonVideo } from '@/features/learn/components/lesson-video';
 import { LearnEnter, LearnPop, useLearnPresence, useLearnSheetMotion } from '@/features/learn/components/motion';
+import { LessonQuiz } from '@/features/learn/screens/lesson-quiz';
 import { helpChoiceArt } from '@/features/today/lib/art';
 import { himselfLabel, localIsoDate } from '@/features/today/lib/format';
 import { Toggle } from '@/features/together/components/together-toggle';
 import { enqueue, queuedAt } from '@/offline/queue';
+import { useSession } from '@/providers/session-provider';
 import { keys } from '@/queries/keys';
 import { useOnline } from '@/queries/use-online';
-import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { fontFamily, geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
@@ -176,6 +176,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [talking, setTalking] = useState(false);
+  const [failedStills, setFailedStills] = useState<string[]>([]);
   const posted = useRef({ note: false, win: false });
   const howOpen = view === 'how';
   const howMounted = useLearnPresence(howOpen);
@@ -739,7 +740,7 @@ export function LessonTogether({ skillId }: { skillId: number }) {
   const line = stepName(step);
   const spoken = stepSay(step);
   const photo = mediaUrl(step.thumbnail_url);
-  const still = photo ?? picture;
+  const still = [photo, picture].find((uri) => uri && !failedStills.includes(uri));
   const clip = still ? null : mediaUrl(step.video_url);
   return frame(
     <>
@@ -765,13 +766,14 @@ export function LessonTogether({ skillId }: { skillId: number }) {
           {still ? (
             <Image
               source={{ uri: still }}
+              onError={() => setFailedStills((current) => still ? [...current, still] : current)}
               style={{ width: '100%', height: '100%' }}
               contentFit="contain"
               accessibilityLabel={line || lesson.title}
             />
           ) : clip ? (
             <LessonVideo key={clip} uri={clip} autoPlay controls={false} loop fit="contain" paused={talking} />
-          ) : null}
+          ) : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}><Text variant="small">Picture unavailable</Text></View>}
         </View>
         <Text
           accessibilityRole="header"

@@ -1,12 +1,11 @@
-import { Image } from 'expo-image';
+import { GameImage as Image } from './game-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { TraceEngine } from '@/features/games/components/trace-engine';
 import type { TraceQuestion } from '@/features/games/lib/game-content';
 import { letterStrokes } from '@/features/games/lib/stroke-paths';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
 /** Trace a letter with stroke order, a green start dot, and painted ink. */
@@ -14,11 +13,13 @@ export function TraceBoard({
   question,
   hintOn,
   paused,
+  onPrompt,
   onComplete,
 }: {
   question: TraceQuestion;
   hintOn: boolean;
   paused: boolean;
+  onPrompt: (line: string) => void;
   onComplete: () => void;
 }) {
   const letters = question.letters && question.letters.length > 0 ? question.letters : [question.letter];
@@ -28,7 +29,7 @@ export function TraceBoard({
   const strokes = letters.length > 1 ? letterStrokes(current) : question.strokes && question.strokes.length > 0 ? question.strokes : letterStrokes(question.letter);
   const pictureWord = question.word;
   const cheer =
-    pictureWord && question.letter.length === 1
+    question.letter.toUpperCase() === 'X' ? 'Fox ends with X!' : pictureWord && question.letter.length === 1 && !question.letters
       ? `${question.letter.toUpperCase()} is for ${pictureWord}!`
       : pictureWord
         ? `Yes! ${pictureWord}!`
@@ -40,7 +41,7 @@ export function TraceBoard({
       return;
     }
     setCelebrate(true);
-    speak(cheer, { force: true });
+    onPrompt(cheer);
   };
 
   if (celebrate) {
@@ -58,7 +59,7 @@ export function TraceBoard({
           alignItems: 'center',
           minWidth: 240,
         }}>
-        {question.picture ? <Image source={question.picture} style={{ width: 120, height: 120 }} contentFit="contain" /> : null}
+        {question.picture ? <Image accessible accessibilityLabel={question.word} source={question.picture} style={{ width: 120, height: 120 }} contentFit="contain" /> : null}
         <Text style={{ ...geist('700'), fontSize: 24, color: parent.color.ink, marginTop: 8, textAlign: 'center' }}>{cheer}</Text>
         <Pressable
           accessibilityRole="button"
@@ -73,7 +74,7 @@ export function TraceBoard({
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <Text style={{ ...geist('700'), fontSize: 18, color: '#FFFFFF' }}>Next</Text>
+          <Text style={{ ...geist('700'), fontSize: 18, color: '#FFFFFF' }}>Next  →</Text>
         </Pressable>
       </View>
     );
@@ -81,10 +82,10 @@ export function TraceBoard({
 
   return (
     <View style={{ alignItems: 'center' }}>
-      {question.picture ? <Image source={question.picture} style={{ width: 64, height: 64, marginTop: 8 }} contentFit="contain" /> : null}
+      {question.picture ? <Image accessible accessibilityLabel={question.word} source={question.picture} style={{ width: 64, height: 64, marginTop: 8 }} contentFit="contain" /> : null}
       {question.word ? (
         <Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink, marginTop: 4 }}>
-          {letters.length > 1 ? `Trace the word ${question.word}.` : `${question.letter.toUpperCase()} is for ${question.word}.`}
+          {letters.length > 1 ? letters.join('  ') : question.word}
         </Text>
       ) : null}
       <TraceEngine
@@ -94,7 +95,8 @@ export function TraceBoard({
         guide={question.guide ?? 'full'}
         hintOn={hintOn}
         paused={paused}
-        onComplete={finishLetter}
+        onDecorate={question.decorate ? () => onPrompt('Draw or tap to add your own details.') : undefined}
+        onComplete={question.decorate ? onComplete : finishLetter}
       />
     </View>
   );

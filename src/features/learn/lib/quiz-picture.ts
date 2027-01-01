@@ -7,8 +7,8 @@ import { mediaUrl } from '@/utils/media';
 
 export type QuizArt = { uri: string } | ImageSource;
 
-const hat = require('../../../../assets/images/pip-art/games/hat.png') as ImageSource;
-const sock = require('../../../../assets/images/pip-art/games/sock.png') as ImageSource;
+const hat = require('../../../../assets/optimized/pip-art/games/hat.webp') as ImageSource;
+const sock = require('../../../../assets/optimized/pip-art/games/sock.webp') as ImageSource;
 
 const STOP = new Set([
   'the',
@@ -48,11 +48,11 @@ const STOP = new Set([
   'why',
 ]);
 
-const brushLesson = require('../../../../assets/images/learn/lessons/brushing-teeth.png') as ImageSource;
-const cupLesson = require('../../../../assets/images/learn/lessons/drinking-from-a-cup.png') as ImageSource;
-const mealLesson = require('../../../../assets/images/learn/lessons/sitting-at-the-table.png') as ImageSource;
-const morningLesson = require('../../../../assets/images/learn/categories/school-mornings.png') as ImageSource;
-const noneLesson = require('../../../../assets/images/learn/lessons/yes-and-no.png') as ImageSource;
+const brushLesson = require('../../../../assets/optimized/day/teeth.webp') as ImageSource;
+const cupLesson = require('../../../../assets/optimized/learn/lessons/drinking-from-a-cup.webp') as ImageSource;
+const mealLesson = require('../../../../assets/optimized/learn/lessons/sitting-at-the-table.webp') as ImageSource;
+const morningLesson = require('../../../../assets/optimized/family/school.webp') as ImageSource;
+const noneLesson = require('../../../../assets/optimized/learn/lessons/yes-and-no.webp') as ImageSource;
 
 const LOCAL: [string, ImageSource][] = [
   ['toothbrush', sprite.brush],

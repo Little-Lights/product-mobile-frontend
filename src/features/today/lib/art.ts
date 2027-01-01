@@ -3,15 +3,15 @@ import type { ImageSource } from 'expo-image';
 import { parent } from '@/theme/tokens';
 
 const tiles = {
-  teeth: { source: require('../../../../assets/images/day/teeth.png') as ImageSource, fill: parent.tile.peach },
-  shoes: { source: require('../../../../assets/images/day/shoes.png') as ImageSource, fill: parent.tile.butter },
-  swim: { source: require('../../../../assets/images/day/swim.png') as ImageSource, fill: parent.tile.sky },
-  bath: { source: require('../../../../assets/images/day/bath.png') as ImageSource, fill: parent.tile.sky },
-  play: { source: require('../../../../assets/images/day/play.png') as ImageSource, fill: parent.tile.paper },
-  speech: { source: require('../../../../assets/images/day/speech.png') as ImageSource, fill: parent.tile.peach },
-  pin: { source: require('../../../../assets/images/day/pin.png') as ImageSource, fill: parent.tile.peach },
-  quiet: { source: require('../../../../assets/images/day/quiet.png') as ImageSource, fill: parent.tile.paper },
-  calendar: { source: require('../../../../assets/images/day/calendar.png') as ImageSource, fill: parent.tile.paper },
+  teeth: { source: require('../../../../assets/optimized/day/teeth.webp') as ImageSource, fill: parent.tile.peach },
+  shoes: { source: require('../../../../assets/optimized/day/shoes.webp') as ImageSource, fill: parent.tile.butter },
+  swim: { source: require('../../../../assets/optimized/day/swim.webp') as ImageSource, fill: parent.tile.sky },
+  bath: { source: require('../../../../assets/optimized/day/bath.webp') as ImageSource, fill: parent.tile.sky },
+  play: { source: require('../../../../assets/optimized/day/play.webp') as ImageSource, fill: parent.tile.paper },
+  speech: { source: require('../../../../assets/optimized/day/speech.webp') as ImageSource, fill: parent.tile.peach },
+  pin: { source: require('../../../../assets/optimized/day/pin.webp') as ImageSource, fill: parent.tile.peach },
+  quiet: { source: require('../../../../assets/optimized/day/quiet.webp') as ImageSource, fill: parent.tile.paper },
+  calendar: { source: require('../../../../assets/optimized/day/calendar.webp') as ImageSource, fill: parent.tile.paper },
 } as const;
 
 export const weekArt = {
@@ -25,20 +25,20 @@ const steps: Record<string, ImageSource> = {
   step4: require('../../../../assets/images/day/step4.jpg') as ImageSource,
 };
 
-export const helpArt = require('../../../../assets/images/day/help.png') as ImageSource;
+export const helpArt = require('../../../../assets/optimized/day/help.webp') as ImageSource;
 
 export const helpChoiceArt = {
-  self: require('../../../../assets/images/day/help-self.png') as ImageSource,
-  little: require('../../../../assets/images/day/help-little.png') as ImageSource,
-  together: require('../../../../assets/images/day/help-together.png') as ImageSource,
-  notToday: require('../../../../assets/images/day/help-nottoday.png') as ImageSource,
+  self: require('../../../../assets/optimized/day/help-self.webp') as ImageSource,
+  little: require('../../../../assets/optimized/day/help-little.webp') as ImageSource,
+  together: require('../../../../assets/optimized/day/help-together.webp') as ImageSource,
+  notToday: require('../../../../assets/optimized/day/help-nottoday.webp') as ImageSource,
 } as const;
-export const coinArt = require('../../../../assets/images/day/coin.png') as ImageSource;
-export const sproutArt = require('../../../../assets/images/day/sprout.png') as ImageSource;
+export const coinArt = require('../../../../assets/optimized/day/coin.webp') as ImageSource;
+export const sproutArt = require('../../../../assets/optimized/day/sprout.webp') as ImageSource;
 export const starterArt = {
-  lessons: { source: require('../../../../assets/images/day/lessons-play.png') as ImageSource, fill: '#ECE8F5' },
-  routine: { source: require('../../../../assets/images/day/steps.png') as ImageSource, fill: parent.tile.peach },
-  visit: { source: require('../../../../assets/images/day/doctor.png') as ImageSource, fill: parent.tile.sky },
+  lessons: { source: require('../../../../assets/optimized/day/lessons-play.webp') as ImageSource, fill: '#ECE8F5' },
+  routine: { source: require('../../../../assets/optimized/add/steps.webp') as ImageSource, fill: parent.tile.peach },
+  visit: { source: require('../../../../assets/optimized/add/doctor.webp') as ImageSource, fill: parent.tile.sky },
 } as const;
 
 type Tile = { source: ImageSource | null; fill: string };

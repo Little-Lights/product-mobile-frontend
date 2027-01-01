@@ -5,7 +5,7 @@ import type { GamesCatalogGame, GamesStarsToday } from '@/api/schemas';
 import { Icon } from '@/components/ui/icon';
 import { gameTileSource, gamesLeafArt, gamesStarArt } from '@/features/games/lib/art';
 import { gameIsPlayable } from '@/features/games/lib/local-play';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 export const GAME_CARD_WIDTH = 150;
@@ -124,7 +124,7 @@ export function GameCard({
       })}>
       <View style={{ width: '100%', aspectRatio: 16 / 10, backgroundColor: parent.color.surface2 }}>
         {art ? (
-          <Image source={art} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={120} />
+          <Image source={art} style={{ width: '100%', height: '100%' }} contentFit={game.slug === 'draw-with-pip' || game.slug === 'trace-numbers' ? 'contain' : 'cover'} transition={120} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3EADC' }}>
             <Image source={gamesStarArt} style={{ width: 28, height: 28, opacity: 0.35 }} contentFit="contain" />
@@ -132,10 +132,10 @@ export function GameCard({
         )}
       </View>
       <View style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 8, minHeight: 78 }}>
-        <Text numberOfLines={2} style={{ ...geist('600'), fontSize: 13, lineHeight: 16, minHeight: 32, color: parent.color.ink }}>
+        <Text style={{ ...geist('700'), fontSize: 15, lineHeight: 20, minHeight: 40, color: parent.color.ink }}>
           {game.name}
         </Text>
-        <Text numberOfLines={1} style={{ ...geist('400'), fontSize: 11.5, lineHeight: 15, marginTop: 1, color: parent.color.ink3 }}>
+        <Text style={{ ...geist('400'), fontSize: 13, lineHeight: 18, marginTop: 2, color: parent.color.ink2 }}>
           {showProgress ? game.progress_label : game.short_description}
         </Text>
         {showProgress ? (
@@ -198,7 +198,7 @@ export function PictureCard({
         }}>
         {art ? <Image source={art} style={{ width: 56, height: 56 }} contentFit="contain" /> : null}
       </View>
-      <Text numberOfLines={1} style={{ marginTop: 5, ...geist('600'), fontSize: 12, lineHeight: 15, color: parent.color.ink }}>
+      <Text style={{ marginTop: 5, textAlign: 'center', ...geist('600'), fontSize: 12, lineHeight: 15, color: parent.color.ink }}>
         {game.name}
       </Text>
       {soon ? <Image source={gamesLeafArt} style={{ position: 'absolute', top: 8, right: 8, width: 14, height: 14 }} contentFit="contain" /> : null}

@@ -66,6 +66,7 @@ export type PickQuestion = {
   missingIndex?: number;
   /** Big & Small Letters hero uppercase letter. */
   heroLetter?: string;
+  heroColor?: string;
   /** Float or Sink: object hovering over the pond. */
   floatItem?: { id: string; label: string; art: ImageSource; floats: boolean; why: string };
   /** What Comes Next sequence, including the missing slot as null. */
@@ -134,6 +135,7 @@ export type TalkQuestion = {
 
 /** Trace a letter along a dotted path. Points are 0-1 of the board. */
 export type TraceQuestion = {
+  decorate?: boolean;
   key: string;
   prompt: string;
   hint: string;
@@ -357,12 +359,12 @@ const SHAPE_MATCH: GameContent = {
 };
 
 const pairArt = {
-  apple: require('../../../../assets/images/games/item-apple.png') as ImageSource,
-  carrot: require('../../../../assets/images/games/item-carrot.png') as ImageSource,
-  cow: require('../../../../assets/images/games/item-cow.png') as ImageSource,
-  car: require('../../../../assets/images/games/item-car.png') as ImageSource,
-  chair: require('../../../../assets/images/games/item-chair.png') as ImageSource,
-  sprout: require('../../../../assets/images/games/sprout.png') as ImageSource,
+  apple: require('../../../../assets/optimized/games/item-apple.webp') as ImageSource,
+  carrot: require('../../../../assets/optimized/games/item-carrot.webp') as ImageSource,
+  cow: require('../../../../assets/optimized/games/item-cow.webp') as ImageSource,
+  car: require('../../../../assets/optimized/games/item-car.webp') as ImageSource,
+  chair: require('../../../../assets/optimized/games/item-chair.webp') as ImageSource,
+  sprout: require('../../../../assets/optimized/games/sprout.webp') as ImageSource,
 };
 
 const PAIR_FACES: { pairId: string; label: string; art: ImageSource }[] = [

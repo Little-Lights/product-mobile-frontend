@@ -44,7 +44,7 @@ type EditTarget =
   | { kind: 'visit'; row: VisitRow }
   | { kind: 'doctor'; row: DoctorRow };
 
-const doctorArt = require('../../../../assets/images/day/doctor.png');
+const doctorArt = require('../../../../assets/optimized/add/doctor.webp');
 
 function visitWhen(dateISO: string | null | undefined): string {
   if (!dateISO) return '';

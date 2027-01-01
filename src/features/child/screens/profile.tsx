@@ -240,7 +240,7 @@ export function ChildProfile({ childId }: { childId: number }) {
               ...shadow('e1'),
             }}>
             <View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: '#ECE8F5', alignItems: 'center', justifyContent: 'center' }}>
-              <Image source={require('../../../../assets/images/onboarding/a-play.png')} style={{ width: 36, height: 36 }} contentFit="contain" />
+              <Image source={require('../../../../assets/optimized/day/lessons-play.webp')} style={{ width: 36, height: 36 }} contentFit="contain" />
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="t1">{lessonsTitle(child.pronouns, name)}</Text>

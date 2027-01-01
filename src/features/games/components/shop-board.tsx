@@ -3,25 +3,25 @@ import { View } from 'react-native';
 
 import { gamesStarArt } from '@/features/games/lib/art';
 import type { MathsScene } from '@/features/games/lib/maths-games';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
 const SHOP_ART: Record<string, number> = {
-  apple: require('../../../../assets/images/games/item-apple.png'),
-  pear: require('../../../../assets/images/games/item-pear.png'),
-  carrot: require('../../../../assets/images/games/item-carrot.png'),
-  milk: require('../../../../assets/images/games/item-milk.png'),
-  ball: require('../../../../assets/images/games/item-ball.png'),
-  hat: require('../../../../assets/images/games/item-hat.png'),
-  flower: require('../../../../assets/images/games/item-flower.png'),
-  book: require('../../../../assets/images/games/item-book.png'),
-  cup: require('../../../../assets/images/games/item-cup.png'),
-  car: require('../../../../assets/images/games/item-car.png'),
+  apple: require('../../../../assets/optimized/games/item-apple.webp'),
+  pear: require('../../../../assets/optimized/games/item-pear.webp'),
+  carrot: require('../../../../assets/optimized/games/item-carrot.webp'),
+  milk: require('../../../../assets/optimized/games/item-milk.webp'),
+  ball: require('../../../../assets/optimized/games/item-ball.webp'),
+  hat: require('../../../../assets/optimized/games/item-hat.webp'),
+  flower: require('../../../../assets/optimized/games/item-flower.webp'),
+  book: require('../../../../assets/optimized/games/item-book.webp'),
+  cup: require('../../../../assets/optimized/games/item-cup.webp'),
+  car: require('../../../../assets/optimized/games/item-car.webp'),
 };
 
 function Stars({ count }: { count: number }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 160 }}>
+    <View accessible accessibilityLabel={`${count} stars`} style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap', justifyContent: 'center', maxWidth: 160 }}>
       {Array.from({ length: Math.max(0, count) }, (_, i) => (
         <Image key={i} source={gamesStarArt} style={{ width: 20, height: 20 }} contentFit="contain" />
       ))}
@@ -33,7 +33,7 @@ function ItemCard({ item, price }: { item: string; price?: number }) {
   const art = SHOP_ART[item] ?? SHOP_ART.apple;
   return (
     <View style={{ alignItems: 'center', width: 108 }}>
-      <Image source={art} style={{ width: 64, height: 64 }} contentFit="contain" />
+      <Image accessible accessibilityLabel={item} source={art} style={{ width: 64, height: 64 }} contentFit="contain" />
       <Text style={{ ...geist('700'), fontSize: 16, color: parent.color.ink, marginTop: 4 }}>{item}</Text>
       {price != null ? <Stars count={price} /> : null}
     </View>

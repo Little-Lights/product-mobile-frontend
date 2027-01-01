@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 
 import type { PickQuestion } from '@/features/games/lib/game-content';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
-const pond = require('../../../../assets/images/games/pond-water.png');
+const pond = require('../../../../assets/optimized/games/pond-water.webp');
 
 export function FloatSinkBoard({
   question,
@@ -28,16 +28,16 @@ export function FloatSinkBoard({
   const item = question.floatItem;
   const judge = question.answerId === 'float' || question.answerId === 'sink';
   const [drift] = useState(() => new Animated.Value(0));
-  const [shown, setShown] = useState(item);
+  const [shown, setShown] = useState(judge ? item : undefined);
 
   useEffect(() => {
     if (!solved || !shown) return;
-    Animated.timing(drift, { toValue: shown.floats ? -18 : 46, duration: 700, useNativeDriver: true }).start();
+    Animated.timing(drift, { toValue: shown.floats ? 24 : 92, duration: 700, useNativeDriver: true }).start();
   }, [solved, shown, drift]);
 
   const choose = (id: string) => {
     if (paused || solved) return;
-    if (!judge) {
+    if (!judge && id === question.answerId) {
       const picked = question.choices.find((choice) => choice.id === id);
       const floats = question.prompt.toLowerCase().includes('float');
       if (picked) {
@@ -55,10 +55,10 @@ export function FloatSinkBoard({
 
   return (
     <View style={{ marginTop: 8, alignItems: 'center' }}>
-      <View style={{ width: 280, height: 168, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <View style={{ width: 280, height: 194, alignItems: 'center', justifyContent: 'flex-end' }}>
         {shown?.art ? (
-          <Animated.View style={{ transform: [{ translateY: drift }], marginBottom: 8 }}>
-            <Image source={shown.art} style={{ width: 84, height: 84 }} contentFit="contain" />
+          <Animated.View style={{ transform: [{ translateY: drift }], marginBottom: 8, zIndex: 1 }}>
+            <Image accessible accessibilityLabel={shown.label} source={shown.art} style={{ width: 84, height: 84 }} contentFit="contain" />
           </Animated.View>
         ) : null}
         <Image source={pond} style={{ width: 280, height: 92, borderRadius: 20 }} contentFit="cover" />
@@ -88,6 +88,7 @@ export function FloatSinkBoard({
                 opacity: dim ? 0.45 : 1,
                 ...shadow('e1'),
               }}>
+              {judge ? <Text style={{ fontSize: 34 }}>{choice.id === 'float' ? '↑' : '↓'}</Text> : null}
               {choice.art ? <Image source={choice.art} style={{ width: 64, height: 64 }} contentFit="contain" /> : null}
               <Text style={{ ...geist('700'), fontSize: judge ? 22 : 13, color: parent.color.ink, marginTop: choice.art ? 4 : 0 }}>{choice.label}</Text>
             </Pressable>

@@ -9,7 +9,7 @@ import { COUNT_WITH_PIP_SLUG } from '@/features/games/lib/count-with-pip-stops';
 import { useChildFirstName } from '@/features/games/screens/games-tab';
 import { useSession } from '@/providers/session-provider';
 import { useGamePath, useGamesCatalog } from '@/queries/use-games';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 export function CountPathScreen() {

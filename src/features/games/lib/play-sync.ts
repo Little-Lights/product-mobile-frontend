@@ -17,22 +17,12 @@ import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
  * TEMPORARY: while the Games backend is not built, its endpoints answer 404.
  * Then the session lives on this phone: answers are kept here and stars are
  * counted here with the same rules as the server (+1 per right answer, +5 when
- * a round of 8 answered questions is done, at most 300 game stars a day).
+ * a round of solved boards is done, at most 300 game stars a day).
  * Answers that could not be sent are queued on the phone and sent later.
  * Stars are the child's one balance (the old coins).
  */
 
 export const ROUND_SIZE = 8;
-
-/** Extra stars for finishing a Count with Pip stop. Still respects the daily cap. */
-export async function awardBonusStars(childId: number, amount: number): Promise<{ awarded: number; earned: number; balance: number }> {
-  const stars = await readLocalStars(childId);
-  const awarded = Math.min(Math.max(0, amount), Math.max(0, DAILY_STAR_CAP - stars.earned));
-  stars.earned += awarded;
-  stars.balance += awarded;
-  await writeLocalStars(childId, stars);
-  return { awarded, earned: stars.earned, balance: stars.balance };
-}
 
 export function newClientId(): string {
   const c = globalThis.crypto;
@@ -131,7 +121,7 @@ async function countLocally(
   childId: number,
   sessionId: string,
   correct: boolean,
-  options?: { awardStars?: boolean; countRound?: boolean; roundSize?: number },
+  options?: { awardStars?: boolean; countRound?: boolean; roundSize?: number; roundStep?: number },
 ): Promise<AnswerOutcome> {
   const stars = await readLocalStars(childId);
   const room = () => Math.max(0, DAILY_STAR_CAP - stars.earned);
@@ -146,7 +136,7 @@ async function countLocally(
     stars.balance += answerStars;
   }
   if (countRound) {
-    const answered = (stars.rounds[sessionId] ?? 0) + 1;
+    const answered = options?.roundStep ?? ((stars.rounds[sessionId] ?? 0) + 1);
     stars.rounds[sessionId] = answered;
     if (answered % roundSize === 0) {
       roundBonus = awardStars ? Math.min(5, room()) : 0;
@@ -218,7 +208,7 @@ export async function recordAnswer(
   session: StartedSession,
   childId: number,
   event: PlaySessionEvent,
-  options?: { awardStars?: boolean; countRound?: boolean; roundSize?: number },
+  options?: { awardStars?: boolean; countRound?: boolean; roundSize?: number; roundStep?: number },
 ): Promise<AnswerOutcome> {
   if (sessionIsEnded(session)) {
     return {

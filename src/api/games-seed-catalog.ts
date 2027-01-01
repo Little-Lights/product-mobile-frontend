@@ -89,6 +89,7 @@ const GAMES = [
     status: 'live',
   }),
 
+  game('thinking-creative', 'draw-with-pip', 'Draw with Pip', 'Trace a picture and add your own details', 'item-colours'),
   game('thinking-creative', 'memory-garden', 'Memory Garden', 'Match hidden leaf pairs', 'thinking-memory', {
     status: 'live',
     kind: 'pairs',

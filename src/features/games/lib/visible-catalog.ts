@@ -27,6 +27,7 @@ export const KEPT_GAME_SLUGS = [
   'shape-match',
   'smallest-to-biggest',
   'trace-shapes',
+  'draw-with-pip',
   'memory-garden',
   'float-or-sink',
   'what-comes-next',

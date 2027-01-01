@@ -10,6 +10,7 @@ import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
+import { HeaderPill, WhiteCard } from '@/features/care/components/lighthouse-parts';
 import {
   addPleaseDont,
   addSign,
@@ -20,6 +21,7 @@ import {
   removeSign,
   removeTrySaying,
   removeWhatHelps,
+  saveCalmPlan,
   toggleShowOnPip,
   updatePleaseDontItem,
   updateTrySaying,
@@ -29,7 +31,6 @@ import {
   type TrySaying,
   type WhatHelps,
 } from '@/features/care/stores/calm-plan-store';
-import { HeaderPill, WhiteCard } from '@/features/care/components/lighthouse-parts';
 import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
@@ -47,7 +48,7 @@ export function CalmPlanEditScreen() {
   const { activeChild, ready } = useSession();
   const planQuery = useCalmPlan();
   const cache = useCalmPlanCache();
-  const record = planQuery.data;
+  const [draft, setDraft] = useState<typeof planQuery.data>(); const [saving, setSaving] = useState(false); const record = draft ?? planQuery.data;
   const name = firstWord(activeChild?.name) || 'Child';
   const dontItems = record ? pleaseDontItems(record.pleaseDont) : [];
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -85,20 +86,21 @@ export function CalmPlanEditScreen() {
     );
   }
 
-  const childId = activeChild.id;
   const apply = async (next: Promise<typeof record>) => {
     try {
-      cache(await next);
+      setDraft(await next);
       return true;
     } catch (error) {
       toast.show({ title: error instanceof ApiError ? error.message : 'Could not save the calm plan.' });
       return false;
     }
   };
+  const done = async () => { if (!draft) { goBack(); return; } if (saving) return; setSaving(true); try { cache(await saveCalmPlan(draft)); goBack(); } catch (error) { toast.show({ title: error instanceof ApiError ? error.message : 'Could not save the calm plan.' }); } finally { setSaving(false); } };
+  if (saving) return <Screen><Text variant="t2">Saving calm plan...</Text></Screen>;
 
   return (
     <Screen keyboard>
-      <EditHeader name={name} onCancel={goBack} onDone={goBack} />
+      <EditHeader name={name} onCancel={goBack} onDone={done} />
 
       <SectionHead left="YOU MIGHT NOTICE" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -122,7 +124,7 @@ export function CalmPlanEditScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Remove ${sign.label}`}
               hitSlop={8}
-              onPress={() => void apply(removeSign(childId, sign.id))}
+              onPress={() => void apply(removeSign(record, sign.id))}
               style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ ...geist('600'), fontSize: 16, color: parent.color.ink3 }}>×</Text>
             </Pressable>
@@ -175,7 +177,7 @@ export function CalmPlanEditScreen() {
             <Switch
               accessibilityLabel={`Show ${item.title} on Pip`}
               value={item.showOnPip}
-              onValueChange={(next) => void apply(toggleShowOnPip(childId, item.id, next))}
+              onValueChange={(next) => void apply(toggleShowOnPip(record, item.id, next))}
               trackColor={{ false: parent.color.track, true: '#2A6F4D' }}
               thumbColor="#FFFFFF"
               ios_backgroundColor={parent.color.track}
@@ -253,40 +255,40 @@ export function CalmPlanEditScreen() {
         sheet={sheet}
         onClose={() => setSheet(null)}
         onAddSign={(label) => {
-          void apply(addSign(childId, label)).then((ok) => {
+          void apply(addSign(record, label)).then((ok) => {
             if (ok) setSheet(null);
           });
         }}
         onSaveHelp={(draft, existing) => {
-          const next = existing ? updateWhatHelps(childId, existing.id, draft) : addWhatHelps(childId, draft);
+          const next = existing ? updateWhatHelps(record, existing.id, draft) : addWhatHelps(record, draft);
           void apply(next).then((ok) => {
             if (ok) setSheet(null);
           });
         }}
         onRemoveHelp={(item) => {
-          void apply(removeWhatHelps(childId, item.id)).then((ok) => {
+          void apply(removeWhatHelps(record, item.id)).then((ok) => {
             if (ok) setSheet(null);
           });
         }}
         onSavePhrase={(phrase, existing) => {
-          const next = existing ? updateTrySaying(childId, existing.id, phrase) : addTrySaying(childId, phrase);
+          const next = existing ? updateTrySaying(record, existing.id, phrase) : addTrySaying(record, phrase);
           void apply(next).then((ok) => {
             if (ok) setSheet(null);
           });
         }}
         onRemovePhrase={(item) => {
-          void apply(removeTrySaying(childId, item.id)).then((ok) => {
+          void apply(removeTrySaying(record, item.id)).then((ok) => {
             if (ok) setSheet(null);
           });
         }}
         onSaveDont={(text, existing) => {
-          const next = existing ? updatePleaseDontItem(childId, existing.index, text) : addPleaseDont(childId, text);
+          const next = existing ? updatePleaseDontItem(record, existing.index, text) : addPleaseDont(record, text);
           void apply(next).then((ok) => {
             if (ok) setSheet(null);
           });
         }}
         onRemoveDont={(item) => {
-          void apply(removePleaseDontItem(childId, item.index)).then((ok) => {
+          void apply(removePleaseDontItem(record, item.index)).then((ok) => {
             if (ok) setSheet(null);
           });
         }}

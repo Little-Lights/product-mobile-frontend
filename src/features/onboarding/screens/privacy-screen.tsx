@@ -18,27 +18,27 @@ import { openUrl } from '@/utils/open-url';
 
 const PRIVACY_ROWS = [
   {
-    icon: require('../../../../assets/images/ico-family.png'),
+    icon: require('../../../../assets/optimized/ico-family.webp'),
     title: 'Only people you invite can see it',
     line: 'You choose what each person sees.',
   },
   {
-    icon: require('../../../../assets/images/ico-notsold.png'),
+    icon: require('../../../../assets/optimized/ico-notsold.webp'),
     title: 'Never sold, never used to train AI',
     line: 'Not by us, and not by anyone we work with.',
   },
   {
-    icon: require('../../../../assets/images/ico-noads.png'),
+    icon: require('../../../../assets/optimized/ico-noads.webp'),
     title: 'No ads, ever',
     line: "We're paid by families, not advertisers.",
   },
   {
-    icon: require('../../../../assets/images/ico-encrypt.png'),
+    icon: require('../../../../assets/optimized/ico-encrypt.webp'),
     title: 'Health notes are encrypted',
     line: 'Medical notes and the calm plan are locked.',
   },
   {
-    icon: require('../../../../assets/images/ico-delete.png'),
+    icon: require('../../../../assets/optimized/ico-delete.webp'),
     title: 'Yours to delete, any time',
     line: 'One tap removes everything for good.',
   },

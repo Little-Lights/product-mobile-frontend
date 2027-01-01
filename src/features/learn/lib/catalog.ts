@@ -14,18 +14,18 @@ export const TILES = [
 ] as const;
 
 const art = {
-  dressed: require('../../../../assets/images/learn/v11-onboarding-ico11-a-dressed.png'),
-  washing: require('../../../../assets/images/learn/v11-onboarding-ico11-a-washing.png'),
-  meal: require('../../../../assets/images/learn/v11-onboarding-ico11-a-meal.png'),
-  talk: require('../../../../assets/images/learn/v11-onboarding-ico11-a-talk.png'),
-  feelings: require('../../../../assets/images/learn/v11-onboarding-ico11-a-feelings.png'),
-  play: require('../../../../assets/images/learn/v11-onboarding-ico11-a-play.png'),
-  out: require('../../../../assets/images/learn/v11-onboarding-ico11-a-out.png'),
+  dressed: require('../../../../assets/optimized/learn/categories/getting-dressed.webp'),
+  washing: require('../../../../assets/optimized/learn/categories/washing-and-teeth.webp'),
+  meal: require('../../../../assets/optimized/learn/v11-onboarding-ico11-a-meal.webp'),
+  talk: require('../../../../assets/optimized/family/lessons.webp'),
+  feelings: require('../../../../assets/optimized/learn/categories/feelings-and-calm.webp'),
+  play: require('../../../../assets/optimized/day/lessons-play.webp'),
+  out: require('../../../../assets/optimized/learn/v11-onboarding-ico11-a-out.webp'),
   hero: require('../../../../assets/images/learn/v12-screens-gen-play.jpg'),
-  sprout: require('../../../../assets/images/learn/v12-screens-ico-sprout.png'),
-  playDisc: require('../../../../assets/images/learn/v12-screens-ico-play.png'),
-  note: require('../../../../assets/images/learn/v12-screens-ico-note.png'),
-  quiet: require('../../../../assets/images/learn/v12-screens-ico-quiet.png'),
+  sprout: require('../../../../assets/optimized/day/sprout.webp'),
+  playDisc: require('../../../../assets/optimized/day/play.webp'),
+  note: require('../../../../assets/optimized/add/note.webp'),
+  quiet: require('../../../../assets/optimized/day/quiet.webp'),
 } as const;
 
 export const learnArt = art;

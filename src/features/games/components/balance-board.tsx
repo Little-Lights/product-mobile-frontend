@@ -2,14 +2,14 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
+const appleArt = require('../../../../assets/optimized/games/item-apple.webp');
 
 function Apples({ count, size = 22 }: { count: number; size?: number }) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 3, maxWidth: 110, minHeight: 28 }}>
+    <View accessible accessibilityLabel={`${count} apples`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 3, maxWidth: 110, minHeight: 28 }}>
       {Array.from({ length: Math.max(0, count) }, (_, i) => (
         <Image key={i} source={appleArt} style={{ width: size, height: size }} contentFit="contain" />
       ))}

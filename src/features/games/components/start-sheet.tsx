@@ -7,8 +7,9 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Icon } from '@/components/ui/icon';
 import { gameTileSource, gamesFoxArt, gamesStarArt } from '@/features/games/lib/art';
 import { writeLevelNudge, type LevelNudge } from '@/features/games/lib/level-nudge';
+import { isPictureWorldSlug } from '@/features/games/lib/picture-world';
 import { gameIsPlayable } from '@/features/games/lib/local-play';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
 /**
@@ -24,6 +25,7 @@ export function GameStartSheet({
   onPlayTogether,
   onHandToRick,
   onEasierHarder,
+  onLearnPictures,
   onSeePath,
   learningNow,
   childId,
@@ -37,6 +39,7 @@ export function GameStartSheet({
   /** Hand to Rick: set up the code if needed, then pick the play time. */
   onHandToRick?: (game: GamesCatalogGame) => void;
   onEasierHarder?: (game: GamesCatalogGame) => void;
+  onLearnPictures?: (game: GamesCatalogGame) => void;
   onSeePath?: (game: GamesCatalogGame) => void;
   learningNow?: string | null;
   childId?: number;
@@ -50,7 +53,7 @@ export function GameStartSheet({
   const art = game ? gameTileSource(game.slug, game.tile_url) : null;
   const live = game ? gameIsPlayable(game.slug, game.status) : false;
   const kicker = game
-    ? `${topicName} · ${game.is_path ? 'Learning path' : 'Standalone'}`.toUpperCase()
+    ? `${topicName} · ${game.is_path ? 'Learning path' : '3 levels'}`.toUpperCase()
     : '';
   return (
     <BottomSheet visible={game != null} onClose={onClose}>
@@ -58,7 +61,7 @@ export function GameStartSheet({
         <View style={{ paddingBottom: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
             <View style={{ width: 60, height: 60, borderRadius: 16, overflow: 'hidden', backgroundColor: parent.color.surface2 }}>
-              {art ? <Image source={art} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
+              {art ? <Image accessible accessibilityLabel={game.name} source={art} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : null}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ ...geist('600'), fontSize: 11.5, letterSpacing: 0.8, color: '#B84E27' }}>{kicker}</Text>
@@ -206,6 +209,17 @@ export function GameStartSheet({
                 </View>
                 <Icon name="chevron-right" size={16} color={parent.color.ink3} />
               </Pressable>
+              {onLearnPictures && isPictureWorldSlug(game.slug) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Look and learn with ${game.name}`}
+                  onPress={() => onLearnPictures(game)}
+                  style={{ minHeight: 48, marginTop: 8, paddingHorizontal: 14, alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+                  <Image source={art} style={{ width: 32, height: 32 }} contentFit="contain" />
+                  <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink, flex: 1 }}>Look and learn</Text>
+                  <Icon name="chevron-right" size={16} color={parent.color.ink3} />
+                </Pressable>
+              ) : null}
             </>
           ) : (
             <View

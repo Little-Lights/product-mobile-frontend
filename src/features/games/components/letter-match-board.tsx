@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { LargeTile } from '@/features/games/components/large-tile';
 import type { PickQuestion } from '@/features/games/lib/game-content';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
 export function LetterMatchBoard({

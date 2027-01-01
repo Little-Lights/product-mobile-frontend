@@ -194,7 +194,7 @@ export function EmailScreen() {
               alignItems: 'flex-start',
             }}>
             <Image
-              source={require('../../../../assets/images/ico-mail.png')}
+              source={require('../../../../assets/optimized/ico-mail.webp')}
               style={{ width: 34, height: 34 }}
               contentFit="contain"
             />

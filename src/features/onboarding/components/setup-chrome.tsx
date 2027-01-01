@@ -22,37 +22,37 @@ import { useLayout } from '@/theme/useLayout';
 import { firstWord } from '@/utils/name';
 
 export const loveArt = {
-  'l-dino': require('../../../../assets/images/onboarding/l-dino.png'),
-  'l-train': require('../../../../assets/images/onboarding/l-train.png'),
-  'l-cars': require('../../../../assets/images/onboarding/l-cars.png'),
-  'l-space': require('../../../../assets/images/onboarding/l-space.png'),
-  'l-animals': require('../../../../assets/images/onboarding/l-animals.png'),
-  'l-music': require('../../../../assets/images/onboarding/l-music.png'),
-  'l-water': require('../../../../assets/images/onboarding/l-water.png'),
-  'l-bubbles': require('../../../../assets/images/onboarding/l-bubbles.png'),
-  'l-puzzles': require('../../../../assets/images/onboarding/l-puzzles.png'),
-  'l-blocks': require('../../../../assets/images/onboarding/l-blocks.png'),
-  'l-drawing': require('../../../../assets/images/onboarding/l-drawing.png'),
-  'l-stories': require('../../../../assets/images/onboarding/l-stories.png'),
-  'l-dancing': require('../../../../assets/images/onboarding/l-dancing.png'),
-  'l-outdoors': require('../../../../assets/images/onboarding/l-outdoors.png'),
-  'l-swings': require('../../../../assets/images/onboarding/l-swings.png'),
-  'l-cooking': require('../../../../assets/images/onboarding/l-cooking.png'),
-  'l-sensory': require('../../../../assets/images/onboarding/l-sensory.png'),
-  'l-videos': require('../../../../assets/images/onboarding/l-videos.png'),
+  'l-dino': require('../../../../assets/optimized/onboarding/l-dino.webp'),
+  'l-train': require('../../../../assets/optimized/onboarding/l-train.webp'),
+  'l-cars': require('../../../../assets/optimized/onboarding/l-cars.webp'),
+  'l-space': require('../../../../assets/optimized/onboarding/l-space.webp'),
+  'l-animals': require('../../../../assets/optimized/onboarding/l-animals.webp'),
+  'l-music': require('../../../../assets/optimized/onboarding/l-music.webp'),
+  'l-water': require('../../../../assets/optimized/onboarding/l-water.webp'),
+  'l-bubbles': require('../../../../assets/optimized/onboarding/l-bubbles.webp'),
+  'l-puzzles': require('../../../../assets/optimized/onboarding/l-puzzles.webp'),
+  'l-blocks': require('../../../../assets/optimized/onboarding/l-blocks.webp'),
+  'l-drawing': require('../../../../assets/optimized/onboarding/l-drawing.webp'),
+  'l-stories': require('../../../../assets/optimized/onboarding/l-stories.webp'),
+  'l-dancing': require('../../../../assets/optimized/onboarding/l-dancing.webp'),
+  'l-outdoors': require('../../../../assets/optimized/onboarding/l-outdoors.webp'),
+  'l-swings': require('../../../../assets/optimized/onboarding/l-swings.webp'),
+  'l-cooking': require('../../../../assets/optimized/onboarding/l-cooking.webp'),
+  'l-sensory': require('../../../../assets/optimized/onboarding/l-sensory.webp'),
+  'l-videos': require('../../../../assets/optimized/onboarding/l-videos.webp'),
 } as const;
 
 export const talkArt = {
-  'm-sentences': require('../../../../assets/images/onboarding/m-sentences.png'),
-  'm-words': require('../../../../assets/images/onboarding/m-words.png'),
-  'm-signs': require('../../../../assets/images/onboarding/m-signs.png'),
-  'm-pictures': require('../../../../assets/images/onboarding/m-pictures.png'),
-  'm-aac': require('../../../../assets/images/onboarding/m-aac.png'),
-  'm-else': require('../../../../assets/images/onboarding/m-else.png'),
+  'm-sentences': require('../../../../assets/optimized/onboarding/m-sentences.webp'),
+  'm-words': require('../../../../assets/optimized/onboarding/m-words.webp'),
+  'm-signs': require('../../../../assets/optimized/onboarding/m-signs.webp'),
+  'm-pictures': require('../../../../assets/optimized/onboarding/m-pictures.webp'),
+  'm-aac': require('../../../../assets/optimized/onboarding/m-aac.webp'),
+  'm-else': require('../../../../assets/optimized/onboarding/m-else.webp'),
 } as const;
 
-export const clockArt = require('../../../../assets/images/onboarding/ico-clock.png');
-export const sproutArt = require('../../../../assets/images/onboarding/ico-sprout.png');
+export const clockArt = require('../../../../assets/optimized/onboarding/ico-clock.webp');
+export const sproutArt = require('../../../../assets/optimized/day/sprout.webp');
 
 export const TILES = [parent.tile.butter, parent.tile.peach, parent.tile.sky, parent.tile.sage, parent.tile.lilac];
 

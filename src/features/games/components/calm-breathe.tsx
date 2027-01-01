@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 
 import { calmBackground, pandaCalmArt } from '@/features/games/lib/topic-bg';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist } from '@/theme/tokens';
 
 /** Soft breathing circle. No stars, and Hand to Rick stays locked. */
@@ -26,7 +26,7 @@ export function CalmBreathe({ onDone }: { onDone: () => void }) {
       <Image source={calmBackground} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
         <View style={{ backgroundColor: '#FFFFFF', borderRadius: 24, paddingHorizontal: 22, paddingVertical: 10 }}>
-          <Text style={{ ...geist('700'), fontSize: 22, color: '#2C2416' }}>Breathe with Panda</Text>
+          <Text style={{ ...geist('700'), fontSize: 22, color: '#2C2416' }}>Stretch up with Panda</Text>
         </View>
         <Animated.View
           style={{
@@ -40,13 +40,15 @@ export function CalmBreathe({ onDone }: { onDone: () => void }) {
             transform: [{ scale: pulse }],
           }}
         />
-        <Image source={pandaCalmArt} style={{ width: 180, height: 180, marginTop: -40 }} contentFit="contain" />
+        <Animated.View style={{ transform: [{ translateY: pulse.interpolate({ inputRange: [0.72, 1], outputRange: [0, -90] }) }] }}>
+          <Image accessible accessibilityLabel="Panda stretching up and down" source={pandaCalmArt} style={{ width: 180, height: 180, marginTop: -40 }} contentFit="contain" />
+        </Animated.View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Play again"
+          accessibilityLabel="▶  Resume"
           onPress={onDone}
           style={{ marginTop: 18, width: '100%', maxWidth: 320, height: 56, borderRadius: 28, backgroundColor: '#3E8E5A', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ ...geist('700'), fontSize: 18, color: '#FFFFFF' }}>Play again</Text>
+          <Text style={{ ...geist('700'), fontSize: 18, color: '#FFFFFF' }}>▶  Resume</Text>
         </Pressable>
       </View>
     </View>

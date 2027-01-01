@@ -51,6 +51,20 @@ Little Lights is the family mobile app for daily routines, care notes, lessons, 
 | `npm run web` | Start the web bundler |
 | `npm run lint` | Run ESLint |
 | `npm run typecheck` | Run the TypeScript checker |
+| `npm run test:games` | Check game content, progress and round generation |
+| `npm run optimize:art` | Rebuild local WebP artwork from the source PNGs and check transparency |
+
+## Bundled illustrations
+
+Keep the original PNG in `assets/images`. For example, to ship a new game tile
+from `assets/images/games/item-pear.png`, reference `assets/optimized/games/item-pear.webp`
+with a static `require` in the app, then run `npm run optimize:art`. Check in both
+files. Reuse the same WebP path where screens share artwork. Only the referenced
+files go into the app bundle.
+
+The command uses a temporary copy of Sharp from npm. Game items and the Memory
+Garden card back fit within 512 × 512 pixels. Other illustrations keep their
+source dimensions. Keep small flat shapes, app icons and splash images as PNGs.
 
 ## Project structure
 

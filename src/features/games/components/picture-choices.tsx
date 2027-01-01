@@ -1,11 +1,11 @@
-import { Image } from 'expo-image';
+import { GameImage as Image } from './game-image';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import type { PickQuestion } from '@/features/games/lib/game-content';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
-const apple = require('../../../../assets/images/games/item-apple.png');
+const apple = require('../../../../assets/optimized/games/item-apple.webp');
 
 /** Picture World play cards: big pictures, hint glow on the answer, never red. */
 export function PictureChoices({
@@ -27,8 +27,8 @@ export function PictureChoices({
 }) {
   const { height, width } = useWindowDimensions();
   const compact = height <= 800 || question.choices.length >= 3;
-  const cardW = Math.min(compact ? 92 : 104, Math.floor((width - 56) / Math.min(question.choices.length, 3)) - 8);
-  const art = compact ? 60 : 76;
+  const cardW = Math.min(168, Math.floor((width - 56) / Math.min(question.choices.length, 3)) - 8);
+  const art = Math.min(cardW - 22, compact ? 104 : 128);
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: compact ? 12 : 20, flexWrap: 'wrap' }}>
       {question.choices.map((choice) => {
@@ -45,7 +45,7 @@ export function PictureChoices({
             }}
             style={{
               width: cardW,
-              minHeight: compact ? 108 : 124,
+              minHeight: compact ? 146 : 172,
               borderRadius: 22,
               backgroundColor: '#FFFFFF',
               alignItems: 'center',
@@ -59,7 +59,8 @@ export function PictureChoices({
             }}>
             {choice.count != null && choice.showNumber ? (
               <Text style={{ ...geist('700'), fontSize: 42, color: '#2E6B3A' }}>{choice.count}</Text>
-            ) : choice.count != null ? (
+            ) : null}
+            {choice.count != null ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 3, maxWidth: 84 }}>
                 {Array.from({ length: choice.count }, (_, n) => (
                   <Image key={n} source={apple} style={{ width: choice.count && choice.count > 6 ? 18 : 22, height: choice.count && choice.count > 6 ? 18 : 22 }} contentFit="contain" />
@@ -73,9 +74,11 @@ export function PictureChoices({
                 style={{ width: choice.artSize ?? art, height: choice.artSize ?? art }}
                 contentFit="contain"
               />
-            ) : null}
-            {question.showLabels ? (
-              <Text style={{ ...geist('700'), fontSize: 13, color: parent.color.ink, marginTop: 6 }}>{choice.label}</Text>
+            ) : (
+              <Text style={{ ...geist('700'), fontSize: 48, color: parent.color.ink }}>{choice.label}</Text>
+            )}
+            {question.showLabels && (choice.art || choice.color) ? (
+              <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink, marginTop: 6, textAlign: 'center' }}>{choice.label}</Text>
             ) : null}
           </Pressable>
         );

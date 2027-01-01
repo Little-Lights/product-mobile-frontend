@@ -1,4 +1,5 @@
-import { Image, ImageBackground } from 'expo-image';
+import { ImageBackground } from 'expo-image';
+import { GameImage as Image } from '../components/game-image';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -57,7 +58,6 @@ import {
 } from '@/features/games/lib/game-content';
 import {
   beginLocalPlaySession,
-  awardBonusStars,
   beginPlaySession,
   finishPlaySession,
   flushPendingGameEvents,
@@ -65,13 +65,18 @@ import {
   newClientId,
   playNow,
   recordAnswer,
-  ROUND_SIZE,
   type StartedSession,
 } from '@/features/games/lib/play-sync';
-import { noteGameLevelAnswer, readGameLevel, writeGameLevel } from '@/features/games/lib/game-level';
-import { buildPlayRound, newSessionSeed, questionFingerprint, ROUND_SIZE as SESSION_ROUND_SIZE, type RoundItem } from '@/features/games/lib/session-round';
+import { childRound, twoChoices } from '../lib/play-round';
+import { PipSpikes } from '../components/quantity';
+import { Trail, PlayTools, ThemePicker, type Interest } from '../components/play-tools';
+import { TraceEngine } from '../components/trace-engine';
+import { letterStrokes } from '../lib/stroke-paths';
+import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
+import { readGameLevel, writeGameLevel } from '@/features/games/lib/game-level';
+import { newSessionSeed, questionFingerprint, type RoundItem } from '@/features/games/lib/session-round';
 import { spokenQuestionLine } from '@/features/games/lib/spoken-question';
-import { applyLevelNudge, readLevelNudge } from '@/features/games/lib/level-nudge';
+import { applyLevelNudge, readLevelNudge, writeLevelNudge } from '@/features/games/lib/level-nudge';
 import { alwaysLocalPlay, comingSoonLocalPlay } from '@/features/games/lib/local-play';
 import { topicBackground } from '@/features/games/lib/topic-bg';
 import { DAILY_STAR_CAP, readLocalStarsToday } from '@/features/games/lib/local-stars';
@@ -80,16 +85,15 @@ import { wordsFromProgress, STARTER_WORDS } from '@/features/games/lib/lesson-wo
 import { useSession } from '@/providers/session-provider';
 import { keys } from '@/queries/keys';
 import { useGameDetail, useGamesCatalog } from '@/queries/use-games';
-import { speak, stopSpeaking } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak, stopSpeaking, setNarration } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
-const pandaPointing = require('../../../../assets/images/games/panda-pointing.png');
-const pandaCheering = require('../../../../assets/images/games/panda-cheering.png');
-const pipPointing = require('../../../../assets/images/games/pip-pointing.png');
-const pipFoxHand = require('../../../../assets/images/games/pip-fox-hand.png');
-const pipCheering = require('../../../../assets/images/games/pip-cheering.png');
-const calmCloud = require('../../../../assets/images/games/icon-calm-cloud.png');
+const pandaCheering = require('../../../../assets/optimized/games/panda-cheering.webp');
+const pipPointing = require('../../../../assets/optimized/games/pip-pointing.webp');
+const pipFoxHand = require('../../../../assets/optimized/games/pip-fox-hand.webp');
+const pipCheering = require('../../../../assets/optimized/games/pip-cheering.webp');
+const calmCloud = require('../../../../assets/optimized/games/icon-calm-cloud.webp');
 
 type Phase = 'start' | 'question' | 'roundDone' | 'stopOpen';
 
@@ -97,16 +101,10 @@ const COUNT_CONTENT: GameContent = {
   slug: COUNT_WITH_PIP_SLUG,
   name: 'Count with Pip',
   kind: 'pick_one',
-  roundSize: 8,
+  roundSize: 5,
   stops: [],
 };
 
-/**
- * The shared game frame. Every game plays inside it: Pip reads the task aloud,
- * the panda friend gives a hint, +1 star for a right answer, +5 when a round of
- * 8 answered questions is done, a pause button, and the 300-a-day star limit.
- * The game itself is content (see game-content.ts), so new games are mostly data.
- */
 export type GameFrameFocus = {
   /** Hand to Rick: no Home or leave buttons, and a small grown-up button instead. */
   locked: boolean;
@@ -119,6 +117,7 @@ export type GameFrameFocus = {
   onStars: (stars: number) => void;
   /** Show the gentle "2 more minutes!" banner above the question. */
   warning?: boolean;
+  suspended?: boolean;
 };
 
 export function GameFrameScreen({
@@ -150,7 +149,7 @@ export function GameFrameScreen({
   const catalogStatus = catalogGame?.status;
   const localPicturePlay = comingSoonLocalPlay(slug, catalogStatus) || alwaysLocalPlay(slug);
   const catalogNotLive = catalogStatus != null && catalogStatus !== 'live' && !localPicturePlay;
-  const displayName = catalogGame?.name || localGameContent(slug)?.name || (isCount ? 'Count with Pip' : '');
+  const displayName = catalogGame?.name;
 
   const usesLessons = catalogGame?.uses_lessons === true;
   const lessonProgress = useQuery({
@@ -170,7 +169,8 @@ export function GameFrameScreen({
 
   const [phase, setPhase] = useState<Phase>('start');
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [pauseMenu, setPaused] = useState(false);
+  const paused = pauseMenu || !!focus?.suspended;
   const [calm, setCalm] = useState(false);
   const [hintOn, setHintOn] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -179,7 +179,6 @@ export function GameFrameScreen({
   const [starPop, setStarPop] = useState<number | null>(null);
   const [sessionStars, setSessionStars] = useState(0);
   const [roundStars, setRoundStars] = useState(0);
-  const [roundBonus, setRoundBonus] = useState(0);
   const [todayEarned, setTodayEarned] = useState(0);
   const [answeredInRound, setAnsweredInRound] = useState(0);
   const hinted = useRef(false);
@@ -191,12 +190,42 @@ export function GameFrameScreen({
   const [teachReady, setTeachReady] = useState(false);
   const [countUnlocked, setCountUnlocked] = useState(false);
   const [hopNow, setHopNow] = useState(false);
+  const [replaying, setReplaying] = useState(false);
   const [playStop, setPlayStop] = useState(stop ?? 1);
   const [playLevel, setPlayLevel] = useState(1);
-  const [levelCheer, setLevelCheer] = useState<string | null>(null);
+  const [interest, setInterest] = useState<Interest>('animals');
+  const themeKey = `ll.games.interest.${childId}`;
+  useEffect(() => {
+    let active = true;
+    void readDeviceJson<Interest>(themeKey).then(value => {
+      if (active && value && ['animals', 'trains', 'dinosaurs'].includes(value)) setInterest(value);
+    });
+    return () => { active = false; };
+  }, [themeKey]);
+  const [readAloud, setReadAloud] = useState(false);
+  useEffect(() => {
+    setNarration(readAloud);
+    return () => setNarration(false);
+  }, [readAloud]);
+  const [sessionReady, setSessionReady] = useState(!locked);
+  const [starting, setStarting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [phonicsTrace, setPhonicsTrace] = useState(false);
+  const [stagePrompt, setStagePrompt] = useState('');
+  const [failure, setFailure] = useState(false);
+  const startPending = useRef(false);
+  const [advance, setAdvance] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    if (!advance || paused) return;
+    const timer = setTimeout(() => {
+      setAdvance(null);
+      advance();
+    }, slug === 'float-or-sink' ? 3200 : 1250);
+    return () => clearTimeout(timer);
+  }, [advance, paused, slug]);
   const [roundQuestions, setRoundQuestions] = useState<RoundItem[]>([]);
   const previousRoundKeys = useRef<string[]>([]);
-  const levelChanged = useRef(false);
+
   const [openedStop, setOpenedStop] = useState<number | null>(null);
   const usedKeys = useRef(new Set<string>());
   const lastCountKey = useRef<string | undefined>(undefined);
@@ -213,7 +242,7 @@ export function GameFrameScreen({
   const dealRound = (level: number, avoidPrevious: boolean) => {
     if (!content) return;
     const seed = newSessionSeed();
-    const round = buildPlayRound(content, level, seed, avoidPrevious ? previousRoundKeys.current : []);
+    const round = childRound(content, level, seed, avoidPrevious ? previousRoundKeys.current : []);
     const last = round[round.length - 1];
     previousRoundKeys.current = [
       ...round.flatMap((row) => [row.q.key, questionFingerprint(row.q)]),
@@ -223,13 +252,20 @@ export function GameFrameScreen({
     setIndex(0);
   };
 
-  const current = roundQuestions[index] ?? roundQuestions[roundQuestions.length - 1];
+  const current = roundQuestions[index];
   const question: GameQuestion | CountQuestion | null = isCount ? countQuestion : (current?.q ?? null);
   const pickQuestion: PickQuestion | CountQuestion | null =
     isCount ? countQuestion : question && isPickQuestion(question) ? question : null;
   const questionStop = isCount ? playStop : (current?.stop.index ?? 1);
-  const questionLevel = isCount ? playLevel : (current?.stop.level ?? 1);
-  const spokenLine = question ? spokenQuestionLine(question) : '';
+  const questionLevel = isCount ? countQuestion?.level ?? playLevel : (current?.stop.level ?? 1);
+  const roundSize = isCount ? COUNT_CONTENT.roundSize! : roundQuestions.length;
+  const soundLetter = slug === 'letter-sounds' && pickQuestion ? pickQuestion.heroLetter ?? pickQuestion.answerId.toUpperCase() : '';
+  const guidedCount = isCount && countPhase === 'guided' && !countUnlocked && countQuestion?.visual.kind !== 'quick';
+  const spokenLine = guidedCount
+    ? 'Tap each gold ring to count.'
+    : stagePrompt || (phonicsTrace ? `Trace the letter ${soundLetter}.` : question ? spokenQuestionLine(question) : '');
+  const nextLevel = isCount && !replaying ? playLevel : Math.min(3, playLevel + 1);
+  const nextLevelLabel = nextLevel > questionLevel ? `Level ${nextLevel}` : 'Play again';
   const bowlScene = pickQuestion?.scene?.kind === 'bowls' ? pickQuestion.scene : null;
   const hopScene = pickQuestion?.scene?.kind === 'hop' ? pickQuestion.scene : null;
   const picnicScene = pickQuestion?.scene?.kind === 'picnic' ? pickQuestion.scene : null;
@@ -257,7 +293,7 @@ export function GameFrameScreen({
 
   const dealCountQuestion = (nextStop: number, nextLevel: number, phase: 'guided' | 'play') => {
     const rules = detail.data?.stops.find((row) => row.index === nextStop)?.rules;
-    const next = generateCountQuestion(nextStop, nextLevel, rules, Math.random, usedKeys.current, lastCountKey.current);
+    const next = twoChoices(generateCountQuestion(nextStop, nextLevel, rules, Math.random, usedKeys.current, lastCountKey.current), Math.random);
     lastCountKey.current = next.key;
     setCountPhase(phase);
     setTeachReady(false);
@@ -298,23 +334,21 @@ export function GameFrameScreen({
     let alive = true;
     session.current = null;
     const startedAt = playNow();
-    if (comingSoonLocalPlay(slug, catalogStatus) || alwaysLocalPlay(slug)) {
-      const started = beginLocalPlaySession();
-      session.current = started;
-      rememberPlaySession(started);
-      onSession?.(started, startedAt);
-      return;
-    }
-    beginPlaySession(childId, slug, { mode: 'hand_to_child', plannedMinutes })
+    const pending = comingSoonLocalPlay(slug, catalogStatus) || alwaysLocalPlay(slug)
+      ? Promise.resolve(beginLocalPlaySession())
+      : beginPlaySession(childId, slug, { mode: 'hand_to_child', plannedMinutes });
+    pending
       .then((started) => {
         if (!alive) return;
         session.current = started;
         rememberPlaySession(started);
+        setSessionReady(true);
         onSession?.(started, startedAt);
       })
       .catch((error: unknown) => {
         if (!alive) return;
         if (isGameNotLive(error)) setNotLive(true);
+        setSessionReady(true);
         onSession?.(null, startedAt);
       });
     return () => {
@@ -327,13 +361,13 @@ export function GameFrameScreen({
   }, [sessionStars, onStars]);
 
   const say = useCallback((line: string) => {
-    speak(line, { force: true });
+    speak(line);
   }, []);
 
   useEffect(() => {
-    if (phase !== 'question' || paused || !question) return;
+    if (phase !== 'question' || paused || solved || !question) return;
     say(spokenLine);
-  }, [phase, index, paused, question, say, spokenLine, isCount, countPhase]);
+  }, [phase, index, paused, solved, question, say, spokenLine, isCount, countPhase]);
 
   const refreshStars = () => {
     void client.invalidateQueries({ queryKey: keys.gamesCatalog(childId) });
@@ -343,6 +377,8 @@ export function GameFrameScreen({
   };
 
   const resetQuestion = () => {
+    setPhonicsTrace(false);
+    setStagePrompt('');
     setPickedId(null);
     setSolved(false);
     setTryAgain(false);
@@ -353,7 +389,7 @@ export function GameFrameScreen({
     setHopNow(false);
   };
 
-  const start = async () => {
+  const begin = async () => {
     if (catalog.isPending) return;
     if (detail.isPending) return;
     if (isCount) rememberCountStops(detail.data?.stops);
@@ -362,9 +398,7 @@ export function GameFrameScreen({
       setNotLive(true);
       return;
     }
-    if (locked && (session.current || currentPlaySession())) {
-      session.current = session.current ?? currentPlaySession();
-    } else {
+    if (!locked || !session.current || session.current.ended) {
       try {
         session.current = localPicturePlay
           ? beginLocalPlaySession()
@@ -374,6 +408,7 @@ export function GameFrameScreen({
               locked ? { mode: 'hand_to_child', plannedMinutes: focus?.plannedMinutes ?? null } : undefined,
             );
         rememberPlaySession(session.current);
+        if (locked) onSession?.(session.current, playNow());
       } catch (error) {
         if (isGameNotLive(error)) {
           setNotLive(true);
@@ -391,7 +426,13 @@ export function GameFrameScreen({
       const progress = detail.data?.progress;
       const currentStop = progress?.current_stop || local.current_stop || 1;
       const chosen = stop ?? currentStop;
-      const level = chosen === currentStop ? progress?.current_level || local.current_level || 1 : 1;
+      const nudge = await readLevelNudge(childId, slug);
+      const level = applyLevelNudge(chosen === currentStop ? progress?.current_level || local.current_level || 1 : 1, nudge);
+      if (nudge) {
+        if (chosen === currentStop) await writeCountLevel(childId, level);
+        await writeLevelNudge(childId, slug, 0);
+      }
+      setReplaying(chosen !== currentStop);
       usedKeys.current = new Set();
       playStopRef.current = chosen;
       playLevelRef.current = level;
@@ -401,14 +442,33 @@ export function GameFrameScreen({
       setPhase('question');
     } else {
       const nudge = await readLevelNudge(childId, slug);
-      const base = await readGameLevel(childId, slug);
+      const base = await readGameLevel(childId, slug, detail.data?.progress.current_level);
       const level = applyLevelNudge(base, nudge);
+      if (nudge) {
+        await writeGameLevel(childId, slug, level);
+        await writeLevelNudge(childId, slug, 0);
+      }
       setPlayLevel(level);
       previousRoundKeys.current = [];
       dealRound(level, false);
       setPhase('question');
     }
     resetQuestion();
+  };
+
+  const start = async () => {
+    if (startPending.current) return;
+    startPending.current = true;
+    setStarting(true);
+    setFailure(false);
+    try {
+      await begin();
+    } catch {
+      setFailure(true);
+    } finally {
+      startPending.current = false;
+      setStarting(false);
+    }
   };
 
   const startRef = useRef(start);
@@ -430,8 +490,12 @@ export function GameFrameScreen({
     round?: { countRound?: boolean; awardStars?: boolean },
   ) => {
     if (!question || (!isCount && !current) || solved || busy.current || paused || catalogNotLive) return;
-    if (session.current?.ended) return;
+    if (session.current?.ended) { setFailure(true); return; }
     busy.current = true;
+    setSaving(true);
+    setTryAgain(!correct);
+    const countsRound = correct && (round?.countRound ?? advanceOnCorrect);
+    if (countsRound) setSolved(true);
     try {
       if (!session.current) {
         try {
@@ -446,10 +510,11 @@ export function GameFrameScreen({
           throw error;
         }
       }
-      if (session.current.ended) return;
+      if (session.current.ended) { setFailure(true); resetQuestion(); return; }
       const outcome = await recordAnswer(session.current, childId, {
         client_event_id: newClientId(),
         question_key: questionKey,
+        round_step: answeredInRound + 1,
         stop_index: questionStop,
         level: questionLevel,
         correct,
@@ -457,12 +522,13 @@ export function GameFrameScreen({
         answered_at: new Date().toISOString(),
       }, {
         awardStars: content?.earnsStars === false ? false : round?.awardStars,
-        countRound: round?.countRound ?? (!isCount && isPairsQuestion(question as GameQuestion) ? advanceOnCorrect : true),
-        roundSize: content?.roundSize ?? SESSION_ROUND_SIZE ?? ROUND_SIZE,
+        countRound: countsRound,
+        roundSize,
+        roundStep: answeredInRound + 1,
       });
-      if (session.current.ended) return;
-      let stopOpened = outcome.stopOpened ?? null;
-      if (isCount) {
+      if (session.current.ended) { setFailure(true); resetQuestion(); return; }
+      let stopOpened = isCount ? outcome.stopOpened ?? null : null;
+      if (isCount && !replaying) {
         let nextStop = playStopRef.current;
         let nextLevel = playLevelRef.current;
         if (outcome.progress) {
@@ -471,7 +537,7 @@ export function GameFrameScreen({
           nextLevel = outcome.progress.current_level || nextLevel;
           if (nextStop > playStopRef.current) stopOpened = nextStop;
         } else {
-          const local = await recordLocalCountAnswer(childId, correct, hinted.current, playStopRef.current);
+          const local = await recordLocalCountAnswer(childId, correct, hinted.current, playStopRef.current, countsRound && answeredInRound + 1 === roundSize);
           stopOpened = local.stop_opened ?? (local.progress.current_stop > playStopRef.current ? local.progress.current_stop : null);
           nextStop = local.progress.current_stop;
           nextLevel = local.progress.current_level;
@@ -490,52 +556,27 @@ export function GameFrameScreen({
       setTodayEarned(outcome.starsToday.earned);
       setSessionStars((value) => value + outcome.starsAwarded);
       setRoundStars((value) => value + outcome.starsAwarded);
-      const pairs = !isCount && isPairsQuestion(question as GameQuestion);
-      const countsRound = round?.countRound ?? (pairs ? advanceOnCorrect : true);
       const answered = countsRound ? answeredInRound + 1 : answeredInRound;
-      if (countsRound) setAnsweredInRound(answered);
-      if (correct) {
-        if (!pairs || advanceOnCorrect) setSolved(true);
-        setTryAgain(false);
-        if (content?.earnsStars !== false) setStarPop(outcome.starsAwarded);
-        say(('success' in question && question.success) || 'Yes! Well done.');
-      } else {
-        setTryAgain(true);
-        say('Good try. Have another go.');
+      if (countsRound) {
+        setAnsweredInRound(answered);
+        setStarPop(outcome.starsAwarded);
+        say(('success' in question && question.success) || 'Well done.');
       }
-      if (!isCount && !(slug === 'memory-garden' && !advanceOnCorrect)) {
-        const nextLevel = await noteGameLevelAnswer(childId, slug, correct);
-        if (nextLevel !== playLevelRef.current) {
-          if (nextLevel > playLevelRef.current) {
-            setLevelCheer(`Level ${nextLevel}!`);
-            say(`Level ${nextLevel}!`);
-            setTimeout(() => setLevelCheer(null), 1600);
-          }
-          playLevelRef.current = nextLevel;
-          setPlayLevel(nextLevel);
-          levelChanged.current = true;
-        }
-      }
-      const roundSize = content?.roundSize ?? SESSION_ROUND_SIZE ?? ROUND_SIZE;
       if (stopOpened) {
         const finished = countStopByIndex(Math.max(1, stopOpened - 1));
-        const bonus = await awardBonusStars(childId, 5);
-        setRoundBonus(bonus.awarded);
-        setTodayEarned(bonus.earned);
-        setSessionStars((value) => value + bonus.awarded);
         setOpenedStop(stopOpened);
-        setTimeout(() => {
+        setAdvance(() => () => {
           setPhase('stopOpen');
           say(`You finished ${finished.title}! Stop ${stopOpened} is open!`);
-        }, correct ? 1100 : 700);
-      } else if (answered >= roundSize) {
-        setRoundBonus(outcome.roundBonus);
-        setTimeout(() => {
+        });
+      } else if (countsRound && answered >= roundSize) {
+        if (!isCount) await writeGameLevel(childId, slug, Math.min(3, playLevel + 1));
+        setAdvance(() => () => {
           setPhase('roundDone');
-          say(correct ? 'You did it!' : 'Round done!');
-        }, correct ? 1100 : 700);
-      } else if (correct) {
-        setTimeout(() => {
+          say(`Level ${questionLevel} complete!`);
+        });
+      } else if (countsRound) {
+        setAdvance(() => () => {
           if (isCount) {
             const nextStop = playStopRef.current;
             const nextLevel = playLevelRef.current;
@@ -545,30 +586,24 @@ export function GameFrameScreen({
               nextPhase = guidedAnswered.current < COUNT_GUIDED_SIZE ? 'guided' : 'play';
             }
             dealCountQuestion(nextStop, nextLevel, nextPhase);
-          } else if (advanceOnCorrect) {
-            if (levelChanged.current && content) {
-              levelChanged.current = false;
-              const nextRound = buildPlayRound(content, playLevelRef.current, newSessionSeed(), previousRoundKeys.current);
-              setRoundQuestions((rows) => {
-                const kept = rows.slice(0, index + 1);
-                const filled = [...kept, ...nextRound];
-                return filled.slice(0, Math.max(roundSize, kept.length + 1));
-              });
-              setIndex((value) => value + 1);
-            } else {
-              setIndex((value) => value + 1);
-            }
+          } else {
+            setIndex(index + 1);
           }
           resetQuestion();
-        }, 1100);
+        });
       }
+    } catch {
+      // A finished board cannot submit again. Offer a fresh attempt on the same task.
+      setFailure(true);
+      resetQuestion();
     } finally {
+      setSaving(false);
       busy.current = false;
     }
   };
 
   const choose = async (choiceId: string) => {
-    if (!pickQuestion || solved) return;
+    if (!pickQuestion || solved || busy.current || paused) return;
     if (isCount && countPhase === 'teach') return;
     if (isCount && countPhase === 'guided' && !countUnlocked) return;
     if (isHopGame && hopNow) return;
@@ -587,6 +622,12 @@ export function GameFrameScreen({
         }
       }
       await submitAnswer(false, pickQuestion.key, true);
+      return;
+    }
+    if (soundLetter && !phonicsTrace) {
+      setTryAgain(false);
+      setHintOn(false);
+      setPhonicsTrace(true);
       return;
     }
     if (isHopGame) {
@@ -611,6 +652,12 @@ export function GameFrameScreen({
 
   const showHint = () => {
     if (!question || solved) return;
+    if (phonicsTrace || stagePrompt) {
+      setHintOn(true);
+      hinted.current = true;
+      say(stagePrompt || 'Follow the green dot.');
+      return;
+    }
     hinted.current = true;
     setHintOn(true);
     if (isRhymeGame && pickQuestion) {
@@ -639,9 +686,11 @@ export function GameFrameScreen({
     setAnsweredInRound(0);
     if (isCount) {
       usedKeys.current = new Set();
-      beginCountTeach(playStop, playLevel);
+      setPlayLevel(nextLevel);
+      beginCountTeach(playStop, nextLevel);
     } else {
-      dealRound(playLevel, true);
+      setPlayLevel(nextLevel);
+      dealRound(nextLevel, true);
     }
     resetQuestion();
     setPhase('question');
@@ -664,12 +713,46 @@ export function GameFrameScreen({
 
   const seeThePath = () => {
     const glow = openedStop ?? playStopRef.current;
-    if (onBackToPath) {
-      onBackToPath(glow);
+    if (locked) {
+      focus?.onGrownUp();
       return;
     }
+    if (onBackToPath) {
+      void leave();
+      return;
+    }
+    if (session.current) void finishPlaySession(session.current, 'completed');
+    rememberPlaySession(null);
+    refreshStars();
     router.push({ pathname: '/learn/apple-path', params: { glow: String(glow) } });
   };
+
+  const changeLevel = (next: number) => {
+    if (saving || solved || next === playLevel) return;
+    playLevelRef.current = next;
+    setPlayLevel(next);
+    if (isCount) {
+      if (!replaying) void writeCountLevel(childId, next);
+      usedKeys.current = new Set();
+      beginCountTeach(playStop, next);
+    } else {
+      void writeGameLevel(childId, slug, next);
+      dealRound(next, true);
+    }
+    setAnsweredInRound(0);
+    setRoundStars(0);
+    resetQuestion();
+    setPaused(false);
+  };
+
+  const voiceSwitch = (
+    <Pressable accessibilityRole="switch" accessibilityLabel="Read questions aloud" accessibilityState={{ checked: readAloud }}
+      onPress={() => setReadAloud(value => !value)}
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 20, paddingHorizontal: 18, minHeight: 48, backgroundColor: readAloud ? '#D7EFE4' : '#FFF4DC' }}>
+      <Icon name="sound-on" size={20} color="#4A412F" />
+      <Text style={{ ...geist('600'), fontSize: 16, color: '#4A412F' }}>Read aloud · {readAloud ? 'On' : 'Off'}</Text>
+    </Pressable>
+  );
 
   if (notLive || catalogNotLive || !content) {
     return (
@@ -721,21 +804,32 @@ export function GameFrameScreen({
         </View>
         <Pressable
           accessibilityRole="button"
+          disabled={phase !== 'question'}
           accessibilityLabel="Pause"
           onPress={() => {
             stopSpeaking();
             setPaused(true);
           }}
-          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...shadow('e1') }}>
+          style={{ opacity: phase === 'question' ? 1 : 0, width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', ...shadow('e1') }}>
           <Icon name="pause-filled" size={18} color={parent.color.ink} />
         </Pressable>
       </View>
 
-      {phase === 'start' && !(isCount && stop != null && !locked) ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 14 }}>
-          <Image source={pipPointing} style={{ width: 170, height: 200 }} contentFit="contain" />
+      {failure ? <Pressable accessibilityRole="button" onPress={() => {
+        if (session.current?.ended) {
+          session.current = null;
+          rememberPlaySession(null);
+          setPhase('start');
+        }
+        setFailure(false);
+      }} style={{ backgroundColor: '#fff', padding: 12 }}>
+        <Text style={{ textAlign: 'center' }}>Couldn’t save. Tap to try this activity again.</Text>
+      </Pressable> : null}
+      {phase === 'start' ? (
+        <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 14 }}>
+          <Image source={pipPointing} style={{ width: 154, height: compactStage ? 132 : 186 }} contentFit="contain" />
           {locked ? (
-            <Text style={{ ...geist('700'), fontSize: 40, letterSpacing: -1, color: parent.color.ink }}>Hi {childName}!</Text>
+            <Text style={{ ...geist('700'), fontSize: 32, textAlign: 'center', letterSpacing: -1, color: parent.color.ink }}>Hi {childName}!</Text>
           ) : null}
           {locked ? (
             <View style={{ backgroundColor: '#FFFFFF', borderRadius: 24, paddingHorizontal: 22, paddingVertical: 10 }}>
@@ -743,25 +837,31 @@ export function GameFrameScreen({
             </View>
           ) : (
             <>
-              <Text style={{ ...geist('700'), fontSize: 30, color: parent.color.ink }}>{displayName || content.name}</Text>
+              <Text style={{ ...geist('700'), fontSize: 28, textAlign: 'center', color: parent.color.ink }}>{displayName || content.name}</Text>
               <Text style={{ ...geist('400'), fontSize: 16, color: parent.color.ink2, textAlign: 'center' }}>
-                Play together with {childName}. Pip reads each question.
+                Play together with {childName}. Tap the speaker to listen.
               </Text>
             </>
           )}
+          {voiceSwitch}
           <Pressable
             accessibilityRole="button"
+            disabled={starting || !sessionReady || catalog.isPending || detail.isPending}
             accessibilityLabel="Start"
             onPress={() => void start()}
             style={{ marginTop: 8, height: 56, paddingHorizontal: 44, borderRadius: 28, backgroundColor: locked ? '#3E8E5A' : parent.color.gold, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ ...geist('700'), fontSize: 18, color: locked ? '#FFFFFF' : parent.color.ink }}>Start</Text>
+            <Text style={{ ...geist('700'), fontSize: 18, color: locked ? '#FFFFFF' : parent.color.ink }}>{starting || !sessionReady || catalog.isPending || detail.isPending ? 'Getting ready…' : '▶  Start'}</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       ) : null}
 
       {phase === 'question' && question ? (
         <View style={{ flex: 1, paddingHorizontal: 18 }}>
+          <Trail interest={interest} level={questionLevel} total={roundSize} done={answeredInRound}
+            teach={isCount && countPhase === 'teach'} />
           <ScrollView
+            key={`${question.key}-${index}-${failure}`}
+            pointerEvents={saving || paused || solved || failure ? 'none' : 'auto'}
             style={{ flex: 1 }}
             contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 8 }}
             showsVerticalScrollIndicator={false}>
@@ -788,8 +888,8 @@ export function GameFrameScreen({
           ) : null}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Hear the question again"
-            onPress={() => say(spokenLine)}
+            accessibilityLabel={`Listen. ${spokenLine}`}
+            onPress={() => speak(spokenLine, { force: true })}
             style={{
               marginTop: 12,
               alignSelf: 'center',
@@ -811,7 +911,14 @@ export function GameFrameScreen({
             <Text style={{ ...geist('700'), fontSize: compactStage ? 18 : 22, color: parent.color.ink, flexShrink: 1 }}>{spokenLine || question.prompt}</Text>
           </Pressable>
 
-          {pickQuestion?.scene && !isBowlGame && !isHopGame && !isPicnicGame && !isShareGame && !isBalanceGame && !isShopGame ? (
+          {phonicsTrace && pickQuestion ? (
+            <TraceEngine strokes={letterStrokes(soundLetter)} label={soundLetter} guide={playLevel === 1 ? 'full' : 'light'}
+              paused={paused} hintOn={hintOn} onComplete={() => void submitAnswer(true, pickQuestion.key, true)} />
+          ) : <>
+          {soundLetter && playLevel < 3 ? (
+            <Text style={{ ...geist('700'), alignSelf: 'center', fontSize: 54, color: '#713B24' }}>{soundLetter}</Text>
+          ) : null}
+          {pickQuestion?.scene && pickQuestion.scene.kind !== 'stones' && !isBowlGame && !isHopGame && !isPicnicGame && !isShareGame && !isBalanceGame && !isShopGame ? (
             <MathsSceneView scene={pickQuestion.scene} />
           ) : null}
           {isShareGame && shareScene ? (
@@ -900,8 +1007,12 @@ export function GameFrameScreen({
               })}
             </View>
           ) : null}
+          {pickQuestion?.heroColor ? (
+            <View accessible accessibilityLabel="Colour to match" style={{ width: 110, height: 110, borderRadius: 55, borderWidth: 5, borderColor: 'white', alignSelf: 'center', marginTop: 12, backgroundColor: pickQuestion.heroColor }} />
+          ) : null}
           {pickQuestion?.hero && !customLetterBoard && !customPictureBoard ? (
             <Image
+              accessible accessibilityLabel={pickQuestion.word ?? pickQuestion.prompt}
               source={pickQuestion.hero}
               style={{
                 width: pickQuestion.hero && !pickQuestion.heroes ? 160 : 88,
@@ -913,6 +1024,18 @@ export function GameFrameScreen({
             />
           ) : null}
 
+          {pickQuestion?.scene?.kind === 'stones' && playLevel === 1 ? (
+            <View style={{ flexDirection: 'row', alignSelf: 'center', gap: 12, marginTop: 12 }}>
+              {pickQuestion.choices.map(choice => (
+                <View key={choice.id} style={{ width: 110, flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' }}>
+                  {Array.from({ length: Number(choice.id) }, (_, i) => (
+                    <Image key={i} accessible accessibilityLabel="Apple" source={require('../../../../assets/optimized/games/item-apple.webp')}
+                      style={{ width: 32, height: 32 }} contentFit="contain" />
+                  ))}
+                </View>
+              ))}
+            </View>
+          ) : null}
           {isCount && countQuestion ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12 }}>
               {countPhase === 'teach' ? (
@@ -931,6 +1054,8 @@ export function GameFrameScreen({
                   maxWidth: '100%',
                   flexShrink: 1,
                 }}>
+                {countQuestion.visual.kind === 'group' && countQuestion.visual.count <= 10 && (hintOn || countPhase === 'teach') ?
+                  <PipSpikes value={countQuestion.visual.count} /> : null}
                 <CountVisualView
                   key={`${countQuestion.key}-${countPhase}`}
                   visual={countQuestion.visual}
@@ -939,10 +1064,7 @@ export function GameFrameScreen({
                   mode={countPhase}
                   paused={paused}
                   onPick={(id) => void choose(id)}
-                  onCountComplete={() => {
-                    setCountUnlocked(true);
-                    if (countPhase === 'guided') say(spokenLine);
-                  }}
+                  onCountComplete={() => setCountUnlocked(true)}
                   onTeachReady={() => setTeachReady(true)}
                 />
               </View>
@@ -1022,12 +1144,14 @@ export function GameFrameScreen({
               hintOn={hintOn}
               paused={paused}
               objectIndex={index}
+              onPrompt={setStagePrompt}
               onComplete={() => void submitAnswer(true, pickQuestion.key, true)}
             />
           ) : null}
 
           {question && isTraceQuestion(question) ? (
             <TraceBoard
+              onPrompt={setStagePrompt}
               key={question.key}
               question={question}
               hintOn={hintOn}
@@ -1053,14 +1177,11 @@ export function GameFrameScreen({
               hintOn={hintOn}
               paused={paused}
               locked={solved}
-              onMatch={(matchedPairs, totalPairs) =>
-                void submitAnswer(true, `${question.key}-pair-${matchedPairs}`, matchedPairs >= totalPairs, {
-                  countRound: matchedPairs >= totalPairs,
-                })
-              }
-              onMismatch={() =>
-                void submitAnswer(false, `${question.key}-miss-${(missCount.current += 1)}`, false, { countRound: false })
-              }
+              onMatch={(matchedPairs, totalPairs) => {
+                setTryAgain(false);
+                if (matchedPairs === totalPairs) void submitAnswer(true, question.key, true);
+              }}
+              onMismatch={() => setTryAgain(true)}
             />
           ) : null}
 
@@ -1126,6 +1247,7 @@ export function GameFrameScreen({
                 <LargeTile
                   key={choice.id}
                   label={choice.label}
+                  quantity={numberTile && /^\d+$/.test(choice.label) ? Number(choice.label) : undefined}
                   art={choice.art}
                   highlight={highlight}
                   dim={dim}
@@ -1138,61 +1260,22 @@ export function GameFrameScreen({
           </View>
           ) : null}
 
-          {levelCheer ? (
-            <View style={{ alignSelf: 'center', marginTop: 12, backgroundColor: 'rgba(255, 253, 248, 0.94)', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 8, borderWidth: 1, borderColor: '#F1D79A' }}>
-              <Text style={{ ...geist('700'), fontSize: 18, color: '#2E6B3A' }}>{levelCheer}</Text>
-            </View>
-          ) : null}
-          {starPop != null && solved ? (
-            <View style={{ alignSelf: 'center', marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF1C9', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 }}>
-              <Image source={gamesStarArt} style={{ width: 22, height: 22 }} contentFit="contain" />
-              <Text style={{ ...geist('700'), fontSize: 18, color: '#8A5A00' }}>+{Math.max(1, starPop)} star</Text>
-            </View>
-          ) : null}
-          {tryAgain ? (
-            <Text style={{ alignSelf: 'center', marginTop: 18, ...geist('600'), fontSize: 16, color: parent.color.ink2 }}>
-              Good try. Have another go.
-            </Text>
-          ) : null}
-
+          </>}
           </ScrollView>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            <Image source={hintOn ? pandaPointing : pipPointing} style={{ width: compactStage ? 88 : 120, height: compactStage ? 110 : 150 }} contentFit="contain" />
-            <View style={{ flex: 1, alignItems: 'flex-end', paddingBottom: 8, gap: 8 }}>
-              {hintOn ? (
-                <View
-                  style={{
-                    backgroundColor: 'rgba(255, 253, 248, 0.94)',
-                    borderRadius: 16,
-                    borderWidth: 1,
-                    borderColor: '#E8D7B8',
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    maxWidth: '100%',
-                    ...shadow('e1'),
-                  }}>
-                  <Text style={{ ...geist('600'), fontSize: 14, color: parent.color.ink }}>{question.hint}</Text>
-                </View>
-              ) : null}
-              {content?.earnsStars === false ? null : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Hint from the panda"
-                  onPress={showHint}
-                  style={{ backgroundColor: '#FFFFFF', borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: parent.color.border }}>
-                  <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink }}>Hint</Text>
-                </Pressable>
-              )}
-            </View>
-          </View>
+          <PlayTools
+            interest={interest}
+            message={solved ? (starPop ? `Well done!  +${starPop} ★` : 'Well done!') : hintOn ? stagePrompt || (phonicsTrace ? 'Follow the green dot.' : question.hint) : tryAgain ? 'Try once more' : ''}
+            onHint={showHint}
+            onBreak={() => { stopSpeaking(); setPaused(true); setCalm(true); }}
+          />
         </View>
       ) : null}
 
       {phase === 'roundDone' ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 }}>
-          <Text style={{ ...geist('700'), fontSize: 32, color: '#2E6B3A' }}>You did it!</Text>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 }}>
+          <Text style={{ ...geist('700'), fontSize: 28, textAlign: 'center', color: '#2E6B3A' }}>{`Level ${questionLevel} complete!`}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFF1C9', borderRadius: 24, paddingHorizontal: 18, paddingVertical: 8 }}>
-            <Text style={{ ...geist('700'), fontSize: 24, color: '#8A5A00' }}>+{roundBonus}</Text>
+            <Text style={{ ...geist('700'), fontSize: 24, color: '#8A5A00' }}>{roundStars}</Text>
             <Image source={gamesStarArt} style={{ width: 28, height: 28 }} contentFit="contain" />
           </View>
           <Text style={{ ...geist('500'), fontSize: 15, color: parent.color.ink2 }}>
@@ -1202,20 +1285,20 @@ export function GameFrameScreen({
             <Image source={pipCheering} style={{ width: 120, height: 130 }} contentFit="contain" />
             <Image source={pandaCheering} style={{ width: 120, height: 140 }} contentFit="contain" />
           </View>
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 12, marginTop: 8 }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Play again"
+              accessibilityLabel={nextLevelLabel}
               onPress={playAgain}
-              style={{ height: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: '#E9854A', alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ ...geist('700'), fontSize: 17, color: '#FFFFFF' }}>Play again</Text>
+              style={{ height: 54, paddingHorizontal: 18, borderRadius: 27, backgroundColor: '#286949', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ ...geist('700'), fontSize: 17, color: '#FFFFFF' }}>▶  {nextLevelLabel}</Text>
             </Pressable>
-            {isCount ? (
+            {isCount && !locked ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Path"
                 onPress={seeThePath}
-                style={{ height: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: parent.color.border, alignItems: 'center', justifyContent: 'center' }}>
+                style={{ height: 54, paddingHorizontal: 18, borderRadius: 27, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: parent.color.border, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ ...geist('700'), fontSize: 17, color: parent.color.ink }}>Path</Text>
               </Pressable>
             ) : locked ? null : (
@@ -1223,12 +1306,12 @@ export function GameFrameScreen({
                 accessibilityRole="button"
                 accessibilityLabel="Home"
                 onPress={() => void leave()}
-                style={{ height: 54, paddingHorizontal: 28, borderRadius: 27, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: parent.color.border, alignItems: 'center', justifyContent: 'center' }}>
+                style={{ height: 54, paddingHorizontal: 18, borderRadius: 27, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: parent.color.border, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ ...geist('700'), fontSize: 17, color: parent.color.ink }}>Home</Text>
               </Pressable>
             )}
           </View>
-        </View>
+        </ScrollView>
       ) : null}
 
       {phase === 'stopOpen' ? (
@@ -1243,7 +1326,7 @@ export function GameFrameScreen({
           </View>
           <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF1C9', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 }}>
             <Image source={gamesStarArt} style={{ width: 22, height: 22 }} contentFit="contain" />
-            <Text style={{ ...geist('700'), fontSize: 18, color: '#8A5A00' }}>+{Math.max(0, roundBonus)} stars</Text>
+            <Text style={{ ...geist('700'), fontSize: 18, color: '#8A5A00' }}>{roundStars} stars this round</Text>
           </View>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <Image source={pipCheering} style={{ width: 140, height: 180 }} contentFit="contain" />
@@ -1258,27 +1341,28 @@ export function GameFrameScreen({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="See the path"
+            accessibilityLabel={locked ? 'Grown-up' : 'See the path'}
             onPress={seeThePath}
             style={{ marginTop: 10, width: '100%', maxWidth: 340, height: 54, borderRadius: 27, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#F5C66B', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ ...geist('700'), fontSize: 17, color: parent.color.ink }}>See the path</Text>
+            <Text style={{ ...geist('700'), fontSize: 17, color: parent.color.ink }}>{locked ? 'Grown-up' : 'See the path'}</Text>
           </Pressable>
         </View>
       ) : null}
 
-      {paused ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(40,34,26,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      {pauseMenu && !calm ? (
+        <ScrollView accessibilityViewIsModal style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(40,34,26,0.45)' }}
+          contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
           <View style={{ width: '100%', maxWidth: 340, backgroundColor: '#FFFDF8', borderRadius: 28, padding: 20, alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-              <Image source={pipCheering} style={{ width: 70, height: 80 }} contentFit="contain" />
-              <Image source={pandaCheering} style={{ width: 70, height: 84 }} contentFit="contain" />
-            </View>
-            <Text style={{ ...geist('700'), fontSize: 26, color: parent.color.ink, marginTop: 4 }}>Paused</Text>
-            <Text style={{ ...geist('400'), fontSize: 14, color: parent.color.ink3, marginTop: 2 }}>Game saved</Text>
-            <Text style={{ ...geist('600'), fontSize: 15, color: parent.color.ink, marginTop: 10 }}>Level {playLevel}</Text>
+            <Text style={{ ...geist('700'), fontSize: 22, color: parent.color.ink }}>Paused · Level {playLevel}</Text>
+            {voiceSwitch}
+            <ThemePicker value={interest} onChange={value => {
+              setInterest(value);
+              void writeDeviceJson(themeKey, value);
+            }} />
             {isCount ? (
               <Pressable
                 accessibilityRole="button"
+                disabled={saving || solved}
                 accessibilityLabel="Watch Pip"
                 onPress={() => {
                   if (countQuestion && countPhase !== 'teach') {
@@ -1297,44 +1381,18 @@ export function GameFrameScreen({
             <View style={{ flexDirection: 'row', gap: 12, marginTop: 10, width: '100%' }}>
               <Pressable
                 accessibilityRole="button"
+                disabled={saving || solved || playLevel === 1}
                 accessibilityLabel="Easier"
-                onPress={() => {
-                  const next = Math.max(1, playLevel - 1);
-                  if (isCount) void writeCountLevel(childId, next);
-                  else void writeGameLevel(childId, slug, next);
-                  playLevelRef.current = next;
-                  setPlayLevel(next);
-                  if (isCount) {
-                    usedKeys.current = new Set();
-                    beginCountTeach(playStop, next);
-                  } else {
-                    dealRound(next, true);
-                  }
-                  resetQuestion();
-                  setPaused(false);
-                }}
-                style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: '#FFF3D1', alignItems: 'center', justifyContent: 'center' }}>
+                onPress={() => changeLevel(playLevel - 1)}
+                style={{ opacity: saving || solved || playLevel === 1 ? .5 : 1, flex: 1, height: 52, borderRadius: 18, backgroundColor: '#FFF3D1', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ ...geist('700'), fontSize: 15, color: '#6B4A12' }}>Easier</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
+                disabled={saving || solved || playLevel === 3}
                 accessibilityLabel="Harder"
-                onPress={() => {
-                  const next = Math.min(3, playLevel + 1);
-                  if (isCount) void writeCountLevel(childId, next);
-                  else void writeGameLevel(childId, slug, next);
-                  playLevelRef.current = next;
-                  setPlayLevel(next);
-                  if (isCount) {
-                    usedKeys.current = new Set();
-                    beginCountTeach(playStop, next);
-                  } else {
-                    dealRound(next, true);
-                  }
-                  resetQuestion();
-                  setPaused(false);
-                }}
-                style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: '#D7EFE4', alignItems: 'center', justifyContent: 'center' }}>
+                onPress={() => changeLevel(playLevel + 1)}
+                style={{ opacity: saving || solved || playLevel === 3 ? .5 : 1, flex: 1, height: 52, borderRadius: 18, backgroundColor: '#D7EFE4', alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ ...geist('700'), fontSize: 15, color: '#2E6B3A' }}>Harder</Text>
               </Pressable>
             </View>
@@ -1352,7 +1410,7 @@ export function GameFrameScreen({
                 accessibilityLabel="Listen"
                 onPress={() => {
                   setPaused(false);
-                  if (question) say(spokenLine);
+                  if (question && !readAloud) speak(spokenLine, { force: true });
                 }}
                 style={{ flex: 1, height: 96, borderRadius: 22, backgroundColor: '#FFF3D1', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <Icon name="sound-on" size={22} color="#8A5A00" />
@@ -1382,7 +1440,7 @@ export function GameFrameScreen({
               )}
             </View>
           </View>
-        </View>
+        </ScrollView>
       ) : null}
       {calm ? (
         <CalmBreathe

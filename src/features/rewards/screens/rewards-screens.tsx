@@ -31,10 +31,10 @@ import { geist, parent } from '@/theme/tokens';
 import { firstWord } from '@/utils/name';
 
 const PICS = [
-  { id: 'r-park', source: require('../../../../assets/images/rewards/r-park.png') },
-  { id: 'r-trike', source: require('../../../../assets/images/rewards/r-trike.png') },
-  { id: 'r-story', source: require('../../../../assets/images/rewards/r-story.png') },
-  { id: 'r-cookies', source: require('../../../../assets/images/rewards/r-cookies.png') },
+  { id: 'r-park', source: require('../../../../assets/optimized/rewards/r-park.webp') },
+  { id: 'r-trike', source: require('../../../../assets/optimized/rewards/r-trike.webp') },
+  { id: 'r-story', source: require('../../../../assets/optimized/rewards/r-story.webp') },
+  { id: 'r-cookies', source: require('../../../../assets/optimized/rewards/r-cookies.webp') },
 ] as const;
 
 function picSource(id: string | null | undefined) {

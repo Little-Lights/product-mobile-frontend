@@ -24,9 +24,9 @@ import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { mediaUrl } from '@/utils/media';
 
-const pipFoxHand = require('../../../../assets/images/games/pip-fox-hand.png');
-const pipCheering = require('../../../../assets/images/games/pip-cheering.png');
-const pandaCheering = require('../../../../assets/images/games/panda-cheering.png');
+const pipFoxHand = require('../../../../assets/optimized/games/pip-fox-hand.webp');
+const pipCheering = require('../../../../assets/optimized/games/pip-cheering.webp');
+const pandaCheering = require('../../../../assets/optimized/games/panda-cheering.webp');
 
 const GUIDED_TIP_KEY = 'll.games.guidedAccessTipSeen';
 const WARNING_MS = 2 * 60 * 1000;

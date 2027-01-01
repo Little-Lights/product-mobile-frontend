@@ -151,7 +151,7 @@ export function ProfileHome({ asSettings = false }: { asSettings?: boolean }) {
         <InfoRow
           title="Family and access"
           detail={familyDetail || undefined}
-          leading={<Image source={require('../../../../assets/images/ico-family.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/ico-family.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           last
           onPress={() => router.push('/(tabs)/family' as Href)}
         />
@@ -162,26 +162,26 @@ export function ProfileHome({ asSettings = false }: { asSettings?: boolean }) {
         <InfoRow
           title="Notifications"
           detail="Alerts, reminders, and what to send"
-          leading={<Image source={require('../../../../assets/images/family/bell.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/family/bell.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => router.push('/settings/notifications' as Href)}
         />
         <InfoRow
           title="Privacy and data"
           detail="Download a copy, or delete"
-          leading={<Image source={require('../../../../assets/images/ico-encrypt.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/ico-encrypt.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => router.push('/settings/privacy' as Href)}
         />
         <InfoRow
           title="Grown-up code"
           detail="Change it, or reset it by email"
-          leading={<Image source={require('../../../../assets/images/games/priv-lock.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/games/priv-lock.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => router.push('/settings/grown-up-code' as Href)}
         />
         <InfoRow
           title="Help"
           detail="Questions, or talk to a person"
           last
-          leading={<Image source={require('../../../../assets/images/profile/v12-screens-ico-lifebuoy.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+          leading={<Image source={require('../../../../assets/optimized/care/lifebuoy.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
           onPress={() => router.push('/settings/help' as Href)}
         />
       </List>

@@ -9,7 +9,7 @@ const BACKGROUNDS: Record<string, ImageSource> = {
 };
 
 export const calmBackground = require('../../../../assets/images/games/bg-calm.jpg') as ImageSource;
-export const pandaCalmArt = require('../../../../assets/images/games/panda-calm.png') as ImageSource;
+export const pandaCalmArt = require('../../../../assets/optimized/games/panda-calm.webp') as ImageSource;
 
 export function topicBackground(topicSlug: string | null | undefined): ImageSource {
   return (topicSlug && BACKGROUNDS[topicSlug]) || BACKGROUNDS.maths;

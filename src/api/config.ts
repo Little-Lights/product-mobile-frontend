@@ -3,6 +3,14 @@ import * as Device from 'expo-device';
 import { Platform, TurboModuleRegistry } from 'react-native';
 
 const MISSING_URL = 'Set EXPO_PUBLIC_API_URL in .env';
+/** Store and TestFlight builds cannot read the gitignored .env file. */
+const PRODUCTION_API_URL = 'https://product-backend-82ea.onrender.com';
+
+export function configuredApiUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim() ?? '';
+  if (fromEnv) return fromEnv;
+  return __DEV__ ? '' : PRODUCTION_API_URL;
+}
 
 export type DevRuntime = {
   platform: string;
@@ -136,7 +144,7 @@ function packagerHost(includeLoopback = false): string | undefined {
 let warnedUnreachable = false;
 
 export function assertApiConfig(): string {
-  const checked = checkApiUrl(process.env.EXPO_PUBLIC_API_URL ?? '', __DEV__);
+  const checked = checkApiUrl(configuredApiUrl(), __DEV__);
   if (!__DEV__) return checked;
   const rewritten = rewriteDevApiHost(checked, {
     platform: Platform.OS,

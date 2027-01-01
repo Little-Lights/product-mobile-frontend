@@ -33,20 +33,20 @@ const LOCAL_ART: Record<string, ImageSource> = {
   'thinking-memory': require('../../../../assets/images/games/thinking-memory.jpg'),
   'thinking-float': require('../../../../assets/images/games/thinking-float.jpg'),
   'thinking-next': require('../../../../assets/images/games/thinking-next.jpg'),
-  'item-apple': require('../../../../assets/images/games/item-apple.png'),
-  'item-carrot': require('../../../../assets/images/games/item-carrot.png'),
-  'item-cow': require('../../../../assets/images/games/item-cow.png'),
-  'item-car': require('../../../../assets/images/games/item-car.png'),
-  'item-colours': require('../../../../assets/images/games/item-colours.png'),
-  'item-hand': require('../../../../assets/images/games/item-hand.png'),
-  'item-chair': require('../../../../assets/images/games/item-chair.png'),
-  'item-letters': require('../../../../assets/images/games/item-letters.png'),
-  'item-numbers': require('../../../../assets/images/games/item-numbers.png'),
+  'item-apple': require('../../../../assets/optimized/games/item-apple.webp'),
+  'item-carrot': require('../../../../assets/optimized/games/item-carrot.webp'),
+  'item-cow': require('../../../../assets/optimized/games/item-cow.webp'),
+  'item-car': require('../../../../assets/optimized/games/item-car.webp'),
+  'item-colours': require('../../../../assets/optimized/games/item-colours.webp'),
+  'item-hand': require('../../../../assets/optimized/games/item-hand.webp'),
+  'item-chair': require('../../../../assets/optimized/games/item-chair.webp'),
+  'item-letters': require('../../../../assets/optimized/games/item-letters.webp'),
+  'item-numbers': require('../../../../assets/optimized/games/item-numbers.webp'),
 };
 
-export const gamesStarArt = require('../../../../assets/images/games/star.png') as ImageSource;
-export const gamesLeafArt = require('../../../../assets/images/games/sprout.png') as ImageSource;
-export const gamesFoxArt = require('../../../../assets/images/games/pip-fox-hand.png') as ImageSource;
+export const gamesStarArt = require('../../../../assets/optimized/games/star.webp') as ImageSource;
+export const gamesLeafArt = require('../../../../assets/optimized/games/sprout.webp') as ImageSource;
+export const gamesFoxArt = require('../../../../assets/optimized/games/pip-fox-hand.webp') as ImageSource;
 
 /**
  * Server slugs that differ from the seed slugs, mapped by hand to the seed slug.

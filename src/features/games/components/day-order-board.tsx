@@ -2,9 +2,10 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Quantity } from './quantity';
 import { LargeTile } from '@/features/games/components/large-tile';
 import type { OrderQuestion } from '@/features/games/lib/game-content';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 
@@ -42,7 +43,7 @@ export function DayOrderBoard({
   const narrow = layout.size === 'compact' || layout.width < 380;
   const slot = narrow ? 58 : 72;
   const slotH = narrow ? 70 : 86;
-  const cardW = Math.min(narrow ? 104 : 112, Math.floor((layout.width - 56) / 2) - 8);
+  const cardW = Math.min(112, Math.floor((layout.width - 58) / 3));
 
   const tap = (id: string) => {
     if (paused || filled.includes(id) || nextId == null) return;
@@ -83,7 +84,12 @@ export function DayOrderBoard({
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-              {done && choice ? <StepArt art={choice.art} size={choice.artSize} /> : (
+              {done && choice ? choice.art ? <StepArt art={choice.art} size={(choice.artSize ?? 56) * .6} /> : (
+                <>
+                  <Text style={{ ...geist('700'), fontSize: 20, color: parent.color.ink }}>{choice.label}</Text>
+                  <Quantity value={Number(choice.label)} width={42} />
+                </>
+              ) : (
                 <Text style={{ ...geist('700'), fontSize: 18, color: parent.color.ink }}>{index + 1}</Text>
               )}
             </View>
@@ -117,12 +123,13 @@ export function DayOrderBoard({
                     opacity: done ? 0.35 : 1,
                     ...shadow('e1'),
                   }}>
-                  <StepArt art={choice.art} size={choice.artSize} />
+                  <StepArt art={choice.art} size={(choice.artSize ?? 56) * Math.min(1, (cardW - 18) / 84)} />
                   <Text numberOfLines={2} style={{ ...geist('700'), fontSize: 16, color: parent.color.ink, marginTop: 6, textAlign: 'center' }}>{choice.label}</Text>
                 </Pressable>
               ) : (
                 <LargeTile
                   label={choice.label}
+                  quantity={Number(choice.label)}
                   highlight={highlight}
                   dim={done}
                   fontSize={44}

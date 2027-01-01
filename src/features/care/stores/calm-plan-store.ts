@@ -11,9 +11,9 @@ import {
 } from '@/api/endpoints/care-calm-plan';
 import type { ChildRead } from '@/api/schemas';
 import { canFallbackCareRead } from '@/features/care/lib/care-fallback';
+import { useSession } from '@/providers/session-provider';
 import { keys } from '@/queries/keys';
 import { readDeviceJson, writeDeviceJson } from '@/session/device-json';
-import { useSession } from '@/providers/session-provider';
 
 export type CalmSign = {
   id: string;
@@ -213,27 +213,28 @@ export function calmShareLine(record: CalmPlanRecord | null | undefined): string
   if (!helps.length) return 'Add what helps when things feel too much.';
   return helps.map((row) => row.title).join(' · ');
 }
+function commitPlan(target: number | CalmPlanRecord, next: CalmPlanRecord): Promise<CalmPlanRecord> { return typeof target === 'number' ? saveCalmPlan(next) : Promise.resolve(next); }
 
-export async function addSign(childId: number, label: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
+export async function addSign(childId: number | CalmPlanRecord, label: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
   const trimmed = label.trim();
   if (!trimmed) return record;
-  return saveCalmPlan({
+  return commitPlan(childId, {
     ...record,
     signs: [...record.signs, { id: nid('sign'), label: trimmed }],
   });
 }
 
-export async function removeSign(childId: number, id: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
-  return saveCalmPlan({ ...record, signs: record.signs.filter((row) => row.id !== id) });
+export async function removeSign(childId: number | CalmPlanRecord, id: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
+  return commitPlan(childId, { ...record, signs: record.signs.filter((row) => row.id !== id) });
 }
 
 export async function addWhatHelps(
-  childId: number,
+  childId: number | CalmPlanRecord,
   input: { title: string; detail: string; childCaption: string; showOnPip?: boolean },
 ): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
   const title = input.title.trim();
   if (!title) return record;
   const item: WhatHelps = {
@@ -243,16 +244,16 @@ export async function addWhatHelps(
     childCaption: input.childCaption.trim() || title,
     showOnPip: input.showOnPip ?? true,
   };
-  return saveCalmPlan({ ...record, whatHelps: [...record.whatHelps, item] });
+  return commitPlan(childId, { ...record, whatHelps: [...record.whatHelps, item] });
 }
 
 export async function updateWhatHelps(
-  childId: number,
+  childId: number | CalmPlanRecord,
   id: string,
   patch: Partial<Pick<WhatHelps, 'title' | 'detail' | 'childCaption' | 'showOnPip' | 'icon'>>,
 ): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
-  return saveCalmPlan({
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
+  return commitPlan(childId, {
     ...record,
     whatHelps: record.whatHelps.map((row) =>
       row.id === id
@@ -269,63 +270,63 @@ export async function updateWhatHelps(
   });
 }
 
-export async function removeWhatHelps(childId: number, id: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
-  return saveCalmPlan({ ...record, whatHelps: record.whatHelps.filter((row) => row.id !== id) });
+export async function removeWhatHelps(childId: number | CalmPlanRecord, id: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
+  return commitPlan(childId, { ...record, whatHelps: record.whatHelps.filter((row) => row.id !== id) });
 }
 
-export async function toggleShowOnPip(childId: number, id: string, showOnPip: boolean): Promise<CalmPlanRecord> {
+export async function toggleShowOnPip(childId: number | CalmPlanRecord, id: string, showOnPip: boolean): Promise<CalmPlanRecord> {
   return updateWhatHelps(childId, id, { showOnPip });
 }
 
-export async function addTrySaying(childId: number, phrase: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
+export async function addTrySaying(childId: number | CalmPlanRecord, phrase: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
   const trimmed = phrase.trim();
   if (!trimmed) return record;
-  return saveCalmPlan({
+  return commitPlan(childId, {
     ...record,
     trySaying: [...record.trySaying, { id: nid('say'), phrase: trimmed }],
   });
 }
 
-export async function updateTrySaying(childId: number, id: string, phrase: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
+export async function updateTrySaying(childId: number | CalmPlanRecord, id: string, phrase: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
   const trimmed = phrase.trim();
   if (!trimmed) return record;
-  return saveCalmPlan({
+  return commitPlan(childId, {
     ...record,
     trySaying: record.trySaying.map((row) => (row.id === id ? { ...row, phrase: trimmed } : row)),
   });
 }
 
-export async function removeTrySaying(childId: number, id: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
-  return saveCalmPlan({ ...record, trySaying: record.trySaying.filter((row) => row.id !== id) });
+export async function removeTrySaying(childId: number | CalmPlanRecord, id: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
+  return commitPlan(childId, { ...record, trySaying: record.trySaying.filter((row) => row.id !== id) });
 }
 
-export async function addPleaseDont(childId: number, text: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
+export async function addPleaseDont(childId: number | CalmPlanRecord, text: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
   const trimmed = normalizePleaseDontItem(text);
   if (!trimmed) return record;
   const items = pleaseDontItems(record.pleaseDont);
   if (items.length >= PLEASE_DONT_LIMIT) return record;
-  return saveCalmPlan({ ...record, pleaseDont: joinPleaseDont([...items, trimmed]) });
+  return commitPlan(childId, { ...record, pleaseDont: joinPleaseDont([...items, trimmed]) });
 }
 
-export async function updatePleaseDontItem(childId: number, index: number, text: string): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
+export async function updatePleaseDontItem(childId: number | CalmPlanRecord, index: number, text: string): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
   const trimmed = normalizePleaseDontItem(text);
   if (!trimmed) return record;
   const items = pleaseDontItems(record.pleaseDont);
   if (index < 0 || index >= items.length) return record;
   items[index] = trimmed;
-  return saveCalmPlan({ ...record, pleaseDont: joinPleaseDont(items) });
+  return commitPlan(childId, { ...record, pleaseDont: joinPleaseDont(items) });
 }
 
-export async function removePleaseDontItem(childId: number, index: number): Promise<CalmPlanRecord> {
-  const record = requirePlan(childId);
+export async function removePleaseDontItem(childId: number | CalmPlanRecord, index: number): Promise<CalmPlanRecord> {
+  const record = typeof childId === 'number' ? requirePlan(childId) : childId;
   const items = pleaseDontItems(record.pleaseDont).filter((_, itemIndex) => itemIndex !== index);
-  return saveCalmPlan({ ...record, pleaseDont: joinPleaseDont(items) });
+  return commitPlan(childId, { ...record, pleaseDont: joinPleaseDont(items) });
 }
 
 export function useCalmPlan() {

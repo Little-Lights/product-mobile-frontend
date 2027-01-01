@@ -3,19 +3,19 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import type { MathsScene, PicnicTreat } from '@/features/games/lib/maths-games';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
-const pearArt = require('../../../../assets/images/games/item-pear.png');
-const berriesArt = require('../../../../assets/images/games/item-berries.png');
-const carrotArt = require('../../../../assets/images/games/item-carrot.png');
-const milkArt = require('../../../../assets/images/games/item-milk.png');
-const pipArt = require('../../../../assets/images/games/item-fox.png');
-const pandaArt = require('../../../../assets/images/games/panda-cheering.png');
-const bunnyArt = require('../../../../assets/images/games/item-bunny.png');
-const bearArt = require('../../../../assets/images/games/item-bear.png');
+const appleArt = require('../../../../assets/optimized/games/item-apple.webp');
+const pearArt = require('../../../../assets/optimized/games/item-pear.webp');
+const berriesArt = require('../../../../assets/optimized/games/item-berries.webp');
+const carrotArt = require('../../../../assets/optimized/games/item-carrot.webp');
+const milkArt = require('../../../../assets/optimized/games/item-milk.webp');
+const pipArt = require('../../../../assets/optimized/games/item-fox.webp');
+const pandaArt = require('../../../../assets/optimized/games/panda-cheering.webp');
+const bunnyArt = require('../../../../assets/optimized/games/item-bunny.webp');
+const bearArt = require('../../../../assets/optimized/games/item-bear.webp');
 
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const FRIENDS = [pipArt, pandaArt, bunnyArt, bearArt];
@@ -38,7 +38,7 @@ function Sandwich({ size }: { size: number }) {
   );
 }
 
-function Treat({ treat, size }: { treat: PicnicTreat; size: number }) {
+export function Treat({ treat, size }: { treat: PicnicTreat; size: number }) {
   if (treat === 'sandwich') return <Sandwich size={size} />;
   return <Image source={TREAT_ART[treat]} style={{ width: size, height: size }} contentFit="contain" />;
 }
@@ -59,7 +59,7 @@ function TreatRow({
   const [counted, setCounted] = useState(0);
   const size = count > 8 ? 26 : 32;
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: 280 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: tapCount ? 280 : 98 }}>
       {Array.from({ length: count }, (_, i) => {
         const faded = fadedFrom != null && i >= fadedFrom;
         const done = tapCount && i < counted;
@@ -67,12 +67,13 @@ function TreatRow({
           <Pressable
             key={i}
             accessibilityRole="button"
-            accessibilityLabel="Picnic treat"
+            disabled={!tapCount || paused || faded}
+            accessibilityLabel={`${treat} ${i + 1}${faded ? ', eaten' : ''}`}
             onPress={() => {
               if (!tapCount || paused || faded || i !== counted) return;
               const next = counted + 1;
               setCounted(next);
-              speak(WORDS[next] ?? String(next), { force: true });
+              speak(WORDS[next] ?? String(next));
             }}
             style={{ alignItems: 'center', opacity: faded ? 0.35 : 1 }}>
             {done ? (
@@ -99,7 +100,7 @@ function TreatRow({
 
 function Plate({ treat, count, label }: { treat: PicnicTreat; count: number; label: string }) {
   return (
-    <View style={{ alignItems: 'center', width: 132 }}>
+    <View style={{ alignItems: 'center', width: 120 }}>
       <View
         style={{
           width: 120,

@@ -1,26 +1,26 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { speak, stopSpeaking } from '@/shared/speech';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
-import { speak, stopSpeaking } from '@/shared/speech';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { createNote } from '@/api/endpoints/notes';
 import { postOccurrence, type OccurrenceBody } from '@/api/endpoints/routine';
 import { ApiError, isOffline, messageFor } from '@/api/errors';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { IconButton } from '@/components/ui/top-bar';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast';
+import { IconButton } from '@/components/ui/top-bar';
 import { helpArt, stepArt } from '@/features/today/lib/art';
 import { himselfLabel, localIsoDate } from '@/features/today/lib/format';
 import { Toggle } from '@/features/together/components/together-toggle';
 import { enqueue, queuedAt } from '@/offline/queue';
+import { useSession } from '@/providers/session-provider';
 import { useDay, useDayItem, useRefreshDay, useRoutine } from '@/queries/use-day';
 import { useOnline } from '@/queries/use-online';
-import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
@@ -65,6 +65,8 @@ export function TogetherScreen({ itemId, onDate }: { itemId: number; onDate?: st
   const say = step?.say?.trim() || '';
   const spoken = [step?.text?.trim(), say].filter((part, index, parts) => Boolean(part) && parts.indexOf(part) === index).join('. ');
   const photo = mediaUrl(step?.photo_url) ?? stepArt(step?.pic);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  useEffect(() => { setPhotoFailed(false); }, [index, photo]);
 
   useEffect(() => {
     if (view !== 'step' || !spoken) {
@@ -394,15 +396,16 @@ export function TogetherScreen({ itemId, onDate }: { itemId: number; onDate?: st
           backgroundColor: parent.color.surface,
           ...shadow('e2'),
         }}>
-        {photo ? (
+        {photo && !photoFailed ? (
           <Image
             source={typeof photo === 'string' ? { uri: photo } : photo}
             style={{ width: '100%', height: '100%' }}
             contentFit="cover"
             accessibilityLabel={step.text}
+            onError={() => setPhotoFailed(true)}
           />
         ) : (
-          <View style={{ flex: 1, backgroundColor: parent.color.surface2 }} />
+          <View style={{ flex: 1, backgroundColor: parent.color.surface2, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: parent.color.ink3 }}>Picture unavailable</Text></View>
         )}
       </View>
       <View style={{ alignItems: 'center', marginTop: 22 }}>

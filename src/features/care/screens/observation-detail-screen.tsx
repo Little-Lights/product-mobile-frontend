@@ -65,15 +65,13 @@ export function ObservationDetailScreen() {
     );
   }
 
-  const checkins = (
-    [
-      ['Mood', row.mood],
-      ['Sleep', row.sleep],
-      ['Communication', row.communication],
-      ['Meals', row.meals],
-      ['Behaviour', row.behaviour],
-    ] as const
-  ).filter((entry): entry is readonly [(typeof entry)[0], string] => Boolean(entry[1]));
+  const checkins = [
+    ['Mood', row.mood],
+    ['Sleep', row.sleep],
+    ['Communication', row.communication],
+    ['Meals', row.meals],
+    ['Behaviour', row.behaviour],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
 
   const remove = async () => {
     try {

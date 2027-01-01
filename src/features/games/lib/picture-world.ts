@@ -43,60 +43,60 @@ export type PictureTopic = {
 };
 
 const art = {
-  apple: require('../../../../assets/images/games/item-apple.png') as ImageSource,
-  banana: require('../../../../assets/images/games/item-banana.png') as ImageSource,
-  orange: require('../../../../assets/images/games/item-orange.png') as ImageSource,
-  pear: require('../../../../assets/images/games/item-pear.png') as ImageSource,
-  grapes: require('../../../../assets/images/games/item-grapes.png') as ImageSource,
-  carrot: require('../../../../assets/images/games/item-carrot.png') as ImageSource,
-  tomato: require('../../../../assets/images/games/item-tomato.png') as ImageSource,
-  potato: require('../../../../assets/images/games/item-potato.png') as ImageSource,
-  peas: require('../../../../assets/images/games/item-peas.png') as ImageSource,
-  corn: require('../../../../assets/images/games/item-corn.png') as ImageSource,
-  cow: require('../../../../assets/images/games/item-cow.png') as ImageSource,
-  cat: require('../../../../assets/images/games/item-cat.png') as ImageSource,
-  dog: require('../../../../assets/images/games/item-dog.png') as ImageSource,
-  bird: require('../../../../assets/images/games/item-bird.png') as ImageSource,
-  fish: require('../../../../assets/images/games/item-fish.png') as ImageSource,
-  bear: require('../../../../assets/images/games/item-bear.png') as ImageSource,
-  car: require('../../../../assets/images/games/item-car.png') as ImageSource,
-  bus: require('../../../../assets/images/games/item-bus.png') as ImageSource,
-  bike: require('../../../../assets/images/games/item-bike.png') as ImageSource,
-  train: require('../../../../assets/images/games/item-train.png') as ImageSource,
-  boat: require('../../../../assets/images/games/item-boat.png') as ImageSource,
-  colours: require('../../../../assets/images/games/item-colours.png') as ImageSource,
-  hand: require('../../../../assets/images/games/item-hand.png') as ImageSource,
-  eye: require('../../../../assets/images/games/item-eye.png') as ImageSource,
-  nose: require('../../../../assets/images/games/item-nose.png') as ImageSource,
-  ear: require('../../../../assets/images/games/item-ear.png') as ImageSource,
-  mouth: require('../../../../assets/images/games/item-mouth.png') as ImageSource,
-  foot: require('../../../../assets/images/games/item-foot.png') as ImageSource,
-  chair: require('../../../../assets/images/games/item-chair.png') as ImageSource,
-  bath: require('../../../../assets/images/games/item-bath.png') as ImageSource,
-  soap: require('../../../../assets/images/games/item-soap.png') as ImageSource,
-  book: require('../../../../assets/images/games/item-book.png') as ImageSource,
-  shirt: require('../../../../assets/images/games/item-shirt.png') as ImageSource,
-  bag: require('../../../../assets/images/games/item-bag.png') as ImageSource,
-  shoes: require('../../../../assets/images/games/item-shoes.png') as ImageSource,
-  letters: require('../../../../assets/images/games/item-letters.png') as ImageSource,
-  numbers: require('../../../../assets/images/games/item-numbers.png') as ImageSource,
-  flower: require('../../../../assets/images/games/item-flower.png') as ImageSource,
-  brush: require('../../../../assets/images/games/item-brush.png') as ImageSource,
-  egg: require('../../../../assets/images/games/item-egg.png') as ImageSource,
-  kite: require('../../../../assets/images/games/item-kite.png') as ImageSource,
-  leaf: require('../../../../assets/images/games/item-leaf.png') as ImageSource,
-  milk: require('../../../../assets/images/games/item-milk.png') as ImageSource,
-  nest: require('../../../../assets/images/games/item-nest.png') as ImageSource,
-  umbrella: require('../../../../assets/images/games/item-umbrella.png') as ImageSource,
-  van: require('../../../../assets/images/games/item-van.png') as ImageSource,
-  water: require('../../../../assets/images/games/item-water.png') as ImageSource,
-  fox: require('../../../../assets/images/games/item-fox.png') as ImageSource,
-  yoghurt: require('../../../../assets/images/games/item-yoghurt.png') as ImageSource,
-  zebra: require('../../../../assets/images/games/item-zebra.png') as ImageSource,
-  jam: require('../../../../assets/images/games/item-jam.png') as ImageSource,
-  ice: require('../../../../assets/images/games/item-ice.png') as ImageSource,
-  queen: require('../../../../assets/images/games/item-queen.png') as ImageSource,
-  rain: require('../../../../assets/images/games/item-rain.png') as ImageSource,
+  apple: require('../../../../assets/optimized/games/item-apple.webp') as ImageSource,
+  banana: require('../../../../assets/optimized/games/item-banana.webp') as ImageSource,
+  orange: require('../../../../assets/optimized/games/item-orange.webp') as ImageSource,
+  pear: require('../../../../assets/optimized/games/item-pear.webp') as ImageSource,
+  grapes: require('../../../../assets/optimized/games/item-grapes.webp') as ImageSource,
+  carrot: require('../../../../assets/optimized/games/item-carrot.webp') as ImageSource,
+  tomato: require('../../../../assets/optimized/games/item-tomato.webp') as ImageSource,
+  potato: require('../../../../assets/optimized/games/item-potato.webp') as ImageSource,
+  peas: require('../../../../assets/optimized/games/item-peas.webp') as ImageSource,
+  corn: require('../../../../assets/optimized/games/item-corn.webp') as ImageSource,
+  cow: require('../../../../assets/optimized/games/item-cow.webp') as ImageSource,
+  cat: require('../../../../assets/optimized/games/item-cat.webp') as ImageSource,
+  dog: require('../../../../assets/optimized/games/item-dog.webp') as ImageSource,
+  bird: require('../../../../assets/optimized/games/item-bird.webp') as ImageSource,
+  fish: require('../../../../assets/optimized/games/item-fish.webp') as ImageSource,
+  bear: require('../../../../assets/optimized/games/item-bear.webp') as ImageSource,
+  car: require('../../../../assets/optimized/games/item-car.webp') as ImageSource,
+  bus: require('../../../../assets/optimized/games/item-bus.webp') as ImageSource,
+  bike: require('../../../../assets/optimized/games/item-bike.webp') as ImageSource,
+  train: require('../../../../assets/optimized/games/item-train.webp') as ImageSource,
+  boat: require('../../../../assets/optimized/games/item-boat.webp') as ImageSource,
+  colours: require('../../../../assets/optimized/games/item-colours.webp') as ImageSource,
+  hand: require('../../../../assets/optimized/games/item-hand.webp') as ImageSource,
+  eye: require('../../../../assets/optimized/games/item-eye.webp') as ImageSource,
+  nose: require('../../../../assets/optimized/games/item-nose.webp') as ImageSource,
+  ear: require('../../../../assets/optimized/games/item-ear.webp') as ImageSource,
+  mouth: require('../../../../assets/optimized/games/item-mouth.webp') as ImageSource,
+  foot: require('../../../../assets/optimized/games/item-foot.webp') as ImageSource,
+  chair: require('../../../../assets/optimized/games/item-chair.webp') as ImageSource,
+  bath: require('../../../../assets/optimized/games/item-bath.webp') as ImageSource,
+  soap: require('../../../../assets/optimized/games/item-soap.webp') as ImageSource,
+  book: require('../../../../assets/optimized/games/item-book.webp') as ImageSource,
+  shirt: require('../../../../assets/optimized/games/item-shirt.webp') as ImageSource,
+  bag: require('../../../../assets/optimized/games/item-bag.webp') as ImageSource,
+  shoes: require('../../../../assets/optimized/games/item-shoes.webp') as ImageSource,
+  letters: require('../../../../assets/optimized/games/item-letters.webp') as ImageSource,
+  numbers: require('../../../../assets/optimized/games/item-numbers.webp') as ImageSource,
+  flower: require('../../../../assets/optimized/games/item-flower.webp') as ImageSource,
+  brush: require('../../../../assets/optimized/games/item-brush.webp') as ImageSource,
+  egg: require('../../../../assets/optimized/games/item-egg.webp') as ImageSource,
+  kite: require('../../../../assets/optimized/games/item-kite.webp') as ImageSource,
+  leaf: require('../../../../assets/optimized/games/item-leaf.webp') as ImageSource,
+  milk: require('../../../../assets/optimized/games/item-milk.webp') as ImageSource,
+  nest: require('../../../../assets/optimized/games/item-nest.webp') as ImageSource,
+  umbrella: require('../../../../assets/optimized/games/item-umbrella.webp') as ImageSource,
+  van: require('../../../../assets/optimized/games/item-van.webp') as ImageSource,
+  water: require('../../../../assets/optimized/games/item-water.webp') as ImageSource,
+  fox: require('../../../../assets/optimized/games/item-fox.webp') as ImageSource,
+  yoghurt: require('../../../../assets/optimized/games/item-yoghurt.webp') as ImageSource,
+  zebra: require('../../../../assets/optimized/games/item-zebra.webp') as ImageSource,
+  jam: require('../../../../assets/optimized/games/item-jam.webp') as ImageSource,
+  ice: require('../../../../assets/optimized/games/item-ice.webp') as ImageSource,
+  queen: require('../../../../assets/optimized/games/item-queen.webp') as ImageSource,
+  rain: require('../../../../assets/optimized/games/item-rain.webp') as ImageSource,
 };
 
 function item(id: string, name: string, extra: Partial<PictureItem> = {}): PictureItem {
@@ -245,7 +245,7 @@ const RAW_TOPICS: PictureTopic[] = [
       const names = examples.map((row) => row.name).join(', ');
       return item(letter.toLowerCase(), letter, {
         letter,
-        speak: names ? `${letter}. ${letter} is for ${names}.` : letter,
+        speak: letter === 'X' ? 'X. Fox ends with X.' : names ? `${letter}. ${letter} is for ${names}.` : letter,
         examples,
         art: examples[0]?.art,
       });
@@ -294,97 +294,56 @@ function choiceFromItem(row: PictureItem, showNumber = false): PickChoice {
   return { id: row.id, label: row.name, art: row.count != null ? undefined : row.art, color: row.color, count: row.count, showNumber };
 }
 
-function placeAnswer<T>(answer: T, others: T[], seed: number): T[] {
-  const items = [...others];
-  const at = Math.abs(seed) % (items.length + 1);
-  items.splice(at, 0, answer);
-  return items;
-}
-
-function otherItems(topic: PictureTopic, answerId: string, count: number): PictureItem[] {
-  return topic.items.filter((row) => row.id !== answerId).slice(0, count);
-}
-
-function findQuestion(topic: PictureTopic, answer: PictureItem, n: number): PickQuestion {
-  const others = otherItems(topic, answer.id, 2);
-  const choices = placeAnswer(answer, others, n + 1);
-  const showNumber = topic.slug === 'numbers' && n % 2 === 1;
-  const prompt =
-    topic.slug === 'numbers'
-      ? showNumber
-        ? `Find the number ${answer.count}.`
-        : `Find the picture with ${answer.count} ${answer.count === 1 ? 'apple' : 'apples'}.`
-      : topic.slug === 'letters-a-z'
-        ? `Find the letter ${answer.letter}.`
-        : `Find the ${answer.name.toLowerCase()}.`;
-  return {
-    key: `${topic.slug}-find-${answer.id}-${n}`,
-    prompt,
-    hint: 'Look at the glowing picture.',
-    choices: choices.map((row) => choiceFromItem(row, showNumber)),
-    answerId: answer.id,
-    success: `Yes! ${answer.name}!`,
-    look: 'pictures',
-    speak: prompt,
-  };
-}
-
-const STARTS_WITH_POOL: PictureItem[] = [
-  item('banana', 'Banana', { art: art.banana, letter: 'B' }),
-  item('bear', 'Bear', { art: art.bear, letter: 'B' }),
-  item('book', 'Book', { art: art.book, letter: 'B' }),
-  item('car', 'Car', { art: art.car, letter: 'C' }),
-  item('cow', 'Cow', { art: art.cow, letter: 'C' }),
-  item('apple', 'Apple', { art: art.apple, letter: 'A' }),
-  item('chair', 'Chair', { art: art.chair, letter: 'C' }),
-  item('hand', 'Hand', { art: art.hand, letter: 'H' }),
-  item('soap', 'Soap', { art: art.soap, letter: 'S' }),
-];
-
-function startsWithQuestion(topic: PictureTopic, letter: string, n: number): PickQuestion | null {
-  const pool = topic.slug === 'letters-a-z' ? STARTS_WITH_POOL : topic.items;
-  const matches = pool.filter((row) => (row.letter ?? row.name[0] ?? '').toUpperCase() === letter);
-  const answer = matches[n % Math.max(1, matches.length)];
-  if (!answer) return null;
-  const distractors = pool.filter((row) => (row.letter ?? row.name[0] ?? '').toUpperCase() !== letter).slice(0, 2);
-  if (distractors.length < 2) return null;
-  const choices = placeAnswer(answer, distractors, n + letter.charCodeAt(0));
-  return {
-    key: `${topic.slug}-starts-${letter}-${n}`,
-    prompt: `Which picture starts with ${letter}?`,
-    hint: 'Look at the glowing picture.',
-    choices: choices.map((row) => choiceFromItem(row)),
-    answerId: answer.id,
-    success: `Yes! ${answer.name}!`,
-    look: 'pictures',
-    speak: `Which picture starts with ${letter}?`,
-  };
-}
-
-function topicQuestions(topic: PictureTopic): PickQuestion[] {
-  const finds = topic.items.map((row, index) => findQuestion(topic, row, index));
-  const letters = [...new Set(topic.items.map((row) => (row.letter ?? row.name[0] ?? '').toUpperCase()).filter(Boolean))];
-  const starts = letters
-    .map((letter, index) => startsWithQuestion(topic, letter, index))
-    .filter((question): question is PickQuestion => question != null);
-  if (topic.slug === 'letters-a-z') return [...starts.slice(0, 6), ...finds.slice(0, 4)];
-  return [...finds.slice(0, 6), ...starts.slice(0, 4)];
+// Begin with picture matching, then identify by name, then work from a clue.
+function topicQuestions(topic: PictureTopic, level: number): PickQuestion[] {
+  const numbers = topic.slug === 'numbers';
+  const letters = topic.slug === 'letters-a-z';
+  const pool = numbers && level === 1 ? topic.items.slice(0, 5) : topic.items;
+  return pool.map((answer, index) => {
+    const rest = [...pool.slice(index + 1), ...pool.slice(0, index)];
+    const name = answer.name.toLowerCase();
+    const initial = name[0].toUpperCase();
+    let prompt = topic.slug === 'colours' ? `Tap the ${name} circle.` : `Find the ${name}.`;
+    let other = rest[(index + 1) % rest.length];
+    if (numbers) {
+      const count = answer.count!;
+      prompt = level === 3 ? `Which group has one more than ${count - 1}?` : `Find ${count} ${count === 1 ? 'apple' : 'apples'}.`;
+      if (level === 3) other = pool[count === 1 ? 1 : index - 1];
+    } else if (letters) {
+      prompt = level === 3
+        ? answer.letter === 'X' ? 'Which letter ends fox?' : `Which letter starts ${answer.examples![0].name.toLowerCase()}?`
+        : `Find the letter ${answer.letter}.`;
+    } else if (level === 3) {
+      prompt = topic.slug === 'colours' ? `Which colour starts with ${initial}?` : `Which picture starts with ${initial}?`;
+      other = rest.find(item => item.name[0].toUpperCase() !== initial)!;
+    }
+    const choices = [answer, other].map(row => ({
+      ...choiceFromItem(row, numbers && level === 1),
+      ...(letters && level === 3 ? { art: undefined } : {}),
+    }));
+    return {
+      key: `${topic.slug}-l${level}-${answer.id}`,
+      prompt, speak: prompt, choices, answerId: answer.id,
+      look: 'pictures', showLabels: letters || level === 1,
+      hero: level === 1 && !numbers ? answer.art : undefined,
+      heroColor: level === 1 ? answer.color : undefined,
+      hint: 'Tap the picture with a gold edge.',
+      success: letters ? answer.speak : `Yes! ${answer.name}!`,
+    };
+  });
 }
 
 export function pictureWorldContent(slug: string): GameContent | null {
   const topic = pictureTopic(slug);
   if (!topic) return null;
-  const questions = topicQuestions(topic);
   return {
     slug: topic.slug,
     name: topic.name,
     kind: 'pick_one',
     roundSize: 5,
-    stops: [
-      { index: 1, title: topic.name, level: 1, questions },
-      { index: 1, title: topic.name, level: 2, questions },
-      { index: 1, title: topic.name, level: 3, questions },
-    ],
+    stops: [1, 2, 3].map(level => ({
+      index: 1, title: topic.name, level, questions: topicQuestions(topic, level),
+    })),
   };
 }
 

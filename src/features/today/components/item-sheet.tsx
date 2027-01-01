@@ -1,15 +1,16 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import { ApiError, isOffline, messageFor } from '@/api/errors';
 import { deleteDayItem, patchDayItem, postOccurrence } from '@/api/endpoints/routine';
+import { ApiError, isOffline, messageFor } from '@/api/errors';
 import { Button } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { ErrorState, SkeletonRows } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { DAY_LETTERS, WEEK, parseClock, prettyTime } from '@/features/routines/lib/shared';
+import { LessonSheet } from '@/features/today/components/lesson-sheet';
 import { itemArt } from '@/features/today/lib/art';
 import {
   addIsoDays,
@@ -22,12 +23,11 @@ import {
   weekdayLong,
   withLine,
 } from '@/features/today/lib/format';
-import { LessonSheet } from '@/features/today/components/lesson-sheet';
 import { enqueue, queuedAt } from '@/offline/queue';
+import { useSession } from '@/providers/session-provider';
 import { useDay, useDayItem, useItemHistory, usePeople } from '@/queries/use-day';
 import { useOnline } from '@/queries/use-online';
 import { useRefreshPlans } from '@/queries/use-week';
-import { useSession } from '@/providers/session-provider';
 import { Text } from '@/theme/text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
@@ -631,13 +631,15 @@ export function ItemSheet({ itemId, onDate }: { itemId: number; onDate?: string 
                 </View>
               ) : null}
 
-              <View style={{ marginTop: 14 }}>
-                <Button
-                  label="Do it together"
-                  icon="help-hand-heart"
-                  onPress={() => router.push(`/together/${item.id}?on=${activeDate}` as Href)}
-                />
-              </View>
+              {item.routine_id ? (
+                <View style={{ marginTop: 14 }}>
+                  <Button
+                    label="Do it together"
+                    icon="help-hand-heart"
+                    onPress={() => router.push(`/together/${item.id}?on=${activeDate}` as Href)}
+                  />
+                </View>
+                ) : null}
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                 <Tile icon="skip-today-forward" label="Skip day" sub="Nothing is marked" onPress={() => void mark('SKIPPED', 'Skipped for this day')} />
                 <Tile icon="move-later-clock-arrow" label="Move" sub="1 hour later" onPress={() => void moveLater()} />

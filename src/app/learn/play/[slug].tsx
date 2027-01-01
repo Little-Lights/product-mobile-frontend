@@ -12,8 +12,9 @@ function first(value: string | string[] | undefined): string | undefined {
 export default function GamePlayRoute() {
   const { slug, mode, minutes, stop } = useLocalSearchParams<{ slug?: string; mode?: string; minutes?: string; stop?: string }>();
   const gameSlug = first(slug) ?? '';
-  const stopIndex = Number(first(stop) ?? '');
+  const rawStop = Number(first(stop));
+  const stopIndex = Number.isInteger(rawStop) && rawStop > 0 ? rawStop : undefined;
   if (first(mode) === 'hand_to_child') return <FocusPlayScreen slug={gameSlug} minutes={first(minutes)} />;
-  if (gameSlug === COUNT_WITH_PIP_SLUG && !Number.isFinite(stopIndex)) return <ApplePathScreen />;
-  return <GameFrameScreen slug={gameSlug} stop={Number.isFinite(stopIndex) ? stopIndex : undefined} />;
+  if (gameSlug === COUNT_WITH_PIP_SLUG && stopIndex == null) return <ApplePathScreen />;
+  return <GameFrameScreen slug={gameSlug} key={gameSlug} stop={stopIndex} />;
 }

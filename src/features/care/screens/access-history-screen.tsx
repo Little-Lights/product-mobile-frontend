@@ -12,13 +12,13 @@ import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { ErrorState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
-import { careArt } from '@/features/care/lib/art';
 import { ConfirmDeleteDialog } from '@/features/care/components/confirm-dialog';
 import { SectionLabel, WhiteCard } from '@/features/care/components/lighthouse-parts';
 import { CarePageHeader } from '@/features/care/components/page-header';
+import { careArt } from '@/features/care/lib/art';
 import { useRevokeShare } from '@/features/care/stores/sharing-store';
-import { keys } from '@/queries/keys';
 import { useSession } from '@/providers/session-provider';
+import { keys } from '@/queries/keys';
 import { Text } from '@/theme/text';
 import { geist, parent } from '@/theme/tokens';
 import { mediaUrl } from '@/utils/media';
@@ -212,7 +212,7 @@ export function AccessHistoryScreen() {
         ) : (
           <View style={{ padding: 14 }}>
             <Text variant="small" style={{ color: parent.color.ink2 }}>
-              No active links or circle members yet.
+              No shared access to show yet.
             </Text>
           </View>
         )}

@@ -40,11 +40,18 @@ function slugPath(template: string, slug: string): string {
 export async function getGamesCatalog(childId: number, signal?: AbortSignal): Promise<GamesCatalog> {
   const tz = deviceTimeZone();
   try {
-    return await apiFetch('GET', ROUTES.gamesCatalog.catalog.path, {
+    const catalog = await apiFetch('GET', ROUTES.gamesCatalog.catalog.path, {
       query: childId > 0 ? { child_id: childId, tz } : { tz },
       schema: gamesCatalogSchema,
       signal,
     });
+    // The drawing studio is bundled. Respect any explicit server entry, including hidden ones.
+    const drawing = SEED_GAMES_CATALOG.topics.flatMap(topic => topic.games).find(game => game.slug === 'draw-with-pip');
+    if (drawing && !catalog.topics.some(topic => topic.games.some(game => game.slug === drawing.slug))) {
+      const creative = catalog.topics.find(topic => topic.slug === 'thinking-creative');
+      creative?.games.push(drawing);
+    }
+    return catalog;
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       // TEMPORARY: show the stars counted on this phone while the backend is missing.
@@ -143,6 +150,7 @@ export function startPlaySession(input: PlaySessionStartInput, signal?: AbortSig
 export type PlaySessionEvent = {
   client_event_id: string;
   question_key: string;
+  round_step?: number;
   stop_index: number;
   level: number;
   correct: boolean;

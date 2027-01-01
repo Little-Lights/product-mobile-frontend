@@ -1,8 +1,9 @@
-import { Image } from 'expo-image';
-import { Pressable, View } from 'react-native';
+import { GameImage as Image } from './game-image';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import type { PickQuestion } from '@/features/games/lib/game-content';
-import { Text } from '@/theme/text';
+import { Quantity } from './quantity';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 
 export function NextPatternBoard({
@@ -23,6 +24,8 @@ export function NextPatternBoard({
   onPick: (id: string) => void;
 }) {
   const sequence = question.sequence ?? [];
+  const { width } = useWindowDimensions();
+  const size = Math.min(52, Math.floor((Math.min(width - 40, 340) + 6) / sequence.length) - 6);
   return (
     <View style={{ marginTop: 10, alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, flexWrap: 'wrap', maxWidth: 340 }}>
@@ -30,8 +33,8 @@ export function NextPatternBoard({
           <View
             key={`seq-${index}`}
             style={{
-              width: 52,
-              height: 52,
+              width: size,
+              height: size,
               borderRadius: 14,
               backgroundColor: slot ? '#FFFFFF' : '#FFF1C9',
               alignItems: 'center',
@@ -40,7 +43,7 @@ export function NextPatternBoard({
               borderColor: slot ? parent.color.border : '#E2A23B',
               ...shadow('e1'),
             }}>
-            {slot?.art ? <Image source={slot.art} style={{ width: 40, height: 40 }} contentFit="contain" /> : null}
+            {slot?.art ? <Image accessible accessibilityLabel={slot.label} source={slot.art} style={{ width: size - 6, height: size - 6 }} contentFit="contain" /> : null}
             {slot && !slot.art ? <Text style={{ ...geist('700'), fontSize: 22, color: parent.color.ink }}>{slot.label}</Text> : null}
             {!slot ? <Text style={{ ...geist('700'), fontSize: 26, color: '#8A5A00' }}>?</Text> : null}
           </View>
@@ -73,7 +76,10 @@ export function NextPatternBoard({
                 ...shadow('e1'),
               }}>
               {choice.art ? <Image source={choice.art} style={{ width: 56, height: 56 }} contentFit="contain" /> : (
-                <Text style={{ ...geist('700'), fontSize: 32, color: '#2E6B3A' }}>{choice.label}</Text>
+                <>
+                  <Quantity value={Number(choice.label)} />
+                  <Text style={{ ...geist('700'), fontSize: 32, color: '#2E6B3A' }}>{choice.label}</Text>
+                </>
               )}
               {choice.art ? (
                 <Text style={{ ...geist('700'), fontSize: 12, color: parent.color.ink, marginTop: 4 }}>{choice.label}</Text>

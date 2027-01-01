@@ -1,9 +1,9 @@
-import { Image } from 'expo-image';
+import { GameImage as Image } from './game-image';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
-import { wordPng } from '@/features/games/lib/word-art';
+import { wordImage } from '@/features/games/lib/word-art';
 
 function Frame({ size, children }: { size: number; children: ReactNode }) {
   return (
@@ -364,11 +364,11 @@ function SvgWord({ word, size }: { word: string; size: number }) {
 
 /** Painted PNG when we have one; otherwise a matching custom illustration. Never a hat fallback. */
 export function WordPicture({ word, size = 120 }: { word: string; size?: number }) {
-  const png = wordPng(word);
-  if (png) {
+  const art = wordImage(word);
+  if (art) {
     return (
       <Frame size={size}>
-        <Image source={png} style={{ width: size, height: size }} contentFit="contain" />
+        <Image source={art} style={{ width: size, height: size }} contentFit="contain" />
       </Frame>
     );
   }

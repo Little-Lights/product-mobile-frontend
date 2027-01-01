@@ -131,7 +131,7 @@ export function HelpScreen() {
           <InfoRow
             title="Talk to a person"
             detail="A real person answers, usually the same day."
-            leading={<Image source={require('../../../../assets/images/profile/v12-screens-ico-lifebuoy.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+            leading={<Image source={require('../../../../assets/optimized/care/lifebuoy.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
             onPress={() => {
               void openUrl(`mailto:${SUPPORT}`).then((opened) => {
                 if (!opened) toast.show({ title: 'Could not open mail' });
@@ -142,7 +142,7 @@ export function HelpScreen() {
             title="Write to us"
             detail="Send an idea"
             last
-            leading={<Image source={require('../../../../assets/images/profile/settings-v2-ico-s-idea.png')} style={{ width: 40, height: 40 }} contentFit="contain" />}
+            leading={<Image source={require('../../../../assets/optimized/profile/settings-v2-ico-s-idea.webp')} style={{ width: 40, height: 40 }} contentFit="contain" />}
             onPress={() => setIdea(true)}
           />
         </List>

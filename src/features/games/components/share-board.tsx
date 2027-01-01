@@ -1,30 +1,19 @@
+import { Treat } from './picnic-board';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import type { PicnicTreat } from '@/features/games/lib/maths-games';
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const appleArt = require('../../../../assets/images/games/item-apple.png');
-const pearArt = require('../../../../assets/images/games/item-pear.png');
-const berriesArt = require('../../../../assets/images/games/item-berries.png');
-const carrotArt = require('../../../../assets/images/games/item-carrot.png');
-const pipArt = require('../../../../assets/images/games/item-fox.png');
-const pandaArt = require('../../../../assets/images/games/panda-cheering.png');
-const bunnyArt = require('../../../../assets/images/games/item-bunny.png');
-const bearArt = require('../../../../assets/images/games/item-bear.png');
+const pipArt = require('../../../../assets/optimized/games/item-fox.webp');
+const pandaArt = require('../../../../assets/optimized/games/panda-cheering.webp');
+const bunnyArt = require('../../../../assets/optimized/games/item-bunny.webp');
+const bearArt = require('../../../../assets/optimized/games/item-bear.webp');
 
 const FRIENDS = [pipArt, pandaArt, bunnyArt, bearArt];
-const TREAT_ART: Record<PicnicTreat, typeof appleArt | null> = {
-  apple: appleArt,
-  pear: pearArt,
-  berries: berriesArt,
-  carrot: carrotArt,
-  sandwich: null,
-  milk: null,
-};
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
 
 export function ShareBoard({
@@ -39,7 +28,6 @@ export function ShareBoard({
   paused: boolean;
 }) {
   const [counted, setCounted] = useState(0);
-  const art = TREAT_ART[treat] ?? appleArt;
   const size = total > 12 ? 22 : 26;
 
   return (
@@ -62,16 +50,16 @@ export function ShareBoard({
             <Pressable
               key={i}
               accessibilityRole="button"
-              accessibilityLabel="Treat"
+              accessibilityLabel={`Share ${treat} ${i + 1}`}
               onPress={() => {
                 if (paused || i !== counted) return;
                 const next = counted + 1;
                 setCounted(next);
-                speak(WORDS[next] ?? String(next), { force: true });
+                speak(WORDS[next] ?? String(next));
               }}
               style={{ alignItems: 'center' }}>
               {done ? <Text style={{ ...geist('700'), fontSize: 11, color: parent.color.ink }}>{i + 1}</Text> : <View style={{ height: 14 }} />}
-              <Image source={art} style={{ width: size, height: size }} contentFit="contain" />
+              <View style={{ opacity: done ? .18 : 1 }}><Treat treat={treat} size={size} /></View>
             </Pressable>
           );
         })}
@@ -79,7 +67,7 @@ export function ShareBoard({
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
         {Array.from({ length: friends }, (_, i) => (
           <View key={i} style={{ alignItems: 'center', width: 64 }}>
-            <Image source={FRIENDS[i % FRIENDS.length]} style={{ width: 36, height: 36 }} contentFit="contain" />
+            <Image accessible accessibilityLabel={`Friend ${i + 1}`} source={FRIENDS[i % FRIENDS.length]} style={{ width: 36, height: 36 }} contentFit="contain" />
             <View
               style={{
                 width: 60,
@@ -92,8 +80,11 @@ export function ShareBoard({
                 backgroundColor: '#F3E0C4',
                 borderWidth: 2,
                 borderColor: '#C4922A',
-              }}
-            />
+                flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center',
+              }}>
+              {Array.from({ length: Math.floor((counted + friends - 1 - i) / friends) }, (_, n) =>
+                <Treat key={n} treat={treat} size={16} />)}
+            </View>
           </View>
         ))}
       </View>

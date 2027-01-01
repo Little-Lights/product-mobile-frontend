@@ -28,6 +28,7 @@ export function applyCountAdaptive(
   progress: CountProgress,
   correct: boolean,
   totalStops = countStopCount(),
+  roundComplete?: boolean,
 ): { progress: CountProgress; level_changed: 'up' | 'down' | null; stop_opened: number | null } {
   const next: CountProgress = {
     ...progress,
@@ -39,10 +40,13 @@ export function applyCountAdaptive(
   const lastLevel = countStopByIndex(next.current_stop).levels;
   const stopTotal = Math.max(1, totalStops);
 
+  if (roundComplete != null && !(correct && roundComplete)) {
+    return { progress: next, level_changed: null, stop_opened: null };
+  }
   if (correct) {
     next.wrong_streak = 0;
     next.correct_streak += 1;
-    if (next.correct_streak >= 3) {
+    if (roundComplete || next.correct_streak >= 3) {
       if (next.current_level < lastLevel) {
         next.current_level += 1;
         level_changed = 'up';

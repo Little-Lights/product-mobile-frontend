@@ -1,21 +1,16 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Easing, useWindowDimensions, View } from 'react-native';
 
-import { speak } from '@/shared/speech';
-import { Text } from '@/theme/text';
+import { speak } from '@/features/games/lib/game-speech';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent } from '@/theme/tokens';
 
-const pipArt = require('../../../../assets/images/games/pip-pointing.png');
+const pipArt = require('../../../../assets/optimized/games/pip-pointing.webp');
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
 
-const STONE = 44;
-const GAP = 8;
+const GAP = 4;
 const PIP = 52;
-
-function stoneX(index: number): number {
-  return index * (STONE + GAP);
-}
 
 export function NumberHopBoard({
   start,
@@ -36,10 +31,12 @@ export function NumberHopBoard({
   hintOn: boolean;
   onHopDone: () => void;
 }) {
+  const { width: windowWidth } = useWindowDimensions();
+  const stone = Math.min(44, Math.floor((windowWidth - 68 - GAP * (stones.length - 1)) / stones.length));
   const startIndex = Math.max(0, stones.indexOf(start));
   const landIndex = Math.max(0, stones.indexOf(land));
   const [pipIndex, setPipIndex] = useState(startIndex);
-  const [x] = useState(() => new Animated.Value(stoneX(startIndex)));
+  const [x] = useState(() => new Animated.Value(startIndex * (stone + GAP)));
   const [y] = useState(() => new Animated.Value(0));
   const [scaleX] = useState(() => new Animated.Value(1));
   const [scaleY] = useState(() => new Animated.Value(1));
@@ -53,7 +50,7 @@ export function NumberHopBoard({
     const hopOnce = (to: number) =>
       new Promise<void>((resolve) => {
         Animated.parallel([
-          Animated.timing(x, { toValue: stoneX(to), duration: 280, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.timing(x, { toValue: to * (stone + GAP), duration: 280, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
           Animated.sequence([
             Animated.timing(y, { toValue: -28, duration: 140, easing: Easing.out(Easing.quad), useNativeDriver: true }),
             Animated.timing(y, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: true }),
@@ -78,7 +75,7 @@ export function NumberHopBoard({
         await hopOnce(to);
         if (cancelled) return;
         setPipIndex(to);
-        speak(WORDS[value] ?? String(value), { force: true });
+        speak(WORDS[value] ?? String(value));
         await new Promise((resolve) => setTimeout(resolve, 180));
       }
       if (!cancelled) onHopDone();
@@ -87,10 +84,10 @@ export function NumberHopBoard({
     return () => {
       cancelled = true;
     };
-  }, [hopNow, paused, hop, start, land, stones, onHopDone, scaleX, scaleY, x, y]);
+  }, [hopNow, paused, hop, start, land, stones, onHopDone, stone, scaleX, scaleY, x, y]);
 
-  const width = stones.length * STONE + (stones.length - 1) * GAP;
-  const step = hop > 0 ? `+${hop}` : String(hop);
+  const width = stones.length * stone + (stones.length - 1) * GAP;
+  const step = hop > 0 ? '→' : '←';
 
   return (
     <View
@@ -106,18 +103,18 @@ export function NumberHopBoard({
         paddingBottom: 16,
         maxWidth: '100%',
       }}>
-      <View style={{ width, height: 92, alignSelf: 'center' }}>
+      <View style={{ width, height: 112, alignSelf: 'center' }}>
         <Animated.View
           style={{
             position: 'absolute',
             top: 0,
-            left: (STONE - PIP) / 2,
+            left: (stone - PIP) / 2,
             width: PIP,
             height: PIP,
             zIndex: 2,
             transform: [{ translateX: x }, { translateY: y }, { scaleX }, { scaleY }],
           }}>
-          <Image source={pipArt} style={{ width: PIP, height: PIP }} contentFit="contain" />
+          <Image accessible accessibilityLabel={`Pip at ${stones[pipIndex]}`} source={pipArt} style={{ width: PIP, height: PIP }} contentFit="contain" />
         </Animated.View>
         <View style={{ position: 'absolute', top: 48, left: 0, right: 0, flexDirection: 'row', gap: GAP }}>
           {stones.map((value, index) => {
@@ -125,16 +122,16 @@ export function NumberHopBoard({
             const isLand = value === land;
             const showMark = isLand && !hopNow;
             return (
-              <View key={value} style={{ width: STONE, alignItems: 'center' }}>
-                {index > startIndex && ((hop > 0 && index <= landIndex) || (hop < 0 && index >= landIndex)) && index !== pipIndex ? (
+              <View key={value} style={{ width: stone, alignItems: 'center' }}>
+                {((hop > 0 && index > startIndex && index <= landIndex) || (hop < 0 && index < startIndex && index >= landIndex)) && index !== pipIndex ? (
                   <Text style={{ ...geist('700'), fontSize: 11, color: '#C4922A', marginBottom: 2 }}>{step}</Text>
                 ) : (
                   <View style={{ height: 15 }} />
                 )}
                 <View
                   style={{
-                    width: STONE,
-                    height: STONE,
+                    width: stone,
+                    height: stone,
                     borderRadius: 22,
                     backgroundColor: isStart ? '#F5C66B' : showMark ? '#FFF1C4' : '#E8D3B0',
                     borderWidth: showMark || (hintOn && isLand) ? 3 : 0,

@@ -1,13 +1,13 @@
 import { Image, ImageBackground } from 'expo-image';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui/icon';
 import { PICTURE_TOPIC_ART, PICTURE_TOPICS } from '@/features/games/lib/picture-world';
 import { topicBackground } from '@/features/games/lib/topic-bg';
-import { Text } from '@/theme/text';
+import { Text } from '@/features/games/components/game-text';
 import { geist, parent, shadow } from '@/theme/tokens';
 import { useLayout } from '@/theme/useLayout';
 
@@ -82,7 +82,7 @@ export function PicturePickerScreen() {
         })}
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, paddingHorizontal: layout.pad, marginTop: 18 }}>
+      <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap, paddingHorizontal: layout.pad, paddingTop: 18, justifyContent: 'center' }}>
         {PICTURE_TOPICS.map((topic) => (
           <Pressable
             key={topic.slug}
@@ -100,12 +100,12 @@ export function PicturePickerScreen() {
               ...shadow('e1'),
             })}>
             <Image source={PICTURE_TOPIC_ART[topic.slug]} style={{ width: 64, height: 64 }} contentFit="contain" />
-            <Text numberOfLines={1} style={{ marginTop: 8, ...geist('700'), fontSize: 13, color: parent.color.ink }}>
+            <Text style={{ textAlign: 'center', marginTop: 8, ...geist('700'), fontSize: 13, color: parent.color.ink }}>
               {topic.name}
             </Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
     </ImageBackground>
   );
 }

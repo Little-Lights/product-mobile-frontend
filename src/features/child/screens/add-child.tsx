@@ -162,7 +162,7 @@ export function AddChildScreen({ from }: { from?: string }) {
             {photoUri ? (
               <Image source={{ uri: photoUri }} style={{ width: 112, height: 112, borderRadius: 56 }} contentFit="cover" />
             ) : (
-              <Image source={require('../../../../assets/images/ico-camera.png')} style={{ width: 47, height: 47 }} contentFit="contain" />
+              <Image source={require('../../../../assets/optimized/ico-camera.webp')} style={{ width: 47, height: 47 }} contentFit="contain" />
             )}
           </View>
           <View
